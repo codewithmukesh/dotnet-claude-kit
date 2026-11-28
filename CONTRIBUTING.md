@@ -127,6 +127,7 @@ Each release's CHANGELOG entry says which .NET, SDK and key package versions the
    - The router snippet is current: `python3 .github/scripts/generate_router_snippet.py` after adding or renaming a skill
    - The Cursor rules file is current: `python3 .github/scripts/generate_cursor_rules.py` after changing a rule
    - Doc counts match the repo: `python3 .github/scripts/check_docs_consistency.py`
+   - Content freshness, when you touch a package name or a C# sample (also runs weekly in CI and opens a `content-freshness` issue): `python3 .github/scripts/check_package_freshness.py` checks that every package the content installs exists, is not deprecated and is not pinned a major behind; `python3 .github/scripts/compile_samples.py` compiles the C# blocks of the rules and curated references (mark counter-examples with `// DON'T` or `// BAD`; add files to `CURATED` in the script)
    - MCP server builds: `dotnet build mcp/CWM.RoslynNavigator/CWM.RoslynNavigator.slnx`
    - MCP tests pass: `dotnet test mcp/CWM.RoslynNavigator/tests/CWM.RoslynNavigator.Tests.csproj`
    - Code formatting: `dotnet format --verify-no-changes`

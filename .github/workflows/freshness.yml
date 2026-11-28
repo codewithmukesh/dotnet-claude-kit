@@ -1,0 +1,135 @@
+name: Content freshness
+
+# Weekly canary for content rot: NuGet packages the skills tell users to install
+# (missing, deprecated, a major behind) and C# samples that no longer compile
+# against the newest packages. It never runs on push or pull_request, so it can
+# not block a merge. It publishes nothing: on failure it opens or updates one
+# issue labelled content-freshness, and it closes that issue when a run is green.
+#
+# Run the same checks locally:
+#   python3 .github/scripts/check_package_freshness.py
+#   python3 .github/scripts/compile_samples.py
+
+on:
+  schedule:
+    - cron: '0 6 * * 1' # Mondays 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_VERSION: '10.0.x'
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  packages:
+    name: Package freshness
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check NuGet packages named in the content
+        run: |
+          mkdir -p reports
+          python3 .github/scripts/check_package_freshness.py --no-cache --output reports/packages.md
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: report-packages
+          path: reports/packages.md
+          if-no-files-found: ignore
+
+  samples:
+    name: Sample compile check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          # global.json in .github/samples pins the SDK to 10.0.x as well.
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Compile the content's C# samples
+        run: |
+          mkdir -p reports
+          python3 .github/scripts/compile_samples.py --output reports/samples.md
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: report-samples
+          path: reports/samples.md
+          if-no-files-found: ignore
+
+  issue:
+    name: Open or update the tracking issue
+    needs: [packages, samples]
+    if: always() && needs.packages.result != 'cancelled' && needs.samples.result != 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      LABEL: content-freshness
+      PACKAGES_RESULT: ${{ needs.packages.result }}
+      SAMPLES_RESULT: ${{ needs.samples.result }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: report-*
+          path: reports
+          merge-multiple: true
+        continue-on-error: true
+
+      - name: Open, update or close the issue
+        run: |
+          set -euo pipefail
+
+          existing=$(gh issue list --label "$LABEL" --state open --limit 1 --json number --jq '.[0].number // empty')
+
+          if [ "$PACKAGES_RESULT" = "success" ] && [ "$SAMPLES_RESULT" = "success" ]; then
+            if [ -n "$existing" ]; then
+              gh issue close "$existing" --comment "Content freshness is green again: $RUN_URL"
+            fi
+            echo "Green run, nothing to report."
+            exit 0
+          fi
+
+          {
+            echo "Weekly content freshness check failed ([run]($RUN_URL))."
+            echo
+            echo "Fix the content (or the check, when it is a false positive), then rerun the workflow. This issue closes itself on the next green run."
+            echo
+            for f in reports/packages.md reports/samples.md; do
+              if [ -f "$f" ]; then
+                # Drop the long "all packages" table and skipped list from the issue; the artifact has everything.
+                sed -e '/^## All packages/,$d' -e '/^## Skipped/,$d' "$f"
+              fi
+            done
+            if [ "$PACKAGES_RESULT" != "success" ] && [ ! -f reports/packages.md ]; then echo "The package check failed before writing a report; see the run."; fi
+            if [ "$SAMPLES_RESULT" != "success" ] && [ ! -f reports/samples.md ]; then echo "The sample compile check failed before writing a report; see the run."; fi
+          } > body.md
+
+          # GitHub caps an issue body at 65536 characters.
+          head -c 60000 body.md > body.trimmed.md
+
+          gh label create "$LABEL" --color FBCA04 --description "Weekly content freshness findings" 2>/dev/null || true
+
+          if [ -n "$existing" ]; then
+            gh issue edit "$existing" --body-file body.trimmed.md
+            gh issue comment "$existing" --body "Still failing in the latest run: $RUN_URL"
+          else
+            gh issue create --title "Content freshness: packages or samples need attention" --label "$LABEL" --body-file body.trimmed.md
+          fi
