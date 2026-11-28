@@ -13,6 +13,7 @@ Claude works:
 | `pre-bash-guard.sh` | PreToolUse (Bash) | Blocks destructive commands (force push, `git reset --hard`, unsafe `rm -rf`, unscoped process kills, shared-cache deletes) — see [below](#why-does-the-bash-guard-parse-commands-instead-of-grepping-them) |
 | `post-edit-format.sh` | PostToolUse (Edit\|Write) | Formats edited `.cs` files with `dotnet format`, or with CSharpier when the repository uses it — see [below](#which-formatter-does-the-post-edit-hook-run) |
 | `post-scaffold-restore.sh` | PostToolUse (Edit\|Write) | Runs `dotnet restore` after `.csproj` changes |
+| `post-edit-slop-guard.sh` | PostToolUse (Edit\|Write\|MultiEdit) | Blocks shortcuts in the lines an edit adds to a `.cs` file — see [below](#what-does-the-slop-guard-block) |
 
 ### Which formatter does the post-edit hook run?
 
@@ -42,6 +43,31 @@ does not compile mid-edit must not interrupt the edit.
 
 Set it in the environment Claude Code starts from, or in the `env` block of a
 project's `.claude/settings.json`.
+
+### What does the slop guard block?
+
+The cheapest way to turn a red build or test green is to silence it. The guard
+looks at **only the lines the edit added** (`git diff HEAD` for a tracked file,
+every line for an untracked one) and blocks, with the reason on stderr so the
+model sees it:
+
+| Pattern | Why |
+|---|---|
+| `#pragma warning disable` with no `// reason` after it | Hides the warning instead of fixing it. A comment saying why is allowed |
+| `[Fact(Skip...)]`, `[Theory(Skip...)]`, `Skip = ...` (test files) | A skipped test proves nothing |
+| `Assert.True(true)`, `Assert.Pass` | Passes by construction |
+| `catch { }`, `catch (Exception) { }` | Swallows the failure |
+| `throw new NotImplementedException()` in non-test code | A stub presented as an implementation |
+
+A violation already in the file is never reported, so an edit next to old debt
+is not blocked. Matching is single-line, and a file outside a git repository is
+skipped (no baseline to diff against). A test file is any whose path inside the
+repository contains `test`.
+
+| | |
+|---|---|
+| `CWM_SLOP_GUARD=warn` | Print the findings but never block (exit 0) |
+| `CWM_SLOP_GUARD=off` | Disable the hook entirely |
 
 ### Why does the Bash guard parse commands instead of grepping them?
 

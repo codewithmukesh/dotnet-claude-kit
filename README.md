@@ -126,6 +126,8 @@ Then inside a Claude Code session:
 >
 > Skills are now namespaced `dotnet-agent-kit:` (for example `/dotnet-agent-kit:verify`). The Roslyn MCP server (`CWM.RoslynNavigator`) is unchanged.
 
+**Want your agent to pick the right skill every time?** Paste the generated [router snippet](docs/router-snippet.md) into your project's `CLAUDE.md` or `AGENTS.md`: one line telling the agent to prefer retrieval over pretraining, plus a topic-to-skill index.
+
 **For local development/testing** (loads directly from disk, no install needed):
 
 ```bash
@@ -466,15 +468,16 @@ Living reference documents updated per .NET release:
 | [mediatr-to-mediator-migration](knowledge/mediatr-to-mediator-migration.md) | Step-by-step MediatR → Mediator (MIT, source-generated) migration guide |
 | [decisions/](knowledge/decisions/) | Architecture Decision Records explaining every default |
 
-## Hooks & Automation Scripts (7)
+## Hooks & Automation Scripts (8)
 
-Three Claude Code hooks run automatically (declared in `hooks/hooks.json`); the rest are git pre-commit hooks and workflow utilities — see [hooks/README.md](hooks/README.md) for setup:
+Four Claude Code hooks run automatically (declared in `hooks/hooks.json`); the rest are git pre-commit hooks and workflow utilities — see [hooks/README.md](hooks/README.md) for setup:
 
 | Script | Kind | What It Does |
 |------|-------|-------------|
 | `pre-bash-guard.sh` | Claude Code hook — PreToolUse (Bash) | Parses each command and blocks destructive ones (force push, `reset --hard`, `clean -f`, `rm -rf` outside build output) plus machine-wide ones (`pkill`, `dotnet build-server shutdown`, deleting NuGet caches). A command that only *mentions* one, like a grep pattern or a commit message, passes ([ADR-007](knowledge/decisions/007-command-word-guard.md)) |
 | `post-edit-format.sh` | Claude Code hook — PostToolUse (*.cs) | Auto-formats C# files after edits with `dotnet format`, or CSharpier when the repo uses it, and prints the error if formatting fails (`CWM_POST_EDIT_FORMAT=off` disables it) |
 | `post-scaffold-restore.sh` | Claude Code hook — PostToolUse (*.csproj) | `dotnet restore` after project file changes |
+| `post-edit-slop-guard.sh` | Claude Code hook — PostToolUse (*.cs) | Blocks shortcuts that make a build or test pass without fixing it, in the lines an edit adds: `#pragma warning disable` with no reason, `[Fact(Skip...)]`, `Assert.True(true)`, empty `catch { }`, `NotImplementedException` stubs. Old violations never block (`CWM_SLOP_GUARD=warn` reports only, `=off` disables it) |
 | `pre-commit-format.sh` | Git pre-commit (manual install) | `dotnet format --verify-no-changes` ensures consistent formatting |
 | `pre-commit-antipattern.sh` | Git pre-commit (manual install) | Detects `async void`, sync-over-async, `new HttpClient()`, and `DateTime.Now` in the lines a commit adds ([why text, not an analyzer](knowledge/decisions/006-three-tier-antipattern-detection.md)) |
 | `post-test-analyze.sh` | Utility (pipe test output) | Parses test results and outputs actionable summary |

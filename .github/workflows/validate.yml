@@ -26,6 +26,16 @@ jobs:
           python3 -c "import yaml" 2>/dev/null || python3 -m pip install --user --quiet pyyaml
           python3 .github/scripts/check_frontmatter.py skills
 
+      - name: Check size budgets and always-loaded cost
+        # Skills, workflows, rules, references and descriptions; prints the
+        # description-character total (the always-loaded cost of the kit).
+        run: python3 .github/scripts/check_budgets.py
+
+      - name: Check router snippet is up to date
+        # docs/router-snippet.md is generated from skill frontmatter; regenerate
+        # with: python3 .github/scripts/generate_router_snippet.py
+        run: python3 .github/scripts/generate_router_snippet.py --check
+
       - name: Check SKILL.md structure and line budgets
         run: |
           errors=0

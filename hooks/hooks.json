@@ -24,6 +24,15 @@
             "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/post-scaffold-restore.sh\""
           }
         ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/post-edit-slop-guard.sh\""
+          }
+        ]
       }
     ]
   }

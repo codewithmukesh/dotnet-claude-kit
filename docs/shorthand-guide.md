@@ -97,15 +97,16 @@ All rules have `alwaysApply: true` -- they are enforced on every interaction.
 
 ---
 
-## Hooks & Automation Scripts (7)
+## Hooks & Automation Scripts (8)
 
-Only the first three are Claude Code hooks (auto-run via `hooks/hooks.json`); the rest are git pre-commit hooks and workflow utilities (see `hooks/README.md`):
+Only the first four are Claude Code hooks (auto-run via `hooks/hooks.json`); the rest are git pre-commit hooks and workflow utilities (see `hooks/README.md`):
 
 | Script | Kind | Behavior |
 |-------------|-------|----------|
 | `pre-bash-guard.sh` | Claude Code hook — PreToolUse (Bash) | Guards against dangerous bash commands |
 | `post-edit-format.sh` | Claude Code hook — PostToolUse (Edit/Write) | Runs `dotnet format` on modified files, or CSharpier when the repo uses it |
 | `post-scaffold-restore.sh` | Claude Code hook — PostToolUse (Edit/Write) | Runs `dotnet restore` after .csproj changes |
+| `post-edit-slop-guard.sh` | Claude Code hook — PostToolUse (Edit/Write/MultiEdit) | Blocks added `#pragma warning disable` without a reason, skipped tests, `Assert.True(true)`, empty catches, `NotImplementedException` stubs |
 | `pre-commit-format.sh` | Git pre-commit (manual install) | Verifies formatting before commit |
 | `pre-commit-antipattern.sh` | Git pre-commit (manual install) | Scans for antipatterns before commit |
 | `pre-build-validate.sh` | Utility script | Validates project structure before build |

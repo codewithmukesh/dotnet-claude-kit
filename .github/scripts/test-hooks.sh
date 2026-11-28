@@ -5,6 +5,8 @@
 # including Windows backslash paths — and asserts the hooks terminate
 # promptly with the intended exit codes:
 #
+#   post-edit-slop-guard.sh : blocks added shortcuts (pragma, Skip, empty catch...),
+#                          ignores old violations, honors CWM_SLOP_GUARD=warn|off
 #   post-edit-format.sh  : must not hang on Windows paths (drive-root walk guard)
 #   pre-bash-guard.sh    : benign command  -> exit 0
 #                          force push      -> exit 2, reason on stderr
@@ -344,6 +346,105 @@ guard_case 2 "blocks the cache path spelled with \$HOME" \
 guard_case 0 "allows rm -rf on project build output" "rm -rf src/App/obj"
 guard_case 0 "allows a command that merely mentions the cache path" \
   'echo "clear ~/.nuget/packages if restore is wedged"'
+
+echo ""
+echo "=== post-edit-slop-guard.sh ==="
+
+SLOP_N=0
+# slop_case <expect-exit> <label> <repo-path> <baseline|-> <new content> [VAR=value...]
+# baseline "-" leaves the file untracked; otherwise it is committed first and
+# the new content is then written over it, so only the difference is "added".
+slop_case() {
+  local expect="$1" label="$2" rel="$3" baseline="$4" content="$5"
+  shift 5
+  SLOP_N=$((SLOP_N + 1))
+  local repo="$WORKDIR/slop$SLOP_N" file path
+  mkdir -p "$repo/$(dirname "$rel")"
+  file="$repo/$rel"
+  git -C "$repo" init -q
+  git -C "$repo" config core.autocrlf false
+  if [ "$baseline" != "-" ]; then
+    printf '%s\n' "$baseline" >"$file"
+    git -C "$repo" add -A
+    git -C "$repo" -c user.email=ci@example.com -c user.name=ci commit -q -m base
+  fi
+  printf '%s\n' "$content" >"$file"
+  if command -v cygpath >/dev/null 2>&1; then
+    path=$(cygpath -w "$file")
+  else
+    path="$file"
+  fi
+  printf '{"hook_event_name":"PostToolUse","tool_name":"Edit","tool_input":{"file_path":"%s"}}' \
+    "${path//\\/\\\\}" >"$WORKDIR/s.json"
+  run_with_timeout "$HOOK_TIMEOUT" \
+    env -u CLAUDE_TOOL_INPUT -u CLAUDE_EDITED_FILE -u CWM_SLOP_GUARD "$@" \
+    bash hooks/post-edit-slop-guard.sh <"$WORKDIR/s.json" >"$WORKDIR/so" 2>"$WORKDIR/se"
+  local rc=$?
+  if [ "$rc" -eq "$expect" ]; then
+    pass "$label"
+  else
+    echo "  stdout: [$(cat "$WORKDIR/so")]"
+    echo "  stderr: [$(cat "$WORKDIR/se")]"
+    fail "$label (exit $rc, expected $expect)"
+  fi
+}
+
+BASE_CS='class Foo { void Run() { } }'
+slop_case 0 "slop-guard allows a clean edit" src/Foo.cs "$BASE_CS" \
+  'class Foo { void Run() { var x = 1; } }'
+slop_case 0 "slop-guard ignores non-.cs files" src/notes.md "x" '#pragma warning disable CS0168'
+slop_case 2 "slop-guard blocks #pragma warning disable without a reason" src/Foo.cs "$BASE_CS" \
+  "$BASE_CS
+#pragma warning disable CS0168"
+slop_case 0 "slop-guard allows #pragma warning disable with a reason" src/Foo.cs "$BASE_CS" \
+  "$BASE_CS
+#pragma warning disable CS0168 // generated code, cannot rename"
+slop_case 2 "slop-guard blocks [Fact(Skip = ...)]" tests/FooTests.cs "$BASE_CS" \
+  '[Fact(Skip = "flaky")] public void T() { }'
+slop_case 2 "slop-guard blocks [Theory(Skip = ...)]" tests/FooTests.cs "$BASE_CS" \
+  '[Theory(Skip = "later")] public void T(int x) { }'
+slop_case 2 "slop-guard blocks Skip = on a split attribute in a test file" tests/FooTests.cs "$BASE_CS" \
+  '    Skip = "broken on CI",'
+slop_case 0 "slop-guard allows Skip = in non-test code (pagination)" src/Page.cs "$BASE_CS" \
+  'var q = new PageQuery { Skip = 20, Take = 10 };'
+slop_case 0 "slop-guard allows Skip = in test code that pages results" tests/FooTests.cs "$BASE_CS" \
+  'var q = new PageQuery { Skip = 20, Take = 10 };'
+slop_case 2 "slop-guard blocks Assert.True(true)" tests/FooTests.cs "$BASE_CS" \
+  'public void T() { Assert.True(true); }'
+slop_case 2 "slop-guard blocks Assert.Pass" tests/FooTests.cs "$BASE_CS" \
+  'public void T() { Assert.Pass(); }'
+slop_case 2 "slop-guard blocks an empty catch" src/Foo.cs "$BASE_CS" \
+  'void Run() { try { Do(); } catch { } }'
+slop_case 2 "slop-guard blocks an empty catch (Exception)" src/Foo.cs "$BASE_CS" \
+  'void Run() { try { Do(); } catch (Exception) { } }'
+slop_case 2 "slop-guard blocks an empty catch (Exception ex)" src/Foo.cs "$BASE_CS" \
+  'void Run() { try { Do(); } catch (Exception ex) {} }'
+slop_case 0 "slop-guard allows a catch that does something" src/Foo.cs "$BASE_CS" \
+  'void Run() { try { Do(); } catch (Exception ex) { log.Error(ex); } }'
+slop_case 2 "slop-guard blocks a NotImplementedException stub in production code" src/Foo.cs "$BASE_CS" \
+  'void Run() => throw new NotImplementedException(); // TODO: implement'
+slop_case 0 "slop-guard allows NotImplementedException in test code" tests/Fakes.cs "$BASE_CS" \
+  'void Run() => throw new NotImplementedException();'
+slop_case 2 "slop-guard checks every line of an untracked new file" src/New.cs - \
+  'class N { void M() { try { } catch { } } }'
+
+# A violation committed earlier is not this edit's fault
+OLD_DEBT='class Foo { void Run() { try { } catch { } } }'
+slop_case 0 "slop-guard ignores a pre-existing violation the edit did not add" src/Foo.cs "$OLD_DEBT" \
+  "$OLD_DEBT
+class Bar { }"
+
+# Modes
+SLOP_BAD='void Run() { try { Do(); } catch { } }'
+slop_case 0 "CWM_SLOP_GUARD=warn reports but does not block" src/Foo.cs "$BASE_CS" "$SLOP_BAD" CWM_SLOP_GUARD=warn
+if ! grep -q 'swallowed exception' "$WORKDIR/so"; then
+  fail "CWM_SLOP_GUARD=warn printed no finding on stdout"
+fi
+slop_case 0 "CWM_SLOP_GUARD=off disables the hook" src/Foo.cs "$BASE_CS" "$SLOP_BAD" CWM_SLOP_GUARD=off
+slop_case 2 "slop-guard writes the reason to stderr when blocking" src/Foo.cs "$BASE_CS" "$SLOP_BAD"
+if ! grep -q 'swallowed exception' "$WORKDIR/se"; then
+  fail "slop-guard block message missing from stderr"
+fi
 
 echo ""
 if [ "$FAILURES" -gt 0 ]; then
