@@ -119,9 +119,13 @@ jobs:
     runs-on: ubuntu-latest
     needs: [version, pack]
     if: ${{ !inputs.dry-run }}
+    # Trusted Publishing: the nuget.org policy is tied to this repository, this
+    # workflow file and the `nuget` environment, so all three must stay as they
+    # are. There is no stored API key to expire.
     environment: nuget
     permissions:
       contents: write
+      id-token: write
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
@@ -152,8 +156,16 @@ jobs:
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
+      # Exchanges the job's GitHub OIDC token for a NuGet API key valid for one
+      # hour, so it runs right before the push.
+      - name: NuGet login (Trusted Publishing)
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: iammukeshm
+
       - name: Push to NuGet.org
-        run: dotnet nuget push "./nupkg/$PACKAGE_ID.$VERSION.nupkg" --api-key ${{ secrets.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
+        run: dotnet nuget push "./nupkg/$PACKAGE_ID.$VERSION.nupkg" --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
 
       # Navigator tags carry their own prefix: plain v* tags belong to kit
       # releases (v0.11.0 is the kit, v0.8.0 was the navigator), and the two
