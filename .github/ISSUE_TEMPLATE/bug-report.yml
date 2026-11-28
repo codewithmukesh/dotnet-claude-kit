@@ -1,0 +1,40 @@
+name: Bug report
+description: A hook, workflow skill, script or the Roslyn MCP server misbehaves
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Hook (pre-bash guard, format, slop guard, session start)
+        - Workflow skill (/verify, /scaffold, /dotnet-init, ...)
+        - Roslyn MCP server (CWM.RoslynNavigator)
+        - Plugin install or update
+        - Something else
+    validations:
+      required: true
+
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: Include the exact error text. For the MCP server, include the tool name and its input.
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      description: OS, shell, Claude Code version (`claude --version`), .NET SDK, kit version.
+    validations:
+      required: true

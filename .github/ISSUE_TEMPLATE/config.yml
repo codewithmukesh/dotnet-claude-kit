@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions and ideas
+    url: https://github.com/codewithmukesh/dotnet-agent-kit/discussions
+    about: Ask how to use the kit or float an idea before opening an issue.

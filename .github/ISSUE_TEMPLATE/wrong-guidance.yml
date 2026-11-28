@@ -1,0 +1,48 @@
+name: Wrong or outdated guidance
+description: A skill, rule, template or agent told Claude something wrong, outdated or that does not compile
+title: "[Guidance] "
+labels: ["wrong-guidance"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks. Reports like this are the fastest way to keep the kit correct. Wrong-guidance issues are triaged first.
+
+  - type: input
+    id: location
+    attributes:
+      label: Where is it?
+      description: The file (and section) with the wrong guidance, or the skill name if you are not sure of the file.
+      placeholder: skills/ef-core/SKILL.md, "Registration"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is wrong?
+      options:
+        - Code does not compile
+        - API or package is outdated or deprecated
+        - Advice is wrong or unsafe
+        - Wrong skill loaded for my request
+        - Something else
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: What it says, and what is correct
+      description: Quote the guidance, then say what is correct. Link the docs, release notes or compiler error that shows it.
+    validations:
+      required: true
+
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: .NET SDK (`dotnet --version`), kit version, and the package version if one is involved.
+      placeholder: SDK 10.0.404, dotnet-agent-kit 0.15.0, Microsoft.EntityFrameworkCore 10.0.15
+    validations:
+      required: true
