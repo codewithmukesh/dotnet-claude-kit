@@ -119,6 +119,12 @@ Never modify a migration that is already applied — create a new one.
 
 ### Flow B: .NET Version Upgrade
 
+.NET 8 and .NET 9 reached end of support on 2026-11-10, so upgrade them to
+.NET 10 (LTS, supported to 2028-11-14). Default target is `net10.0`; move to
+`net11.0` (STS, GA 2026-11-10) only for C# 15 unions or runtime async. For
+10 to 11, read `knowledge/breaking-changes.md` and the official .NET 11
+breaking-changes list first.
+
 1. **Assess** — `get_project_graph` to list all TFMs; flag mixed versions.
 2. **Pre-flight** — all tests green, no pending EF migrations, dependencies
    checked for target-version compatibility, dedicated branch created

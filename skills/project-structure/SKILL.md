@@ -69,25 +69,26 @@ MyApp/
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Versions below are illustrative — resolve the current stable versions
-         with `dotnet add package <name>` (no --version flag); see the packages rule -->
+    <!-- x.y.z is a placeholder. Never type versions from memory: run
+         `dotnet add package <name>` (no --version flag) and let NuGet resolve the
+         current stable one; see the packages rule -->
     <!-- ASP.NET Core -->
-    <PackageVersion Include="Mediator.Abstractions" Version="3.0.0" />
-    <PackageVersion Include="Mediator.SourceGenerator" Version="3.0.0" />
-    <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.0.0" />
+    <PackageVersion Include="Mediator.Abstractions" Version="x.y.z" />
+    <PackageVersion Include="Mediator.SourceGenerator" Version="x.y.z" />
+    <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="x.y.z" />
 
     <!-- Data -->
-    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.10" />
-    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.10" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="x.y.z" />
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="x.y.z" />
 
     <!-- Observability -->
-    <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
-    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.17.0" />
+    <PackageVersion Include="Serilog.AspNetCore" Version="x.y.z" />
+    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="x.y.z" />
 
     <!-- Testing -->
-    <PackageVersion Include="xunit.v3" Version="3.2.2" />
-    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.10" />
-    <PackageVersion Include="Testcontainers.PostgreSql" Version="4.13.0" />
+    <PackageVersion Include="xunit.v3" Version="x.y.z" />
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="x.y.z" />
+    <PackageVersion Include="Testcontainers.PostgreSql" Version="x.y.z" />
   </ItemGroup>
 </Project>
 ```
@@ -157,11 +158,11 @@ MyApp/
 
 ```xml
 <!-- BAD — version in every .csproj, version drift -->
-<PackageReference Include="Mediator.Abstractions" Version="2.0.0" />  <!-- in Project A -->
-<PackageReference Include="Mediator.Abstractions" Version="3.0.0" />  <!-- in Project B -->
+<PackageReference Include="Mediator.Abstractions" Version="a.b.c" />  <!-- in Project A -->
+<PackageReference Include="Mediator.Abstractions" Version="d.e.f" />  <!-- in Project B, drifted -->
 
 <!-- GOOD — central management, one version -->
-<!-- Directory.Packages.props: <PackageVersion Include="Mediator.Abstractions" Version="3.0.0" /> -->
+<!-- Directory.Packages.props: <PackageVersion Include="Mediator.Abstractions" Version="x.y.z" /> -->
 <!-- .csproj: <PackageReference Include="Mediator.Abstractions" /> -->
 ```
 

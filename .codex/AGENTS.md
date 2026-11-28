@@ -12,7 +12,7 @@ This project uses [dotnet-agent-kit](https://github.com/codewithmukesh/dotnet-ag
 | test-engineer | `agents/test-engineer.md` | Test strategy, xUnit v3, WebApplicationFactory, Testcontainers |
 | security-auditor | `agents/security-auditor.md` | Auth systems, OWASP compliance, secrets management, vulnerability review |
 | performance-analyst | `agents/performance-analyst.md` | Profiling, benchmarks, caching strategy, async pattern optimization |
-| devops-engineer | `agents/devops-engineer.md` | Docker, CI/CD pipelines, .NET Aspire orchestration, deployment |
+| devops-engineer | `agents/devops-engineer.md` | Docker, CI/CD pipelines, Aspire orchestration, deployment |
 | code-reviewer | `agents/code-reviewer.md` | Multi-dimensional code review, PR review, quality gatekeeper |
 | build-error-resolver | `agents/build-error-resolver.md` | Autonomous build error fixing, iterative compilation repair |
 | refactor-cleaner | `agents/refactor-cleaner.md` | Dead code removal, systematic cleanup, safe refactoring |

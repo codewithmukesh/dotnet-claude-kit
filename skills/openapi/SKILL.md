@@ -208,7 +208,7 @@ app.MapOpenApi("/openapi/{documentName}.yaml");
 ### Don't Use Swashbuckle for New Projects
 
 ```csharp
-// BAD — removed from .NET 9+ templates, maintenance concerns
+// BAD — removed from the default templates, maintenance concerns
 builder.Services.AddSwaggerGen();
 app.UseSwagger();
 app.UseSwaggerUI();

@@ -48,7 +48,7 @@ RUN dotnet publish "src/MyApp.Api/MyApp.Api.csproj" \
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 
-# Non-root user (default in .NET 8+ images)
+# Non-root user (default in current .NET images)
 USER app
 
 COPY --from=build /app/publish .

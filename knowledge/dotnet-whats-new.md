@@ -1,119 +1,103 @@
-# What's New in .NET 10 and C# 14
+# What's New in .NET 10 and .NET 11
 
-> Last updated: 2026-07-22 — .NET 10 GA / .NET 11 preview 6
+> Last updated: 2026-11-28 — .NET 10 LTS (baseline), .NET 11 GA (2026-11-10)
 
-## C# 14 Language Features
+## Support Status
 
-### Extension Members
-Extension methods evolve into full extension members — properties, static methods, and more.
+| Release | Type | Latest (2026-11) | End of support |
+|---------|------|------------------|----------------|
+| .NET 8 | LTS | — | **Ended 2026-11-10** |
+| .NET 9 | STS | — | **Ended 2026-11-10** |
+| .NET 10 | LTS | 10.0.15 / SDK 10.0.404 (2026-11-10) | 2028-11-14 |
+| .NET 11 | STS | GA 2026-11-10 (SDK 11.0.100) | 2028-11-14 |
+
+Anything still on .NET 8 or 9 no longer gets security patches. Upgrade it (see `skills/migrate`).
+
+## When to Move to .NET 11
+
+- **Default: stay on `net10.0` (LTS) for production.** The kit's templates and skills target it.
+- **Move to `net11.0` when** you need C# 15 unions or runtime async, and you can upgrade again within two years (.NET 11 is STS and its support ends on the same date as .NET 10's).
+- Pick one TFM per solution. Generate C# 15 code only when the project targets `net11.0`.
+
+## C# 14 (.NET 10 — kit baseline)
+
+- **Extension members** — `extension(...)` blocks with extension properties and static members
+- **`field` keyword** — access the compiler-generated backing field in accessors
+- **Null-conditional assignment** — `customer?.Name = "x";`
+- **`nameof` on unbound generics** — `nameof(List<>)`
+- **Implicit span conversions** — first-class `Span<T>`/`ReadOnlySpan<T>` conversions
+- **Lambda parameter modifiers** — `(ref int x) => ...` without explicit types
+- **Partial constructors and events**, **user-defined compound assignment operators**
 
 ```csharp
-public extension StringExtensions for string
+public static class StringExtensions
 {
-    public bool IsNullOrEmpty => string.IsNullOrEmpty(this);
-    public string Truncate(int maxLength) => Length <= maxLength ? this : this[..maxLength] + "...";
+    extension(string value)
+    {
+        public bool IsBlank => string.IsNullOrWhiteSpace(value);
+        public string Truncate(int max) => value.Length <= max ? value : value[..max] + "...";
+    }
 }
 ```
-
-### The `field` Keyword
-Access the compiler-generated backing field in property accessors.
-
-```csharp
-public string Name
-{
-    get => field;
-    set => field = value?.Trim() ?? throw new ArgumentNullException(nameof(value));
-}
-```
-
-### `allows ref struct` in Generics
-Generic type parameters can now accept `ref struct` types, enabling `Span<T>` in generic contexts.
-
-```csharp
-public T Parse<T>(ReadOnlySpan<char> input) where T : ISpanParsable<T>
-    => T.Parse(input, null);
-```
-
-### `params` Collections
-`params` now works with any collection type, not just arrays.
-
-```csharp
-public void Log(params ReadOnlySpan<string> messages) { }
-public void Add(params IEnumerable<int> values) { }
-```
-
-### Improved Pattern Matching
-Extended property patterns and dictionary patterns.
-
-### Partial Properties and Indexers
-Source generators can now use partial properties.
 
 ## .NET 10 Runtime & Libraries
 
-### ASP.NET Core
-- **Built-in OpenAPI** — `builder.Services.AddOpenApi()` replaces Swashbuckle for most scenarios
-- **Improved minimal API binding** — Better `[AsParameters]` support, complex type binding
-- **HybridCache GA** — Graduated from preview; the default caching abstraction
-- **Blazor enhancements** — Improved SSR, navigation, enhanced form handling
+### ASP.NET Core 10
+- **Built-in Minimal API validation** — `builder.Services.AddValidation()`
+- **OpenAPI 3.1 by default** — `AddOpenApi()` replaces Swashbuckle
+- **`TypedResults.ServerSentEvents`** — first-class SSE
+- **Passkeys in Identity**
 
-### Entity Framework Core 10
-- **LINQ improvements** — Better query translation for complex expressions
-- **ExecuteUpdateAsync/ExecuteDeleteAsync** refinements
-- **Improved migrations** — Better handling of complex schema changes
-- **Enhanced value converters** — Less ceremony for common patterns
+### EF Core 10
+- **Named query filters** — multiple filters per entity, toggled by name
+- **`LeftJoin` / `RightJoin`** LINQ operators
+- **Complex types mapped to JSON**
+- **`ExecuteUpdateAsync` with a plain lambda** — no expression-tree builder for conditional updates
 
-### BCL (Base Class Library)
-- **`TimeProvider`** — Standard abstraction for time (GA since .NET 8, now widely adopted)
-- **`FrozenDictionary<K,V>` / `FrozenSet<T>`** — Immutable collections optimized for read-heavy workloads
-- **`SearchValues<T>`** — Optimized searching within sets of values
-- **`CompositeFormat`** — Pre-parsed format strings for high-perf logging
-- **`Lock` type** — Dedicated lock type replacing `object` locks (since .NET 9)
+### SDK 10
+- **`.slnx` is the default solution format**
+- **`dotnet tool exec` / `dnx`** — run tools without installing
+- **File-based apps** — `dotnet run app.cs`
 
-### Performance
-- **Dynamic PGO on by default** — Profile-guided optimization automatically tunes hot paths
-- **Native AOT improvements** — Better trimming, more libraries compatible
-- **Arm64 optimizations** — Continued investment in ARM performance
+### Aspire
+- **Aspire 17.0.0** (2026-11-17), requires .NET 10. Now just "Aspire". `AddCSharpApp` and `Aspire.AppHost.Sdk` are obsolete in 17.0. See `skills/aspire`.
 
-### Container & Deployment
-- **Smaller container images** — `mcr.microsoft.com/dotnet/aspnet:10.0` with reduced layers
-- **Non-root by default** — Container images run as non-root user
-- **Aspire 13.x** — Rebranded polyglot "Aspire" (aspire.dev): first-class Python/JS/TypeScript AppHosts, `aspire` CLI built for AI coding agents, single-file AppHost via `#:package` directives
+## .NET 11 (GA 2026-11-10, STS)
+
+### C# 15 (default for `net11.0`)
+- **Union types** — `union Pet(Cat, Dog, Bird);` with exhaustive `switch`
+- **`closed` modifier** — closed hierarchies fixed at compile time
+- **Extension indexers** — indexers in `extension` blocks
+- **Collection expression arguments** — `[with(capacity: 16), .. values]`
+- **Labeled `break` / `continue`**
+- See `skills/modern-csharp` for BAD/GOOD examples.
+
+### Runtime and libraries
+- **Runtime async on by default** for `net11.0`
+- **Zstandard compression**, **`Decimal32/64/128`**, **LINQ `FullJoin`**
+- **System.Text.Json support for C# unions**
+- **Async validation in DataAnnotations**
+- **File-based apps `#:include`**
+
+### ASP.NET Core 11 and EF Core 11
+- ASP.NET Core 11 supports OpenAPI 3.2 and async validation for Minimal APIs.
+- EF Core 11 adds `FullJoin` and `MaxBy`/`MinBy` translation. Check the EF Core 11 release notes before relying on details.
 
 ## Key NuGet Ecosystem Updates
 
-| Package | Version | Notable Changes |
-|---------|---------|----------------|
-| Mediator (martinothamar) | 3.x | Kit default mediator — source-generated, MIT, Native AOT compatible |
-| MediatR | 14.x | ⚠️ Commercial/RPL-1.5 dual license (Lucky Penny) since v13; ≤12.x stays MIT |
-| FluentValidation | 12.x | .NET 10 support, better minimal API integration |
-| Serilog.AspNetCore | 10.x | Aligned with .NET 10 (Serilog core stays 4.x) |
-| Wolverine | 6.x | Kit default messaging — MIT; v6 changed defaults/removed APIs |
-| MassTransit | 9.x | ⚠️ Commercial license from v9; v8 Apache 2.0, patched only through end of 2026 |
-| xUnit (`xunit.v3`) | 3.x | New architecture, `IAsyncLifetime` improvements |
-| Testcontainers | 4.x | Faster startup, more container modules |
-| Polly | 8.x | Resilience pipelines (replaces policies) |
+Resolve versions with `dotnet add package` (never from memory). Notable licensing:
 
-## .NET 11 Preview Watch (GA: November 10, 2026 — STS)
+| Package | Notes |
+|---------|-------|
+| Mediator (martinothamar) | Kit default mediator — source-generated, MIT, Native AOT compatible |
+| MediatR | v13+ dual licensed (RPL or commercial; free community tier under $5M revenue) |
+| AutoMapper | v15+ dual licensed, same terms |
+| MassTransit | v9 is commercial; v8 Apache 2.0 |
+| FluentAssertions | v8+ commercial; use AwesomeAssertions (fork) or plain xUnit asserts |
+| Wolverine | Kit default messaging — MIT |
+| FluentValidation, Serilog.AspNetCore, xunit.v3, Testcontainers, Polly | Use latest stable |
 
-> Preview 6 shipped 2026-07-15. .NET 10 remains the latest GA and the kit's target until .NET 11 ships. Do not generate net11.0 / C# 15 code unless the user explicitly targets previews.
+## Migration Notes
 
-### C# 15 (preview, ships with .NET 11)
-
-- **Union types** — `public union Pet(Cat, Dog, Bird);` with implicit conversions and exhaustive `switch`
-- **Closed hierarchies** — `closed` modifier fixes direct descendants at compile time; exhaustive switching without a default arm
-- **Collection expression arguments** — `[with(capacity: 16), .. values]` passes constructor args (capacity, comparers) inside collection expressions
-- **Extension indexers** — indexers in `extension` blocks, completing the C# 14 extension-members story
-- **Memory-safety model (first step)** — pointer declaration, `&`, `fixed`, and `sizeof` no longer require `unsafe` under preview LangVersion; dereferencing still does
-
-### Platform
-
-- **EF Core 11** — preview 6 available alongside runtime previews
-- **Container images 15–33% smaller** — e.g., Alpine image down ~124 MB (30.9%), Azure Linux down 32.7%
-
-## Migration Notes (.NET 9 to .NET 10)
-
-1. Update `TargetFramework` to `net10.0`
-2. Update `LangVersion` to `14` (or `latest`)
-3. Review `breaking-changes.md` for specific breaking changes
-4. HybridCache is now GA — migrate from manual `IDistributedCache` patterns
-5. Built-in OpenAPI may replace your Swashbuckle dependency
+- 9 → 10: see `knowledge/breaking-changes.md` and `skills/migrate` (Flow B).
+- 10 → 11: bump `TargetFramework` to `net11.0` and the SDK to 11.0.100. Read the official [breaking changes in .NET 11](https://learn.microsoft.com/en-us/dotnet/core/compatibility/11) first.

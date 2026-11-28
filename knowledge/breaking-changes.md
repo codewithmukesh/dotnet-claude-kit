@@ -1,6 +1,8 @@
 # Breaking Changes: .NET 9 to .NET 10 Migration Guide
 
-> Last updated: 2026-07-22 -- .NET 10 GA (November 2025)
+> Last updated: 2026-11-28 -- .NET 10 LTS; .NET 11 GA 2026-11-10
+>
+> **.NET 8 and .NET 9 reached end of support on 2026-11-10.** If you are still on either, upgrade now (9 to 10 is this guide; from 8, apply the .NET 9 notes first). The kit keeps templates on `net10.0` (LTS, supported to 2028-11-14).
 >
 > Sources: [Breaking changes in .NET 10](https://learn.microsoft.com/en-us/dotnet/core/compatibility/10), [ASP.NET Core 9 to 10 migration](https://learn.microsoft.com/en-us/aspnet/core/migration/90-to-100), [EF Core 10 breaking changes](https://learn.microsoft.com/en-us/ef/core/what-is-new/ef-core-10.0/breaking-changes)
 
@@ -217,13 +219,13 @@ OpenSSL-based cryptographic primitives are no longer supported on macOS. Use the
 
 ---
 
-## .NET 10 → 11 (Preview — GA November 10, 2026)
+## .NET 10 → 11 (GA 2026-11-10, STS)
 
-> Placeholder. .NET 11 is an STS release currently at preview 6 (2026-07-15). This section will be filled with the full breaking-changes list at GA. Known so far from previews:
+> Pointer only. Stay on `net10.0` unless you need C# 15 or runtime async. The authoritative list is [Breaking changes in .NET 11](https://learn.microsoft.com/en-us/dotnet/core/compatibility/11); read it before changing `TargetFramework` to `net11.0` and the SDK to 11.0.100. Noted earlier:
 
 - **C# 15 ships with .NET 11** — new keywords (`union`, `closed`, collection expression `with(...)`) are contextual, but review the [compiler breaking changes](https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/breaking-changes) list before adopting `LangVersion` 15/preview.
 - **Container base images significantly restructured** — images are 15–33% smaller in preview 6; verify any tooling that depends on image layout or size assumptions.
-- Track the official list at [Breaking changes in .NET 11](https://learn.microsoft.com/en-us/dotnet/core/compatibility/11) as previews land.
+- .NET 11 is STS (supported to 2028-11-14), the same end date as .NET 10 LTS.
 
 ## Migration Checklist
 
