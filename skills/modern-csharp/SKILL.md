@@ -164,7 +164,7 @@ Use `closed` when cases need shared members or state that a union cannot carry. 
 
 ```csharp
 // GOOD (net11.0)
-public closed abstract record PaymentResult;
+public closed record PaymentResult;
 public sealed record Paid(string Receipt) : PaymentResult;
 public sealed record Declined(string Reason) : PaymentResult;
 ```
