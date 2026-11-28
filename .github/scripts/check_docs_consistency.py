@@ -11,7 +11,8 @@ Ground truth (computed dynamically from the working tree):
                (each listed /name must also exist as a skill directory)
 
 Claim sources scanned: README.md, docs/shorthand-guide.md,
-.claude-plugin/plugin.json, .claude-plugin/marketplace.json.
+.claude-plugin/plugin.json, .claude-plugin/marketplace.json,
+.kimi-plugin/plugin.json.
 Every numeric claim found (e.g. "45 skills", "15 MCP tools",
 "## Slash Commands (14)") must equal the computed actual. Sources without
 counts pass trivially.
@@ -29,6 +30,7 @@ CLAIM_SOURCES = [
     "docs/shorthand-guide.md",
     ".claude-plugin/plugin.json",
     ".claude-plugin/marketplace.json",
+    ".kimi-plugin/plugin.json",
 ]
 
 # category -> list of regexes whose single capture group is the claimed count

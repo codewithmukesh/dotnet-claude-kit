@@ -318,13 +318,14 @@ jobs:
           echo "Cross-tool rule parity validated"
 
       - name: Version consistency
-        # plugin.json version == marketplace.json version == newest CHANGELOG entry.
+        # plugin.json == marketplace.json == .kimi-plugin/plugin.json == newest CHANGELOG entry.
         run: |
           python3 - << 'PYEOF'
           import json, re, sys
 
           plugin = json.load(open(".claude-plugin/plugin.json"))["version"]
           marketplace = json.load(open(".claude-plugin/marketplace.json"))["plugins"][0]["version"]
+          kimi = json.load(open(".kimi-plugin/plugin.json"))["version"]
           match = re.search(r"^##\s+\[(\d+\.\d+\.\d+)\]", open("CHANGELOG.md", encoding="utf-8").read(), re.M)
           if match is None:
               print("ERROR: no '## [x.y.z]' entry found in CHANGELOG.md")
@@ -333,9 +334,10 @@ jobs:
 
           print(f"plugin.json      : {plugin}")
           print(f"marketplace.json : {marketplace}")
+          print(f"kimi plugin.json : {kimi}")
           print(f"CHANGELOG.md     : {changelog}")
-          if not (plugin == marketplace == changelog):
-              print("ERROR: version mismatch between plugin.json, marketplace.json, and CHANGELOG.md")
+          if not (plugin == marketplace == kimi == changelog):
+              print("ERROR: version mismatch between plugin.json, marketplace.json, .kimi-plugin/plugin.json, and CHANGELOG.md")
               sys.exit(1)
           print("Versions are consistent")
           PYEOF
@@ -349,7 +351,7 @@ jobs:
       - name: Validate JSON syntax
         run: |
           errors=0
-          for f in .claude-plugin/plugin.json .claude-plugin/marketplace.json .mcp.json hooks/hooks.json; do
+          for f in .claude-plugin/plugin.json .claude-plugin/marketplace.json .kimi-plugin/plugin.json .mcp.json hooks/hooks.json; do
             if ! python3 -m json.tool "$f" > /dev/null 2>&1; then
               echo "ERROR: $f is not valid JSON"
               errors=$((errors + 1))

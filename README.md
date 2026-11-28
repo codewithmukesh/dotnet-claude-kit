@@ -505,6 +505,7 @@ dotnet-claude-kit/
 ├── .codex/                      # Codex CLI compatibility
 ├── opencode.json                # OpenCode config (MCP + rules)
 ├── .opencode/                   # OpenCode compatibility
+├── .kimi-plugin/                # Kimi Code plugin manifest
 └── .github/workflows/           # CI validation
 ```
 
@@ -518,6 +519,7 @@ dotnet-claude-kit works with multiple AI coding tools:
 | **Cursor** | `.cursor/rules/dotnet-rules.md` | Consolidated .NET rules for Cursor IDE |
 | **Codex CLI** | `.codex/AGENTS.md` | Agent configuration pointing to skills and agents |
 | **OpenCode** | `opencode.json` + `.opencode/AGENTS.md` | Roslyn MCP server, consolidated rules, and agent/skill catalog |
+| **Kimi Code** | `.kimi-plugin/plugin.json` | Skills, agents, and the Roslyn MCP server. Install with `/plugins install https://github.com/codewithmukesh/dotnet-claude-kit` |
 | **APM** (Claude, Copilot, Cursor, Codex) | Repo layout as-is | `apm install codewithmukesh/dotnet-claude-kit --target <tool>` deploys skills, agents, hooks, and the MCP server |
 
 ## Documentation
