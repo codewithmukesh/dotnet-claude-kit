@@ -1,29 +1,69 @@
 name: Publish to NuGet
 
+# The csproj <Version> is the single source of truth. Bumping it on main is the
+# release: this workflow publishes any version NuGet.org does not have yet, and
+# does nothing for a version it already has. That keeps NuGet in step with the
+# source without a manual dispatch that is easy to forget (#41).
 on:
+  push:
+    branches: [main]
+    paths:
+      - mcp/CWM.RoslynNavigator/src/CWM.RoslynNavigator.csproj
   workflow_dispatch:
     inputs:
-      version:
-        description: 'Package version (e.g., 0.5.0)'
-        required: true
-        type: string
       dry-run:
-        description: 'Dry run — pack only, skip push'
+        description: 'Dry run — test and pack only, skip push'
         required: false
         type: boolean
         default: false
+
+concurrency:
+  group: publish-nuget
+  cancel-in-progress: false
 
 env:
   DOTNET_VERSION: '10.0.x'
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
+  PACKAGE_ID: CWM.RoslynNavigator
   PROJECT_PATH: mcp/CWM.RoslynNavigator/src/CWM.RoslynNavigator.csproj
   TEST_PATH: mcp/CWM.RoslynNavigator/tests/CWM.RoslynNavigator.Tests.csproj
 
 jobs:
+  version:
+    name: Resolve version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.resolve.outputs.version }}
+      published: ${{ steps.resolve.outputs.published }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Read csproj version and check NuGet.org
+        id: resolve
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$PROJECT_PATH" | head -1)
+          if [ -z "$version" ]; then
+            echo "ERROR: no <Version> in $PROJECT_PATH"
+            exit 1
+          fi
+          id=$(echo "$PACKAGE_ID" | tr '[:upper:]' '[:lower:]')
+          # 404 (package or version unknown) counts as not published
+          versions=$(curl -fsS "https://api.nuget.org/v3-flatcontainer/$id/index.json" || echo '{"versions":[]}')
+          if echo "$versions" | jq -e --arg v "$version" '.versions | index($v)' >/dev/null; then
+            published=true
+          else
+            published=false
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "published=$published" >> "$GITHUB_OUTPUT"
+          echo "$PACKAGE_ID $version — already on NuGet.org: $published"
+
   test:
     name: Test
     runs-on: ubuntu-latest
+    needs: version
+    if: needs.version.outputs.published == 'false'
     steps:
       - uses: actions/checkout@v5
 
@@ -45,7 +85,7 @@ jobs:
   pack:
     name: Pack
     runs-on: ubuntu-latest
-    needs: test
+    needs: [version, test]
     steps:
       - uses: actions/checkout@v5
         with:
@@ -57,7 +97,16 @@ jobs:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
       - name: Pack
-        run: dotnet pack ${{ env.PROJECT_PATH }} -c Release -o ./nupkg /p:Version=${{ inputs.version }} /p:ContinuousIntegrationBuild=true
+        run: dotnet pack ${{ env.PROJECT_PATH }} -c Release -o ./nupkg /p:ContinuousIntegrationBuild=true
+
+      - name: Verify package version
+        run: |
+          expected="./nupkg/$PACKAGE_ID.${{ needs.version.outputs.version }}.nupkg"
+          if [ ! -f "$expected" ]; then
+            echo "ERROR: expected $expected, got:"
+            ls ./nupkg
+            exit 1
+          fi
 
       - name: Upload package
         uses: actions/upload-artifact@v7
@@ -68,9 +117,13 @@ jobs:
   publish:
     name: Publish
     runs-on: ubuntu-latest
-    needs: pack
-    if: ${{ inputs.dry-run == false }}
+    needs: [version, pack]
+    if: ${{ !inputs.dry-run }}
     environment: nuget
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
     steps:
       # Checkout first — it cleans the workspace, so the artifact download must come after.
       - uses: actions/checkout@v5
@@ -100,24 +153,29 @@ jobs:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
       - name: Push to NuGet.org
-        run: dotnet nuget push ./nupkg/CWM.RoslynNavigator.${{ inputs.version }}.nupkg --api-key ${{ secrets.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
+        run: dotnet nuget push "./nupkg/$PACKAGE_ID.$VERSION.nupkg" --api-key ${{ secrets.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
 
+      # Navigator tags carry their own prefix: plain v* tags belong to kit
+      # releases (v0.11.0 is the kit, v0.8.0 was the navigator), and the two
+      # version lines would otherwise collide.
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: v${{ inputs.version }}
-          name: CWM.RoslynNavigator v${{ inputs.version }}
+          tag_name: roslyn-navigator-v${{ env.VERSION }}
+          target_commitish: ${{ github.sha }}
+          name: CWM.RoslynNavigator v${{ env.VERSION }}
+          make_latest: false
           body: |
             ## Install
 
             ```bash
-            dotnet tool install -g CWM.RoslynNavigator --version ${{ inputs.version }}
+            dotnet tool install -g CWM.RoslynNavigator --version ${{ env.VERSION }}
             ```
 
             ## What's included
 
             ${{ steps.toolcount.outputs.summary }}
 
-            See [README](https://github.com/codewithmukesh/dotnet-claude-kit/blob/main/mcp/CWM.RoslynNavigator/README.md) for details.
+            See the [CHANGELOG](https://github.com/codewithmukesh/dotnet-claude-kit/blob/main/CHANGELOG.md) and [README](https://github.com/codewithmukesh/dotnet-claude-kit/blob/main/mcp/CWM.RoslynNavigator/README.md) for details.
           generate_release_notes: true
           files: ./nupkg/*

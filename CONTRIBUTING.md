@@ -101,6 +101,8 @@ dotnet test mcp/CWM.RoslynNavigator/CWM.RoslynNavigator.slnx
 - Add integration tests using the `TestSolutionFixture`
 - Update the README with any new tool documentation
 
+**Releasing the MCP server:** bump `<Version>` in `mcp/CWM.RoslynNavigator/src/CWM.RoslynNavigator.csproj` and merge to `main`. The `Publish to NuGet` workflow publishes any csproj version NuGet.org does not have yet and tags it `roslyn-navigator-v<version>` (plain `v*` tags are kit releases). Bump it in the same PR as the change you want shipped, so NuGet never falls behind the source.
+
 ## Development Workflow
 
 1. Create a feature branch from `main`
