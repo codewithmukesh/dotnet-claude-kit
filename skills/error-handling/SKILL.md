@@ -1,254 +1,260 @@
 ---
 name: error-handling
 description: >
-  Error handling strategy for .NET 10 applications. Covers the Result pattern,
-  ProblemDetails (RFC 9457), global exception handling, FluentValidation, and
-  structured error responses.
-  Load this skill when implementing error handling, validation, or designing
-  API error contracts, or when the user mentions "error handling", "Result pattern",
-  "ProblemDetails", "exception", "validation", "FluentValidation", "error response",
-  "global exception handler", or "RFC 9457".
+  Error handling strategy for .NET 10 applications. Default: HTTP handlers
+  return TypedResults unions (Results<Ok<T>, ProblemHttpResult>), every error is
+  ProblemDetails (RFC 9457) with a stable "code" (<module>.<reason>), one
+  FluentValidation endpoint filter, and one IExceptionHandler at the boundary.
+  Also covers the Result<T> pattern as the alternative for non-HTTP and domain
+  code. Load this skill when implementing error handling, validation, or API
+  error contracts, or when the user mentions "error handling", "TypedResults",
+  "Results<", "ProblemDetails", "error code", "Result pattern", "Result<T>",
+  "exception", "validation", "FluentValidation", "error response",
+  "global exception handler", "IExceptionHandler", or "RFC 9457".
 ---
 
 # Error Handling
 
+The kit's default follows ADR-008 (modular slices). Full building-block code (`Problems`, `ErrorCodes`, the validation filter factory, the exception handler) is in `skills/modular-slices/references/building-blocks.md`.
+
 ## Core Principles
 
-1. **Use the Result pattern for expected failures** — Don't throw exceptions for things like "order not found" or "validation failed". These are expected outcomes, not exceptional conditions. See ADR-002.
-2. **Reserve exceptions for unexpected failures** — Database connection lost, null reference bugs, network timeouts — these are truly exceptional and should propagate to the global handler.
-3. **Every API error returns ProblemDetails** — RFC 9457 is the standard. Every error response has `type`, `title`, `status`, `detail`, and optionally `errors`.
-4. **Validate at the boundary** — Validate incoming requests at the API layer, not deep inside business logic.
+1. **Expected failures are return values, not exceptions.** "Order not found" or "already cancelled" is a normal outcome. An HTTP handler returns it as part of a `TypedResults` union, so the compiler checks it and OpenAPI documents it.
+2. **Every error is ProblemDetails with a stable `code`.** Clients switch on `code`, never on `detail` text. Business errors use `<module>.<reason>` (`orders.already-cancelled`); framework and general errors get a code per status (`not-found`, `validation-failed`, `forbidden`).
+3. **Exceptions are for the unexpected, and are caught once.** A lost database connection or a bug propagates to one `IExceptionHandler` that logs it and returns a 500 ProblemDetails without internals.
+4. **Validate shape at the boundary, rules in the handler.** One endpoint filter runs FluentValidation for every request model. Handlers then check business rules only, against real data.
+5. **`Result<T>` is for code that is not an HTTP handler.** Shared domain services, background jobs and libraries cannot return HTTP results but still need typed failures.
 
 ## Patterns
 
-### Result Pattern
-
-A simple, generic result type that carries either a value or errors.
+### TypedResults unions in handlers
 
 ```csharp
-public class Result
+internal sealed class CancelOrderHandler(OrdersDbContext db, TimeProvider clock) : IHandler
 {
-    public bool IsSuccess { get; }
-    public bool IsFailure => !IsSuccess;
-    public List<string> Errors { get; }
-
-    protected Result(bool isSuccess, List<string>? errors = null)
+    public async Task<Results<Ok<OrderResponse>, ProblemHttpResult>> HandleAsync(Guid id, CancellationToken ct)
     {
-        IsSuccess = isSuccess;
-        Errors = errors ?? [];
-    }
+        if (await db.Orders.FirstOrDefaultAsync(o => o.Id == id, ct) is not { } order)
+            return Problems.NotFound();
 
-    public static Result Success() => new(true);
-    public static Result Failure(params string[] errors) => new(false, [..errors]);
-    public static Result<T> Success<T>(T value) => new(value);
-    public static Result<T> Failure<T>(params string[] errors) => new(errors);
-}
+        if (order.Status == OrderStatus.Cancelled)
+            return Problems.Conflict("orders.already-cancelled", "The order is already cancelled.");
 
-public class Result<T> : Result
-{
-    public T Value { get; }
-
-    internal Result(T value) : base(true) => Value = value;
-    internal Result(IEnumerable<string> errors) : base(false, [..errors]) => Value = default!;
-}
-```
-
-### Result to ProblemDetails Mapping
-
-```csharp
-public static class ResultExtensions
-{
-    public static IResult ToProblemDetails(this Result result, int statusCode = 400)
-    {
-        return TypedResults.Problem(
-            title: "One or more errors occurred",
-            statusCode: statusCode,
-            extensions: new Dictionary<string, object?>
-            {
-                ["errors"] = result.Errors
-            });
+        order.Cancel(clock.GetUtcNow());
+        await db.SaveChangesAsync(ct);
+        return TypedResults.Ok(OrderResponse.From(order));
     }
 }
-
-// Usage in endpoint
-group.MapPost("/", async (CreateOrder.Command command, ISender sender, CancellationToken ct) =>
-{
-    var result = await sender.Send(command, ct);
-    return result.IsSuccess
-        ? TypedResults.Created($"/api/orders/{result.Value.Id}", result.Value)
-        : result.ToProblemDetails();
-});
 ```
 
-### Global Exception Handler
+`Results<Ok<OrderResponse>, ProblemHttpResult>` accepts only those two types; returning anything else does not compile. Minimal APIs read the union and add 200 and the problem response to the OpenAPI document.
 
-Catches unexpected exceptions and converts them to ProblemDetails. For the modern `IExceptionHandler` approach (preferred), see `knowledge/common-infrastructure.md`. The inline lambda below works for simple cases:
+### The Problems helper
 
 ```csharp
-// Program.cs
-app.UseExceptionHandler(errorApp =>
+public static partial class Problems
 {
-    errorApp.Run(async context =>
-    {
-        var exception = context.Features.Get<IExceptionHandlerFeature>()?.Error;
-        var logger = context.RequestServices.GetRequiredService<ILogger<Program>>();
+    public static ProblemHttpResult NotFound(string? detail = null) => Create(404, ErrorCodes.NotFound, detail);
+    public static ProblemHttpResult Conflict(string code, string detail) => Create(409, Checked(code), detail);
+    public static ProblemHttpResult RuleBroken(string code, string detail) => Create(422, Checked(code), detail);
 
-        logger.LogError(exception, "Unhandled exception for {Method} {Path}",
-            context.Request.Method, context.Request.Path);
+    private static ProblemHttpResult Create(int status, string code, string? detail) =>
+        TypedResults.Problem(statusCode: status, detail: detail,
+            extensions: new Dictionary<string, object?> { ["code"] = code });
 
-        var problem = new ProblemDetails
-        {
-            Title = "An unexpected error occurred",
-            Status = StatusCodes.Status500InternalServerError,
-            Type = "https://tools.ietf.org/html/rfc9110#section-15.6.1"
-        };
+    private static string Checked(string code) =>
+        ModuleKey().IsMatch(code) ? code
+            : throw new ArgumentException($"Error code '{code}' must look like 'orders.already-cancelled'.", nameof(code));
 
-        // Don't leak details in production
-        if (context.RequestServices.GetRequiredService<IHostEnvironment>().IsDevelopment())
-        {
-            problem.Detail = exception?.Message;
-        }
-
-        context.Response.StatusCode = problem.Status.Value;
-        await context.Response.WriteAsJsonAsync(problem);
-    });
-});
+    [GeneratedRegex(@"^[a-z0-9]+(-[a-z0-9]+)*\.[a-z0-9]+(-[a-z0-9]+)*$")]
+    private static partial Regex ModuleKey();
+}
 ```
 
-### FluentValidation with Endpoint Filters
+Status choices: 404 for a missing record (and for another tenant's record, so IDs cannot be probed), 409 when the request clashes with current state, 422 when a well-formed request breaks a business rule, 403 when the caller may not do this.
+
+### ProblemDetails for everything else
 
 ```csharp
-// Validator
-public class CreateOrderValidator : AbstractValidator<CreateOrderRequest>
+builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
 {
-    public CreateOrderValidator()
+    var problem = context.ProblemDetails;
+    problem.Extensions.TryAdd("code", ErrorCodes.ForStatus(problem.Status ?? 500));
+    problem.Extensions["traceId"] = Activity.Current?.Id ?? context.HttpContext.TraceIdentifier;
+});
+builder.Services.AddExceptionHandler<UnexpectedErrorHandler>();
+
+app.UseExceptionHandler();
+app.UseStatusCodePages();   // 401/403/404 from the framework also become ProblemDetails
+```
+
+### One exception handler at the boundary
+
+```csharp
+internal sealed class UnexpectedErrorHandler(IProblemDetailsService problems, ILogger<UnexpectedErrorHandler> logger)
+    : IExceptionHandler
+{
+    public async ValueTask<bool> TryHandleAsync(HttpContext http, Exception exception, CancellationToken ct)
     {
-        RuleFor(x => x.CustomerId)
-            .NotEmpty().WithMessage("Customer ID is required");
+        var (status, code) = exception is DbUpdateConcurrencyException
+            ? (StatusCodes.Status409Conflict, ErrorCodes.StaleVersion)
+            : (StatusCodes.Status500InternalServerError, ErrorCodes.ServerError);
 
-        RuleFor(x => x.Items)
-            .NotEmpty().WithMessage("At least one item is required");
+        if (status >= 500)
+            logger.LogError(exception, "Unhandled exception");
 
-        RuleForEach(x => x.Items).ChildRules(item =>
+        http.Response.StatusCode = status;
+        return await problems.TryWriteAsync(new ProblemDetailsContext
         {
-            item.RuleFor(x => x.ProductId).NotEmpty();
-            item.RuleFor(x => x.Quantity).GreaterThan(0);
+            HttpContext = http,
+            Exception = exception,
+            ProblemDetails = { Status = status, Extensions = { ["code"] = code } },
         });
     }
 }
+```
 
-// Generic validation filter
-public class ValidationFilter<TRequest> : IEndpointFilter
+A concurrency conflict is the one exception worth mapping: EF Core reports it only by throwing, and the client's answer (reload and retry) is predictable.
+
+### Validation through one endpoint filter
+
+```csharp
+internal sealed class PlaceOrderRequestValidator : AbstractValidator<PlaceOrderRequest>
 {
-    public async ValueTask<object?> InvokeAsync(
-        EndpointFilterInvocationContext context,
-        EndpointFilterDelegate next)
+    public PlaceOrderRequestValidator()
     {
-        var validator = context.HttpContext.RequestServices.GetService<IValidator<TRequest>>();
-        if (validator is null)
-            return await next(context);
-
-        var request = context.Arguments.OfType<TRequest>().FirstOrDefault();
-        if (request is null)
-            return await next(context);
-
-        var result = await validator.ValidateAsync(request);
-        if (!result.IsValid)
-        {
-            return TypedResults.ValidationProblem(result.ToDictionary());
-        }
-
-        return await next(context);
+        RuleFor(r => r.ProductId).NotEmpty();
+        RuleFor(r => r.Quantity).InclusiveBetween(1, 100);
     }
 }
 
-// Registration
-group.MapPost("/", CreateOrder)
-    .AddEndpointFilter<ValidationFilter<CreateOrderRequest>>();
+// Added once to the API group; validates any parameter that has a registered validator
+var api = app.MapGroup("/api/v1")
+    .AddEndpointFilterFactory(RequestValidation.Create)
+    .ProducesValidationProblem();
 ```
 
-### Typed Error Results
+The filter returns `TypedResults.ValidationProblem(errors)` with `code: validation-failed`, and field keys in JSON casing (`lines[0].quantity`). Endpoints without validated parameters get no filter. The full factory is in the modular-slices building blocks.
 
-For richer error handling, use typed error enums or error objects.
+### Result<T> for non-HTTP code
+
+When logic is shared by several handlers, or runs in a background job, return a `Result<T>` and let each caller translate it.
 
 ```csharp
-public abstract record Error(string Code, string Message);
-public record NotFoundError(string Entity, object Id)
-    : Error("not_found", $"{Entity} with ID {Id} was not found");
-public record ValidationError(string Field, string Message)
-    : Error("validation", Message);
-public record ConflictError(string Message)
-    : Error("conflict", Message);
+public sealed record Error(string Code, string Message);
 
-// Map to HTTP status codes
-public static IResult ToHttpResult(this Error error) => error switch
+public readonly record struct Result<T>
 {
-    NotFoundError => TypedResults.Problem(title: error.Message, statusCode: 404),
-    ValidationError => TypedResults.Problem(title: error.Message, statusCode: 400),
-    ConflictError => TypedResults.Problem(title: error.Message, statusCode: 409),
-    _ => TypedResults.Problem(title: error.Message, statusCode: 500)
-};
+    public T? Value { get; }
+    public Error? Error { get; }
+    public bool IsSuccess => Error is null;
+
+    private Result(T? value, Error? error) => (Value, Error) = (value, error);
+
+    public static Result<T> Success(T value) => new(value, null);
+    public static Result<T> Failure(Error error) => new(default, error);
+    public static implicit operator Result<T>(T value) => Success(value);
+    public static implicit operator Result<T>(Error error) => Failure(error);
+}
+
+// A pricing service used by PlaceOrder and the nightly re-pricing job
+internal sealed class Pricing(OrdersDbContext db)
+{
+    public async Task<Result<decimal>> PriceAsync(Guid productId, int quantity, CancellationToken ct) =>
+        await db.Prices.FirstOrDefaultAsync(p => p.ProductId == productId, ct) is { } price
+            ? price.Amount * quantity
+            : new Error("orders.no-price", "The product has no price.");
+}
+
+// In the handler: translate at the edge
+var total = await pricing.PriceAsync(request.ProductId, request.Quantity, ct);
+if (!total.IsSuccess)
+    return Problems.RuleBroken(total.Error!.Code, total.Error.Message);
 ```
+
+Reusing the `<module>.<reason>` code in the `Error` keeps the translation one line.
 
 ## Anti-patterns
 
-### Don't Throw Exceptions for Flow Control
+### Throwing for expected outcomes
 
 ```csharp
-// BAD — exceptions for expected outcomes
-public Order GetOrder(Guid id)
-{
-    var order = db.Orders.Find(id)
-        ?? throw new NotFoundException($"Order {id} not found");
-    return order;
-}
+// BAD: control flow through exceptions, caught and mapped somewhere else
+var order = await db.Orders.FindAsync([id], ct) ?? throw new NotFoundException($"Order {id}");
 
-// GOOD — Result pattern
-public Result<Order> GetOrder(Guid id)
-{
-    var order = db.Orders.Find(id);
-    return order is not null
-        ? Result.Success(order)
-        : Result.Failure<Order>($"Order {id} not found");
-}
+// GOOD: the outcome is part of the signature
+if (await db.Orders.FindAsync([id], ct) is not { } order)
+    return Problems.NotFound();
 ```
 
-### Don't Return Raw Error Strings from APIs
+### Returning IResult instead of a union
 
 ```csharp
-// BAD — inconsistent error format
+// BAD: any result compiles, and OpenAPI sees nothing
+public async Task<IResult> HandleAsync(Guid id, CancellationToken ct) { /* ... */ }
+
+// GOOD
+public async Task<Results<Ok<OrderResponse>, ProblemHttpResult>> HandleAsync(Guid id, CancellationToken ct) { /* ... */ }
+```
+
+### A Result<T> round-trip inside an HTTP slice
+
+```csharp
+// BAD: handler returns Result<T>, endpoint maps it back to HTTP
+var result = await handler.HandleAsync(request, ct);
+return result.IsSuccess ? TypedResults.Ok(result.Value) : result.ToProblemDetails();
+
+// GOOD: the handler returns the HTTP outcome directly
+return await handler.HandleAsync(request, ct);
+```
+
+### Errors without codes, or with free-text codes
+
+```csharp
+// BAD
 return Results.BadRequest("Something went wrong");
-return Results.BadRequest(new { error = "Invalid input" });
+return TypedResults.Problem("Order already cancelled", statusCode: 409);
 
-// GOOD — always ProblemDetails
-return TypedResults.Problem(title: "Invalid input", statusCode: 400);
-return TypedResults.ValidationProblem(validationResult.ToDictionary());
+// GOOD
+return Problems.Conflict("orders.already-cancelled", "The order is already cancelled.");
 ```
 
-### Don't Catch and Swallow Exceptions
+### Catching and swallowing
 
 ```csharp
-// BAD — silently swallowing
-try { await ProcessOrder(order); }
-catch (Exception) { /* ignore */ }
+// BAD
+try { await ProcessAsync(order, ct); } catch (Exception) { }
 
-// GOOD — log and handle appropriately
-try { await ProcessOrder(order); }
-catch (PaymentException ex)
+// GOOD: catch only what you can handle, and say what happened
+try { await gateway.ChargeAsync(order.Id, order.Total, ct); }
+catch (PaymentDeclinedException ex)
 {
-    logger.LogWarning(ex, "Payment failed for order {OrderId}", order.Id);
-    return Result.Failure<Order>("Payment processing failed");
+    logger.LogWarning(ex, "Payment declined for order {OrderId}", order.Id);
+    return Problems.RuleBroken("orders.payment-declined", "The payment was declined.");
 }
+```
+
+### Leaking exception details
+
+```csharp
+// BAD: stack traces and SQL in production responses
+problem.Detail = exception.ToString();
+
+// GOOD: log the exception, return a code and the trace ID
+logger.LogError(exception, "Unhandled exception");   // traceId is on the ProblemDetails
 ```
 
 ## Decision Guide
 
 | Scenario | Recommendation |
 |----------|---------------|
-| Expected business failure | Result pattern |
-| Input validation | FluentValidation with endpoint filter |
-| Unexpected crash | Global exception handler → ProblemDetails |
-| API error format | RFC 9457 ProblemDetails — always |
-| Validation in handler | Return Result.Failure, don't throw |
-| External service failure | Catch specific exception, return Result.Failure |
-| Logging errors | Structured logging with correlation ID |
+| Expected failure in an HTTP handler | Return `Problems.*` in a `TypedResults` union |
+| Record missing, or owned by another tenant | `Problems.NotFound()` (404) |
+| Request clashes with current state | `Problems.Conflict("<module>.<reason>", ...)` (409) |
+| Well-formed request breaks a business rule | `Problems.RuleBroken("<module>.<reason>", ...)` (422) |
+| Input shape validation | FluentValidation validator + the one endpoint filter (400, `validation-failed`) |
+| Lost optimistic concurrency race | Let `DbUpdateConcurrencyException` reach the handler; it maps to 409 `stale-version` |
+| Unexpected crash | `IExceptionHandler` → 500 ProblemDetails, logged, no internals |
+| Shared domain service or background job | `Result<T>` with the same error codes; translate at the HTTP edge |
+| External service failure you can handle | Catch the specific exception, return a coded problem |
+| Existing codebase built on `Result<T>` everywhere | Keep it consistent; map with one extension at the endpoint |

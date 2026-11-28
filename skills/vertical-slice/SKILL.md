@@ -1,297 +1,268 @@
 ---
 name: vertical-slice
 description: >
-  Vertical Slice Architecture (VSA) for .NET applications — one of several
-  supported architectures in dotnet-agent-kit. Covers feature folders, endpoint
-  grouping, and handler patterns for Mediator, Wolverine, and raw handler classes.
-  Load this skill when the architecture-advisor recommends VSA, when working in
-  an existing VSA codebase, when adding features to a feature-folder project,
-  or when discussing vertical slice patterns, feature folders, or handler patterns.
+  Vertical Slice Architecture (VSA) in a single project, for small .NET apps
+  with one business area. Uses the same slice conventions as the kit's default
+  modular-slices architecture (a Features/<VerbPhrase>/ folder with an
+  IEndpoint, an IHandler returning a TypedResults union, a request, validator
+  and response) but without the module split. Also documents the Mediator
+  library as an alternative handler style. Load this skill when the
+  architecture-advisor recommends VSA, when working in a single-project
+  feature-folder codebase, or when the user mentions "vertical slice",
+  "feature folders", "VSA", "slice handler", or "single-project API".
+  For an app with several business areas or module boundaries, use
+  modular-slices instead.
 ---
 
 # Vertical Slice Architecture (VSA)
 
+Single-project VSA is the option for small apps: one business area, a handful of endpoints, one `DbContext`. It uses exactly the slice conventions of the `modular-slices` skill, so if the app grows, each area moves into a module without rewriting its features. For anything with several business areas, start with `modular-slices`.
+
 ## Core Principles
 
-1. **Organize by feature, not by layer** — Each feature is a self-contained vertical slice containing its endpoint, handler, request/response types, and validation. No more jumping between Controllers/, Services/, Repositories/ folders.
-2. **Minimize cross-feature coupling** — Features should not reference each other directly. Shared concerns go in a `Common/` or `Shared/` directory.
-3. **One file per feature is fine** — A simple CRUD endpoint doesn't need 5 files spread across layers. Start with everything in one file, extract only when complexity demands it.
-4. **The handler is the unit of work** — Each handler does one thing. No god-services with 20 methods.
+1. **Organize by feature, not by layer.** Each operation is a folder holding its endpoint, handler, request, validator and response. Changing a feature means opening one folder, not five layers.
+2. **One class per file, discovered by convention.** `IEndpoint` classes are mapped by one `app.MapEndpoints()` call; `IHandler` classes and validators are registered by assembly scan. Adding a feature never edits `Program.cs`.
+3. **Handlers return `TypedResults` unions.** `Results<Created<T>, ProblemHttpResult>` is checked by the compiler and documented in OpenAPI without `.Produces()` calls. No mediator, no `Result<T>` mapping layer.
+4. **Handlers use the `DbContext` directly.** No repositories or service layers inside a slice. The handler is the unit of work.
+5. **Features do not call each other.** Shared logic goes into `Features/Common/` as an internal helper. If two areas need hard boundaries, that is the signal to move to modules.
 
 ## Patterns
 
-### Feature Folder Structure
+### Project layout
 
 ```
 src/
   MyApp.Api/
     Features/
-      Orders/
-        CreateOrder.cs          # Request, Handler, Response, Endpoint — all in one file
-        GetOrder.cs
-        ListOrders.cs
-        CancelOrder.cs
-        Shared/
-          OrderMapper.cs        # Shared within the Orders feature only
       Products/
-        CreateProduct.cs
-        GetProduct.cs
-    Common/
-      Behaviors/
-        ValidationBehavior.cs   # Cross-cutting Mediator pipeline behavior
-      Persistence/
-        AppDbContext.cs
-      Extensions/
-        ServiceCollectionExtensions.cs
+        CreateProduct/
+          CreateProductEndpoint.cs
+          CreateProductHandler.cs
+          CreateProductRequest.cs
+          CreateProductRequestValidator.cs
+        GetProduct/
+          GetProductEndpoint.cs
+          GetProductHandler.cs
+        Common/
+          ProductResponse.cs      # shared by several product features
+    Infrastructure/
+      IEndpoint.cs  IHandler.cs  EndpointExtensions.cs  RequestValidation.cs  Problems.cs
+    Persistence/
+      AppDbContext.cs
+      Configurations/ProductConfiguration.cs
     Program.cs
+tests/
+  MyApp.Api.Tests/Features/Products/CreateProductTests.cs
 ```
 
-### Pattern A: Mediator Handlers (Recommended Default)
+### The building blocks
 
-Source-generated mediator — MIT licensed, no reflection, Native AOT compatible. Uses `IRequest<T>` / `IRequestHandler<TRequest, TResponse>` with pipeline behaviors. Near-identical API to MediatR but faster and free. Package: `Mediator.Abstractions` + `Mediator.SourceGenerator`.
+`IEndpoint`, `IHandler`, the validation filter and `Problems` are the same types as in `skills/modular-slices/references/building-blocks.md`. Copy them from there. Only the discovery entry points differ, because there are no modules:
 
 ```csharp
-// Features/Orders/CreateOrder.cs
-
-public static class CreateOrder
+public static class EndpointExtensions
 {
-    public record Command(string CustomerId, List<OrderItemDto> Items) : IRequest<Result<OrderResponse>>;
-
-    public record OrderItemDto(string ProductId, int Quantity);
-
-    public record OrderResponse(Guid Id, decimal Total, DateTime CreatedAt);
-
-    public class Validator : AbstractValidator<Command>
+    /// <summary>Registers every IHandler and validator in the assembly.</summary>
+    public static IServiceCollection AddFeatures(this IServiceCollection services)
     {
-        public Validator()
-        {
-            RuleFor(x => x.CustomerId).NotEmpty();
-            RuleFor(x => x.Items).NotEmpty();
-            RuleForEach(x => x.Items).ChildRules(item =>
-            {
-                item.RuleFor(x => x.ProductId).NotEmpty();
-                item.RuleFor(x => x.Quantity).GreaterThan(0);
-            });
-        }
+        var assembly = typeof(Program).Assembly;
+        services.AddValidatorsFromAssembly(assembly, includeInternalTypes: true);
+        foreach (var handler in assembly.GetTypes()
+                     .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(IHandler).IsAssignableFrom(t)))
+            services.AddScoped(handler);
+        return services;
     }
 
-    internal sealed class Handler(AppDbContext db, TimeProvider clock) : IRequestHandler<Command, Result<OrderResponse>>
+    /// <summary>Maps every IEndpoint in the assembly under one group with request validation.</summary>
+    public static IEndpointRouteBuilder MapEndpoints(this IEndpointRouteBuilder app)
     {
-        public async ValueTask<Result<OrderResponse>> Handle(Command request, CancellationToken ct)
-        {
-            var order = Order.Create(request.CustomerId, request.Items, clock.GetUtcNow());
-            db.Orders.Add(order);
-            await db.SaveChangesAsync(ct);
+        var api = app.MapGroup("/api")
+            .AddEndpointFilterFactory(RequestValidation.Create)
+            .ProducesValidationProblem();
 
-            return Result.Success(new OrderResponse(order.Id, order.Total, order.CreatedAt));
-        }
+        foreach (var type in typeof(Program).Assembly.GetTypes()
+                     .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(IEndpoint).IsAssignableFrom(t))
+                     .OrderBy(t => t.FullName, StringComparer.Ordinal))
+            ((IEndpoint)Activator.CreateInstance(type)!).Map(api);
+
+        return app;
     }
 }
 
-// Registration in Program.cs or module DI
-builder.Services.AddMediator();
-
-// Features/Orders/OrderEndpoints.cs — auto-discovered via IEndpointGroup
-public sealed class OrderEndpoints : IEndpointGroup
-{
-    public void Map(IEndpointRouteBuilder app)
-    {
-        var group = app.MapGroup("/api/orders").WithTags("Orders");
-
-        group.MapPost("/", async (CreateOrder.Command command, ISender sender, CancellationToken ct) =>
-        {
-            var result = await sender.Send(command, ct);
-            return result.IsSuccess
-                ? TypedResults.Created($"/api/orders/{result.Value.Id}", result.Value)
-                : result.ToProblemDetails();
-        })
-        .WithName("CreateOrder").Produces<CreateOrder.OrderResponse>(201)
-        .ProducesValidationProblem()
-        .AddEndpointFilter<ValidationFilter<CreateOrder.Command>>();
-    }
-}
+// Program.cs
+builder.Services.AddFeatures();
+// ...
+app.MapEndpoints();
 ```
 
-### Pattern B: Wolverine Handlers
-
-Convention-based — no interfaces to implement. Wolverine discovers handlers by method signature.
+### A slice
 
 ```csharp
-// Features/Orders/CreateOrder.cs
+// Features/Products/CreateProduct/CreateProductRequest.cs
+public sealed record CreateProductRequest(string Name, decimal Price);
 
-public static class CreateOrder
+// Features/Products/CreateProduct/CreateProductRequestValidator.cs
+internal sealed class CreateProductRequestValidator : AbstractValidator<CreateProductRequest>
 {
-    public record Command(string CustomerId, List<OrderItemDto> Items);
-
-    public record OrderItemDto(string ProductId, int Quantity);
-
-    public record OrderResponse(Guid Id, decimal Total, DateTime CreatedAt);
-
-    // Wolverine discovers this by convention (static Handle method)
-    public static async Task<Result<OrderResponse>> Handle(
-        Command command,
-        AppDbContext db,
-        TimeProvider clock,
-        CancellationToken ct)
+    public CreateProductRequestValidator()
     {
-        var order = Order.Create(command.CustomerId, command.Items, clock.GetUtcNow());
-        db.Orders.Add(order);
+        RuleFor(r => r.Name).NotEmpty().MaximumLength(200);
+        RuleFor(r => r.Price).GreaterThan(0);
+    }
+}
+
+// Features/Products/CreateProduct/CreateProductEndpoint.cs
+internal sealed class CreateProductEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpoints) =>
+        endpoints.MapPost("/products", HandleAsync)
+            .RequireAuthorization("products.manage")
+            .WithTags("Products")
+            .WithName("CreateProduct")
+            .WithSummary("Adds a product");
+
+    private static Task<Results<Created<ProductResponse>, ProblemHttpResult>> HandleAsync(
+        CreateProductRequest request, CreateProductHandler handler, CancellationToken ct) =>
+        handler.HandleAsync(request, ct);
+}
+
+// Features/Products/CreateProduct/CreateProductHandler.cs
+internal sealed class CreateProductHandler(AppDbContext db, TimeProvider clock) : IHandler
+{
+    public async Task<Results<Created<ProductResponse>, ProblemHttpResult>> HandleAsync(
+        CreateProductRequest request, CancellationToken ct)
+    {
+        var name = request.Name.Trim();
+        if (await db.Products.AnyAsync(p => p.Name == name, ct))
+            return Problems.Conflict("products.name-taken", $"A product named '{name}' already exists.");
+
+        var product = Product.Create(name, request.Price, clock.GetUtcNow());
+        db.Products.Add(product);
         await db.SaveChangesAsync(ct);
-        return Result.Success(new OrderResponse(order.Id, order.Total, order.CreatedAt));
+
+        return TypedResults.Created($"/api/products/{product.Id}", ProductResponse.From(product));
     }
 }
 ```
 
-### Pattern C: Raw Handler Classes (No Library)
+The endpoint is a thin adapter: route, authorization, OpenAPI text and a call. The handler holds the logic and states the HTTP outcome in its return type. Error codes use the same `<area>.<reason>` shape as modules, so a later move to modules keeps the client contract.
 
-Direct handler classes with no external dependency. Good for small projects or teams that want full control.
+### A read slice
 
 ```csharp
-// Features/Orders/CreateOrder.cs
-
-public static class CreateOrder
+internal sealed class GetProductHandler(AppDbContext db) : IHandler
 {
-    public record Command(string CustomerId, List<OrderItemDto> Items);
-
-    public record OrderItemDto(string ProductId, int Quantity);
-
-    public record OrderResponse(Guid Id, decimal Total, DateTime CreatedAt);
-
-    internal class Handler(AppDbContext db, TimeProvider clock)
+    public async Task<Results<Ok<ProductResponse>, ProblemHttpResult>> HandleAsync(Guid id, CancellationToken ct)
     {
-        public async Task<Result<OrderResponse>> ExecuteAsync(Command command, CancellationToken ct)
-        {
-            var order = Order.Create(command.CustomerId, command.Items, clock.GetUtcNow());
-            db.Orders.Add(order);
-            await db.SaveChangesAsync(ct);
+        var product = await db.Products.AsNoTracking()
+            .Where(p => p.Id == id)
+            .Select(p => new ProductResponse(p.Id, p.Name, p.Price))
+            .FirstOrDefaultAsync(ct);
 
-            return Result.Success(new OrderResponse(order.Id, order.Total, order.CreatedAt));
-        }
+        return product is null ? Problems.NotFound() : TypedResults.Ok(product);
     }
 }
-
-// Endpoint wiring — Result maps to HTTP response
-group.MapPost("/", async (CreateOrder.Command command, CreateOrder.Handler handler, CancellationToken ct) =>
-{
-    var result = await handler.ExecuteAsync(command, ct);
-    return result.IsSuccess
-        ? TypedResults.Created($"/api/orders/{result.Value.Id}", result.Value)
-        : result.ToProblemDetails();
-});
 ```
 
-### Adding Module Boundaries (Optional)
+### Alternative: the Mediator library
 
-For larger applications that grow beyond a single project, introduce module boundaries. Each module is a separate class library with its own features and DbContext.
-
-```
-src/
-  MyApp.Api/                      # Host — wires modules together
-    Program.cs
-    Modules/
-      ModuleExtensions.cs         # app.MapOrderModule(), app.MapCatalogModule()
-  MyApp.Orders/                   # Module — own features, own DbContext
-    Features/
-      CreateOrder.cs
-    Persistence/
-      OrdersDbContext.cs
-    OrdersModule.cs               # IServiceCollection + IEndpointRouteBuilder extensions
-  MyApp.Catalog/                  # Module
-    Features/
-      CreateProduct.cs
-    Persistence/
-      CatalogDbContext.cs
-    CatalogModule.cs
-```
-
-Modules communicate via:
-- **Integration events** (preferred) — async, decoupled via Wolverine or MassTransit
-- **Shared contracts** — a `MyApp.Contracts` project with DTOs/interfaces (use sparingly)
-
-### Shared Concerns
-
-Cross-cutting concerns live outside feature folders:
+Teams that want pipeline behaviors (logging, transactions around every command) can use the source-generated Mediator library (`Mediator.Abstractions` + `Mediator.SourceGenerator`, MIT). Keep the TypedResults union as the response type so OpenAPI still sees the outcomes:
 
 ```csharp
-// Common/Behaviors/ValidationBehavior.cs (Mediator pipeline)
-public sealed class ValidationBehavior<TRequest, TResponse>(IEnumerable<IValidator<TRequest>> validators)
-    : IPipelineBehavior<TRequest, TResponse>
-    where TRequest : IMessage
+public sealed record CreateProductCommand(string Name, decimal Price)
+    : IRequest<Results<Created<ProductResponse>, ProblemHttpResult>>;
+
+internal sealed class CreateProductCommandHandler(AppDbContext db, TimeProvider clock)
+    : IRequestHandler<CreateProductCommand, Results<Created<ProductResponse>, ProblemHttpResult>>
 {
-    public async ValueTask<TResponse> Handle(
-        TRequest request,
-        MessageHandlerDelegate<TRequest, TResponse> next,
-        CancellationToken ct)
+    public async ValueTask<Results<Created<ProductResponse>, ProblemHttpResult>> Handle(
+        CreateProductCommand command, CancellationToken ct)
     {
-        var context = new ValidationContext<TRequest>(request);
-        var failures = validators
-            .Select(v => v.Validate(context))
-            .SelectMany(r => r.Errors)
-            .Where(f => f is not null)
-            .ToList();
-
-        if (failures.Count > 0)
-            throw new ValidationException(failures);
-
-        return await next(request, ct);
+        var product = Product.Create(command.Name, command.Price, clock.GetUtcNow());
+        db.Products.Add(product);
+        await db.SaveChangesAsync(ct);
+        return TypedResults.Created($"/api/products/{product.Id}", ProductResponse.From(product));
     }
 }
+
+// Endpoint
+private static async Task<Results<Created<ProductResponse>, ProblemHttpResult>> HandleAsync(
+    CreateProductCommand command, ISender sender, CancellationToken ct) =>
+    await sender.Send(command, ct);
 ```
+
+The cost is an extra indirection (go-to-definition lands on `ISender`, not the handler) and a package. Choose it only when you will actually use pipeline behaviors. For MediatR codebases, see `knowledge/mediatr-to-mediator-migration.md`.
+
+### When the app outgrows one project
+
+Signs: two areas that should not read each other's tables, a second team, or features that keep reaching into another area's entities. Move each area to a module as described in `modular-slices`: the feature folders move unchanged, `IEndpoint` routes become relative to the module group, and cross-area calls become contract interfaces or integration events.
 
 ## Anti-patterns
 
-### Don't Create Layered Abstractions Within a Slice
+### Layers inside a slice
 
-```csharp
-// BAD — a feature folder with its own service layer and repository
-Features/
-  Orders/
-    CreateOrder.cs
-    IOrderService.cs         # unnecessary abstraction
-    OrderService.cs          # unnecessary abstraction
-    IOrderRepository.cs      # unnecessary abstraction
-    OrderRepository.cs       # unnecessary abstraction
+```
+// BAD: a feature folder with its own service layer and repository
+Features/Products/CreateProduct/
+  IProductService.cs  ProductService.cs  IProductRepository.cs  ProductRepository.cs
 
-// GOOD — handler talks directly to DbContext
-Features/
-  Orders/
-    CreateOrder.cs           # handler uses AppDbContext directly
+// GOOD: the handler uses AppDbContext directly
+Features/Products/CreateProduct/
+  CreateProductEndpoint.cs  CreateProductHandler.cs  CreateProductRequest.cs  CreateProductRequestValidator.cs
 ```
 
-### Don't Cross-reference Features Directly
+### Features calling each other
 
 ```csharp
-// BAD — CreateOrder directly calls GetProduct handler
-var product = await _getProductHandler.Handle(new GetProduct.Query(productId));
+// BAD: one feature's handler injected into another
+internal sealed class CreateOrderHandler(GetProductHandler getProduct) : IHandler { }
 
-// GOOD — query the database directly or use a shared read model
-var product = await db.Products.FindAsync(productId, ct);
+// GOOD: query the data directly, or share an internal helper in Features/Common/
+var product = await db.Products.FindAsync([request.ProductId], ct);
 ```
 
-### Don't Put Everything in One God Feature File
+### One endpoint class per resource
 
 ```csharp
-// BAD — 500-line file with CRUD + business logic + mapping
-public static class Orders
-{
-    // Create, Read, Update, Delete, Cancel, Refund, Export...
-}
+// BAD: every product change edits this file
+public sealed class ProductEndpoints : IEndpointGroup { /* MapPost, MapGet, MapPut, MapDelete */ }
 
-// GOOD — one file per operation
-Features/Orders/CreateOrder.cs
-Features/Orders/GetOrder.cs
-Features/Orders/CancelOrder.cs
+// GOOD: one IEndpoint per feature folder
+internal sealed class CreateProductEndpoint : IEndpoint { /* one MapPost */ }
+```
+
+### Untyped or mapped results
+
+```csharp
+// BAD: status codes invisible to the compiler and to OpenAPI
+private static async Task<IResult> HandleAsync(...) =>
+    (await handler.ExecuteAsync(cmd, ct)).ToHttpResult();
+
+// GOOD
+private static Task<Results<Created<ProductResponse>, ProblemHttpResult>> HandleAsync(...) =>
+    handler.HandleAsync(request, ct);
+```
+
+### Endpoints in Program.cs
+
+```csharp
+// BAD
+app.MapPost("/api/products", async (CreateProductRequest r, AppDbContext db) => { /* logic */ });
+
+// GOOD: Program.cs only calls app.MapEndpoints()
+app.MapEndpoints();
 ```
 
 ## Decision Guide
 
 | Scenario | Recommendation |
 |----------|---------------|
-| New project (default) | Pattern A — Mediator (source-generated, MIT, fast) |
-| Need mediator + messaging in one lib | Pattern B — Wolverine (also handles events/queues) |
-| Want full control, no dependencies | Pattern C — Raw handler classes |
-| Existing MediatR codebase with license | Keep MediatR if licensed; otherwise migrate to Mediator (near-identical API) |
-| Monolith growing complex | Add module boundaries, keep VSA within each module |
-| Simple CRUD feature | Single file: request + handler + endpoint |
-| Complex feature (saga, events) | Multiple files in feature folder, still colocated |
-| Sharing logic between features | Extract to `Common/` — not to another feature |
+| One business area, a few endpoints | Single-project VSA with this skill |
+| Several business areas, or module boundaries matter | `modular-slices` |
+| Handler style for a new project | Plain `IHandler` with a TypedResults union |
+| Team wants pipeline behaviors | Mediator library, still returning TypedResults unions |
+| Existing MediatR codebase | Keep it if licensed; otherwise migrate to Mediator (near-identical API) |
+| Existing `Result<T>` or `IEndpointGroup` codebase | Keep its conventions; do not mix styles |
+| Logic shared between features | Internal helper in `Features/Common/`, never another feature's handler |
+| Async side effects (emails, notifications) | `BackgroundService` with a table-backed queue, or the outbox pattern from `modular-slices` |
+| App is growing past one area | Move areas into modules; slices move unchanged |

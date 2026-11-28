@@ -60,7 +60,7 @@ Analyze the current directory to determine if this is an existing or greenfield 
 3. **Module boundaries** — Single deployable or multiple bounded contexts?
 4. **Existing patterns** — (existing projects only) Detect conventions via `convention-learner` skill
 
-→ Recommend: VSA, Clean Architecture, DDD, or Modular Monolith with rationale.
+→ Recommend modular slices (the default for business apps) unless the answers point to single-project VSA, Clean Architecture, or DDD; give the rationale.
 
 **Console / CLI tool** — skip web architecture questions; load `console-cli`:
 - Run-to-completion tool or long-running daemon? (daemon → worker-service instead)
@@ -76,7 +76,7 @@ Analyze the current directory to determine if this is an existing or greenfield 
 ### Step 3: Tech Stack Selection
 
 - **Database**: PostgreSQL, SQL Server, SQLite, or none yet
-- **Auth / Caching / Messaging** (web + worker only): JWT/OIDC, HybridCache, Wolverine/MassTransit, or none yet
+- **Auth / Caching / Messaging** (web + worker only): JWT/OIDC, HybridCache, built-in outbox (broker client or MassTransit only if events leave the app), or none yet
 - **Testing**: Confirm xUnit defaults (+ Testcontainers when a database is involved)
 
 ### Step 4: Generate CLAUDE.md

@@ -131,8 +131,9 @@ Tools: MCP `get_public_api` (design review), `find_references` (overexposure).
 | D | Public APIs leak implementation, mixed return type patterns |
 | F | No API design consideration, everything is public |
 
-Check for: services that should be `internal`, methods returning `Task` instead
-of `Task<Result<T>>` for fallible operations, mixed `TypedResults`/`IResult`,
+Check for: services that should be `internal`, HTTP handlers returning `IResult`
+instead of a `TypedResults` union, fallible non-HTTP methods returning `Task`
+instead of `Task<Result<T>>`, mixed `TypedResults`/`IResult`,
 public setters on types that should be immutable.
 
 ### Dimension 7: Security Posture

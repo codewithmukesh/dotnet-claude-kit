@@ -1,142 +1,139 @@
 ---
 name: scaffold
 description: >
-  Architecture-aware feature scaffolding for .NET 10 projects. Detects the
-  project's architecture (VSA, Clean Architecture, DDD, Modular Monolith) and
-  generates complete feature slices with all required layers: endpoint,
-  handler, validator, DTOs, EF configuration, and integration tests — with
-  the completeness checklist and per-architecture code templates every
-  generated feature must satisfy.
+  Architecture-aware feature and module scaffolding for .NET 10 projects. By
+  default generates the modular-slices shape: a Features/<VerbPhrase>/ folder
+  with an IEndpoint, an IHandler returning a TypedResults union, a request,
+  validator and response, plus integration tests for success, permission
+  refusal and validation refusal. Also scaffolds a new module (implementation +
+  Contracts projects, module class, ModuleDbContext, AddModule line). Detects
+  single-project VSA, Clean Architecture and DDD codebases and follows their
+  conventions instead. Includes the completeness checklist every generated
+  feature must satisfy.
   Use when: "scaffold", "create feature", "add feature", "new endpoint",
-  "generate", "add entity", "scaffold a module", "add module", or when
-  customizing generation templates or defining what a complete feature slice
-  includes.
+  "generate", "add entity", "scaffold a module", "add module", "new module",
+  or when customizing generation templates or defining what a complete feature
+  slice includes.
 ---
 
-# /scaffold — Architecture-Aware Feature Scaffolding
+# /scaffold: Architecture-Aware Feature Scaffolding
 
 ## What
 
-Generates a complete feature with all required files based on the project's
-architecture. Never generates half a feature — every scaffold includes the
-endpoint, handler, validation, DTOs, EF configuration, and at least one
-integration test as a single unit, written in modern C# 14 (primary
-constructors, collection expressions, records, sealed handlers, TypedResults).
+Generates a complete feature, or a new module, with every file it needs. It never generates half a feature: the endpoint, handler, request, validator, response, EF configuration and integration tests come as one unit, in modern C# 14 (primary constructors, collection expressions, records, sealed internal classes, TypedResults).
 
-Supported architectures (file placement maps and code shape templates live in
-`references/architecture-patterns.md`):
+The default shape is **modular slices** (ADR-008, `modular-slices` skill). Other architectures are supported when the codebase already uses them. File placement maps and code templates live in `references/architecture-patterns.md`:
 
-- **Vertical Slice Architecture (VSA)** — single-file features in `Features/`
-- **Clean Architecture (CA)** — files split across Domain, Application, Infrastructure, Api
-- **DDD + Clean Architecture** — aggregate roots, value objects, domain events, plus CA layers
-- **Modular Monolith** — self-contained modules with their own DbContext and integration events
+- **Modular slices (default)**: `src/Modules/<Module>/<Module>/Features/<VerbPhrase>/`, one class per file
+- **Single-project VSA**: the same slice files in `Features/`, without modules
+- **Clean Architecture**: files across Domain, Application, Infrastructure, Api
+- **DDD**: aggregate methods and domain events, with a thin handler
 
 ## When
 
-- "Scaffold a [feature name]", "create an endpoint for", "add a feature"
+- "Scaffold a [feature]", "create an endpoint for", "add a feature"
 - "Generate CRUD for", "add entity", "new module", "scaffold a module"
 - Starting a new feature after `/plan` has produced an approved plan
 - Customizing generation templates or defining what a complete slice includes
-- Any time the user wants a complete, working feature skeleton
 
 ## How
 
-### Step 1: Detect Architecture
+### Step 1: Detect the architecture
 
-Use the `architecture-advisor` skill to determine the project's architecture:
-- Examine folder structure, project references, and existing patterns
-- If architecture is ambiguous, ask the user rather than guessing
-- Load the matching architecture skill (vertical-slice, clean-architecture, ddd)
+- `src/Modules/<Name>/<Name>` and `<Name>.Contracts` projects, `IModule` classes: **modular slices**
+- A single API project with `Features/` folders and no modules: **single-project VSA**
+- Domain / Application / Infrastructure / Api projects: **Clean Architecture** (plus **DDD** if aggregates raise domain events)
+- An empty or new solution: **modular slices**, unless the `architecture-advisor` recommended something else
 
-### Step 2: Clarify Scope
+If it is ambiguous, ask rather than guess. Load the matching skill (`modular-slices`, `vertical-slice`, `clean-architecture`, `ddd`).
 
-Confirm with the user before generating (skip anything the plan already answers):
-1. Feature/entity name and operations needed — full CRUD or a subset?
+### Step 2: Clarify scope
+
+Confirm before generating (skip what the plan already answers):
+
+1. Operations needed, named as verb phrases (`PlaceOrder`, `CancelOrder`, `ListOrders`)
 2. Key fields and invariants for any new entity
-3. Module placement (Modular Monolith only) — existing module or new one?
+3. Which module owns it, or whether it needs a new module (decide by who owns the data)
+4. The permission each endpoint needs, and whether the data is tenant-owned
+5. Events other modules need from this change, if any
 
-### Step 3: Learn Conventions
+### Step 3: Learn conventions
 
-Use the `convention-learner` skill and MCP tools to check:
-- Naming patterns (`*Handler`, `*Service`, `*Endpoint`, `*Command`, `*Query`)
-- Folder structure, file organization, access modifiers, sealed conventions
-- Existing validation approach (FluentValidation, data annotations, manual)
-- Test project structure and naming (`*Tests`, `*IntegrationTests`)
+Use the `convention-learner` skill and Roslyn MCP tools (`find_symbol`, `get_file_outline`) on one existing feature folder:
 
-Match what exists. Do not impose new conventions on an established codebase.
+- Naming (`*Endpoint`, `*Handler`, `*Request`, `*RequestValidator`, `*Response`)
+- How handlers report errors (`Problems.*` codes, or an existing `Result<T>`)
+- Permission constants and test helper style (`{Module}Api.cs`)
 
-### Step 4: Generate All Layers
+Match what exists. Do not bring the default conventions into a codebase that uses different ones.
 
-Generate every file the architecture requires, following the templates in
-`references/architecture-patterns.md`:
+### Step 4: Generate
 
-- **VSA** — read the VSA section: single-file feature + endpoint group + EF config + tests
-- **Clean Architecture** — read the CA section: Mediator command/handler in Application, endpoint in Api
-- **DDD** — read the DDD section: aggregate with invariants and domain events, thin handler
-- **Modular Monolith** — read the Modular Monolith section: module DbContext, DI registration, integration events
+**A feature (default):** in `Features/<VerbPhrase>/` create
 
-The reference also covers the shared shapes every architecture reuses
-(endpoint group, validator, entity + `IEntityTypeConfiguration<T>` pair,
-test fixture) and the anti-patterns to avoid.
+- `<VerbPhrase>Endpoint.cs`: `internal sealed`, implements `IEndpoint`, relative route, `.RequirePermission(...)`, `.WithName()`, `.WithSummary()`, injects the handler
+- `<VerbPhrase>Handler.cs`: `internal sealed`, implements `IHandler`, primary constructor with the module `DbContext` and `TimeProvider`, `HandleAsync` returning a `Results<...>` union
+- `<VerbPhrase>Request.cs` and `<Noun>Response.cs`: `public sealed record` (shared responses go in `Features/Common/`)
+- `<VerbPhrase>RequestValidator.cs`: `internal sealed`, rules with meaning
+- `tests/<Module>.Tests/Features/<VerbPhrase>/<VerbPhrase>Tests.cs`
 
-### Step 5: Completeness Checklist (MANDATORY)
+**A new module:** create `<Module>` and `<Module>.Contracts` projects, `<Module>Module : IModule`, `<Module>Permissions`, `<Module>DbContext : ModuleDbContext`, add `builder.AddModule<<Module>Module>()` to the Api, Worker and Migrator hosts, add the projects to the `.slnx`, add a test project, and create the first migration.
 
-Every scaffolded feature MUST include ALL nine items. Do not skip any:
+If the `Modularity` building blocks are missing, scaffold them first from `skills/modular-slices/references/building-blocks.md`.
 
-- [ ] **Endpoint** — `IEndpointGroup` file with a route group; never wired in Program.cs
-- [ ] **Handler** — `sealed`, primary constructor, one per operation
-- [ ] **Validator** — FluentValidation rules with meaning (ranges, required, max lengths), wired via `.AddEndpointFilter<ValidationFilter<T>>()` on mutating endpoints
-- [ ] **DTOs** — records shaped for the consumer, never 1:1 entity mirrors
-- [ ] **EF configuration** — `IEntityTypeConfiguration<T>`; no data annotations on entities
-- [ ] **Integration tests** — `WebApplicationFactory` + Testcontainers, DI replacement via `services.RemoveAll<DbContextOptions<T>>()`
-- [ ] **OpenAPI metadata** — `.WithName()`, `.WithSummary()`, `.Produces<T>()`, `.ProducesValidationProblem()`, `.ProducesProblem(404)`
-- [ ] **CancellationToken** — on every async method and passed to every async call
-- [ ] **Result pattern** — handlers return `Result<T>`; endpoints map success → TypedResults, failure → `ToProblemDetails()`
+### Step 5: Completeness checklist (mandatory)
 
-Also verify supporting infrastructure — scaffold it if missing: list endpoints
-get bounded pagination (`page`/`pageSize`, max 50), Program.cs has
-`app.UseExceptionHandler()`, and appsettings.json has a connection string.
+Every scaffolded feature must satisfy all of these:
+
+- [ ] **Endpoint**: one `IEndpoint` per feature, discovered automatically; nothing added to `Program.cs` or the module class
+- [ ] **Permission**: `.RequirePermission(...)` or an explicit `.AllowAnonymous()` on every endpoint
+- [ ] **Handler**: `internal sealed`, implements `IHandler`, returns a `TypedResults` union; no mediator, no repository
+- [ ] **Errors**: `Problems.NotFound()` / `Conflict(code, ...)` / `RuleBroken(code, ...)` with `<module>.<reason>` codes; never bare strings
+- [ ] **Validator**: FluentValidation with real rules, run by the shared endpoint filter
+- [ ] **Contracts**: request/response records `public`; everything else `internal`; anything other modules need goes in `<Module>.Contracts`
+- [ ] **Data**: entities paired with `IEntityTypeConfiguration<T>`; reads use `AsNoTracking()` and projections; lists are paged (page size capped at 50)
+- [ ] **Events**: cross-module side effects published with `db.Publish(evt, clock)` before `SaveChangesAsync`
+- [ ] **CancellationToken**: on every async method and passed to every async call
+- [ ] **Tests**: success, permission refusal (403), validation refusal (400 `validation-failed`), each business rule code, and cross-tenant 404 for tenant-owned data
+
+For single-project VSA the same list applies minus the Contracts and module items. For Clean Architecture or DDD codebases, follow their error and dispatch conventions (for example `Result<T>` with Mediator) but keep the endpoint, validation, data, cancellation and test items.
 
 ### Step 6: Verify
-
-Prove the scaffold works before reporting done:
 
 ```bash
 dotnet build --no-restore
 dotnet test --no-build --filter "FullyQualifiedName~{FeatureName}"
+dotnet test --no-build --filter "FullyQualifiedName~Architecture"
 ```
 
-If the build or tests fail, fix and re-run before presenting results.
+If the build or tests fail, fix and re-run before presenting results. The architecture tests catch a public handler or a reference to another module's implementation.
 
 ## Example
 
 ```
-User: /scaffold a Product Catalog feature with CRUD operations
+User: /scaffold cancelling an order
 
-Claude: Detected architecture: Vertical Slice Architecture
+Claude: Detected architecture: modular slices (src/Modules/Orders). Feature goes in Orders.
 
 Created files:
-  src/Features/Products/CreateProduct.cs     -- Command + handler + validator
-  src/Features/Products/GetProduct.cs        -- Query by ID + handler
-  src/Features/Products/ListProducts.cs      -- Paginated list + handler
-  src/Features/Products/UpdateProduct.cs     -- Command + handler + validator
-  src/Features/Products/DeleteProduct.cs     -- Command + handler
-  src/Features/Products/ProductEndpoints.cs  -- IEndpointGroup, OpenAPI metadata
-  src/Features/Products/ProductConfig.cs     -- EF Core configuration
-  tests/Features/Products/CreateProductTests.cs
-  tests/Features/Products/GetProductTests.cs
-  tests/Features/Products/ListProductsTests.cs
+  src/Modules/Orders/Orders/Features/CancelOrder/CancelOrderEndpoint.cs
+  src/Modules/Orders/Orders/Features/CancelOrder/CancelOrderHandler.cs
+  src/Modules/Orders/Orders/Features/CancelOrder/CancelOrderRequest.cs
+  src/Modules/Orders/Orders/Features/CancelOrder/CancelOrderRequestValidator.cs
+  src/Modules/Orders/Orders.Contracts/OrderCancelled.cs        -- event for Billing
+  tests/Orders.Tests/Features/CancelOrder/CancelOrderTests.cs
 
-Checklist: 9/9 | Build: PASS | Tests: PASS
+Handler returns Results<Ok<OrderResponse>, ProblemHttpResult>
+Error codes: orders.cannot-cancel (409)
+Tests: success, 403 without orders.manage, 400 empty reason, 409 shipped order, 404 other tenant
 
-All files follow your existing conventions (sealed handlers,
-primary constructors, TypedResults return types).
+Checklist: 10/10 | Build: PASS | Tests: 5/5 PASS | Architecture tests: PASS
 ```
 
 ## Related
 
-- `dotnet-init` — Initialize the project and CLAUDE.md before scaffolding features
-- `vertical-slice` — The VSA patterns the VSA scaffold follows
-- `clean-architecture` — Layering rules behind the CA scaffold
-- `ddd` — Aggregate and domain-event patterns behind the DDD scaffold
-- `project-structure` — Where files belong in each architecture
+- `modular-slices`: the default architecture and its building blocks
+- `vertical-slice`: single-project slices for small apps
+- `clean-architecture`, `ddd`: the alternatives the scaffold also follows
+- `dotnet-init`: set up the project and CLAUDE.md before scaffolding
+- `tdd`: write the feature's tests first, then scaffold to make them pass
