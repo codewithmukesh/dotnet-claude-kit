@@ -816,6 +816,25 @@ dotnet run --project mcp/CWM.RoslynNavigator/src/CWM.RoslynNavigator.csproj -- -
 
 ## Changelog
 
+### 0.13.0
+
+Everything since 0.12.0; the full list is under `[Unreleased]` in the repository
+[CHANGELOG](../../CHANGELOG.md).
+
+- **3 new tools (23 → 26):** `get_symbol_at`, `preview_rename`, `get_workspace_status`, plus
+  fuzzy `find_symbol` matching and `SymbolId` input on every symbol tool.
+- **Several solutions in one workspace** (`--solution` repeated, or `--all-solutions`) (#16).
+- **Persistent load cache:** large solutions are ready in seconds on the second start
+  (`--no-load-cache` turns it off).
+- **Faster and smaller:** `find_dead_code` 22.8s → 2.1s and `get_test_coverage_map` 10s → 0.04s
+  on a 3,750-document solution, parallel build hosts for large loads,
+  paged results instead of truncation, and tool definitions at half the tokens.
+- **Correctness:** multi-targeted projects no longer duplicate or miss results, base-controller
+  endpoints are found, and analyzer DLLs are no longer locked in `~/.nuget/packages` (#25).
+
+Not on NuGet before this release: 0.9.0 to 0.12.0 below were never published, so 0.13.0 is
+the first package with them.
+
 ### 0.12.0
 
 - **`CWM.RoslynNavigator.Stats` CLI** — aggregates savings across every repository, with a
