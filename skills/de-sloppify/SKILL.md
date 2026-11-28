@@ -112,5 +112,5 @@ Step 7: 8 async chains now propagate ct end-to-end. Committed.
 
 - `references/cleanup-steps.md` — per-step commands, safety checks, examples
 - `/verify` — run the full verification pipeline after cleanup
-- `/health-check` — re-grade the project to quantify the improvement
+- `/verify health` — re-grade the project to quantify the improvement
 - `/code-review` — cleanup handles style; review handles logic and design

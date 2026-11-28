@@ -100,7 +100,7 @@ Load these dotnet-agent-kit skills for context:
 - `configuration` — Options pattern and secrets
 - `testing` — xUnit v3 patterns
 - `ci-cd` — Per-OS publish matrix, NuGet tool publishing
-- `workflow-mastery` — Parallel worktrees, verification loops, context discipline
+- See `docs/claude-code-workflow.md` for parallel worktrees, verification loops and context discipline
 
 ## MCP Tools
 

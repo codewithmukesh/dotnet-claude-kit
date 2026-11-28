@@ -1,65 +1,28 @@
 ---
 alwaysApply: true
 description: >
-  Enforces performance best practices for .NET applications including async
-  patterns, caching, resource management, and hot-path optimizations.
+  Performance defaults for .NET: CancellationToken propagation, TimeProvider,
+  IHttpClientFactory, HybridCache, no-tracking reads and compiled hot queries.
 ---
 
 # Performance Rules
 
-## Async Patterns
-
-- **Always propagate `CancellationToken` through the call chain.** Dropped tokens mean cancelled requests continue burning server resources.
-
-```csharp
-// DO
-public Task<Order?> GetOrderAsync(Guid id, CancellationToken ct) =>
-    db.Orders.FirstOrDefaultAsync(o => o.Id == id, ct);
-
-// DON'T — token silently ignored
-public Task<Order?> GetOrderAsync(Guid id, CancellationToken ct) =>
-    db.Orders.FirstOrDefaultAsync(o => o.Id == id);
-```
-
-- **Async all the way — no `.Result` or `.Wait()`.** Synchronously blocking on async code causes thread pool starvation and deadlocks. The only acceptable sync-over-async location is `Program.cs` top-level statements.
-
-## Time and Clock
-
-- **`TimeProvider` over `DateTime.Now` / `DateTime.UtcNow`.** `TimeProvider` is injectable and testable. `DateTime.Now` is a static dependency that makes time-sensitive logic untestable.
+- **Pass `CancellationToken` through every async call.** A dropped token keeps cancelled requests burning the database and thread pool.
+- **Inject `TimeProvider`; never call `DateTime.Now` / `DateTime.UtcNow` directly.** Time becomes testable and consistent.
+- **Never `new HttpClient()` per call.** Use `IHttpClientFactory` or typed clients; direct instances exhaust sockets and ignore DNS changes.
+- **`HybridCache` over `IMemoryCache` / `IDistributedCache`.** Stampede protection, L1 + L2 and tag invalidation come built in.
+- **Read-only queries project with `Select` or use `AsNoTracking()`; set-based changes use `ExecuteUpdateAsync` / `ExecuteDeleteAsync`.** Tracking and load-then-save cost memory and round trips.
+- **Never query inside a loop (N+1).** Load what you need in one query.
+- **Measure before optimizing hot paths** (BenchmarkDotNet, `dotnet-counters`); then reach for compiled queries, `ValueTask` or pooled buffers.
 
 ```csharp
 // DO
-public sealed class AuditService(TimeProvider clock)
-{
-    public DateTimeOffset Now => clock.GetUtcNow();
-}
+public Task<OrderSummary?> GetAsync(Guid id, CancellationToken ct) =>
+    db.Orders.Where(o => o.Id == id)
+        .Select(o => new OrderSummary(o.Id, o.Total))
+        .FirstOrDefaultAsync(ct);
+
+// DON'T
+var order = await db.Orders.Include(o => o.Lines).FirstOrDefaultAsync(o => o.Id == id); // no token, tracked
+order.CreatedAt = DateTime.UtcNow;
 ```
-
-## Resource Management
-
-- **`IHttpClientFactory` over `new HttpClient()`.** Direct instantiation causes socket exhaustion under load. The factory manages connection pooling and DNS rotation.
-- **Use `ArrayPool<T>` / `MemoryPool<T>` for buffer-heavy operations.** Renting from a pool avoids GC pressure from frequent large allocations.
-
-## Caching
-
-- **`HybridCache` over `IMemoryCache` / `IDistributedCache`.** `HybridCache` provides stampede protection, L1+L2 caching, and tag-based invalidation out of the box.
-
-```csharp
-// DO
-var order = await cache.GetOrCreateAsync(
-    $"order:{id}",
-    async ct => await db.Orders.FindAsync([id], ct),
-    cancellationToken: ct);
-```
-
-## EF Core and Hot Paths
-
-- **Use compiled queries for hot-path EF Core queries.** Compiled queries skip expression tree translation on every call.
-
-```csharp
-private static readonly Func<AppDbContext, Guid, CancellationToken, Task<Order?>> GetById =
-    EF.CompileAsyncQuery((AppDbContext db, Guid id, CancellationToken ct) =>
-        db.Orders.FirstOrDefault(o => o.Id == id));
-```
-
-- **Prefer `ValueTask<T>` over `Task<T>` for high-throughput paths that often complete synchronously.** Avoids `Task` allocation when the result is already available. Use `Task` for general-purpose code where simplicity matters more.

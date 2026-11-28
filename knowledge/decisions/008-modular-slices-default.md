@@ -89,9 +89,9 @@ A module can only use another module through what that module chose to publish. 
 
 | Situation | Use instead |
 |---|---|
-| One business area, a few endpoints, no plan to grow | VSA in a single project (`vertical-slice` skill); same `IEndpoint` + `IHandler` + TypedResults conventions, no module split |
-| Rich invariants, aggregates and domain events at the core | DDD (`ddd` skill), still inside modules if there are several |
-| Team already standardised on layers, or a library-style codebase | Clean Architecture (`clean-architecture` skill) |
+| One business area, a few endpoints, no plan to grow | VSA in a single project (`architecture-advisor`, `references/vertical-slice.md`); same `IEndpoint` + `IHandler` + TypedResults conventions, no module split |
+| Rich invariants, aggregates and domain events at the core | DDD (`architecture-advisor`, `references/ddd.md`), still inside modules if there are several |
+| Team already standardised on layers, or a library-style codebase | Clean Architecture (`architecture-advisor`, `references/clean-architecture.md`) |
 | Existing codebase on `Result<T>` or `IEndpointGroup` | Keep its conventions; do not mix styles inside one module |
 
 ## Consequences
@@ -116,4 +116,4 @@ A module can only use another module through what that module chose to publish. 
 - `skills/modular-slices` documents the pattern, and its `references/` hold the full building-block, outbox, architecture-test and testing code to copy.
 - `skills/scaffold` generates the feature shape, and `templates/modular-monolith` gives the CLAUDE.md for projects using it.
 - The `architecture-advisor` keeps the questionnaire so small or unusual projects still get VSA, Clean Architecture or DDD.
-- `Result<T>` and the Mediator library remain documented alternatives in the `error-handling` and `vertical-slice` skills.
+- `Result<T>` and the Mediator library remain documented alternatives in the `error-handling` and `architecture-advisor` skills.

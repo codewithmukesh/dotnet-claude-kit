@@ -11,9 +11,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Size budgets in CI.** `.github/scripts/check_budgets.py` fails the build when a knowledge skill passes 400 lines, a workflow skill 200, a rule 100 (or all rules 600), a `references/` file 600, or a skill or agent description 1024 characters (it warns above 600). It prints the largest files and the total description characters, which is the always-loaded cost of the kit.
 - **Slop guard hook.** `hooks/post-edit-slop-guard.sh` runs after Edit, Write and MultiEdit on a `.cs` file and blocks shortcuts in the lines the edit added: `#pragma warning disable` with no reason, skipped tests, `Assert.True(true)`, empty `catch` blocks and `NotImplementedException` stubs in production code. Violations already in the file never block. `CWM_SLOP_GUARD=warn` reports without blocking, `CWM_SLOP_GUARD=off` disables it. Covered by `test-hooks.sh`.
 - **Router snippet.** `docs/router-snippet.md` is a generated topic-to-skill index to paste into a project's `CLAUDE.md` or `AGENTS.md`. `.github/scripts/generate_router_snippet.py` rewrites it; `--check` runs in CI and fails when it is stale.
+- **Generated Cursor rules.** `.cursor/rules/dotnet-rules.md` is now generated from `.claude/rules/` by `.github/scripts/generate_cursor_rules.py`; `--check` runs in CI and fails when the file is stale.
+- **`workflow` rule** (`.claude/rules/workflow.md`): MCP-first navigation, subagent and model selection, conventional commits, hook discipline. Replaces the `agents`, `hooks` and `git-workflow` rules.
 - **Version bump script.** `.github/scripts/bump_version.py <x.y.z>` updates the plugin, marketplace and Kimi manifests and cuts the `[Unreleased]` changelog section in one step (`--dry-run` prints the diff). Documented in CONTRIBUTING.md.
 - **`modular-slices` skill**: the new default architecture, a modular monolith whose modules are built from vertical slices. Covers two projects per module (`<Module>` + a reference-free `<Module>.Contracts`), `Features/<VerbPhrase>/` folders, `IModule` / `IEndpoint` / `IHandler` discovery (`builder.AddModule<T>()`, `app.MapModules()`), one schema per module through a `ModuleDbContext` base, ProblemDetails with stable `<module>.<reason>` codes, and permissions per endpoint. Its `references/` hold copyable code for the building blocks, the per-module outbox and inbox, architecture tests that prove their own rules, and the integration-test setup
 - **ADR-008: Modular slices as the default architecture.** Explains why handlers return `TypedResults` unions instead of `Result<T>`, why there is no mediator, and why contracts projects carry the module boundary. Supersedes ADR-002 for HTTP handlers and the `IEndpointGroup` convention; ADR-001 and ADR-002 are marked superseded
+- **Kimi Code plugin** (#39, #40) — `.kimi-plugin/plugin.json` lets Kimi Code install the kit with `/plugins install https://github.com/codewithmukesh/dotnet-agent-kit`. It loads the skills, auto-discovers the agents, and registers the Roslyn MCP server. CI now checks its version and component counts alongside the Claude Code manifests, so it cannot drift on a release
+- **Real Claude Code A/B for the navigator** (`mcp/CWM.RoslynNavigator/bench/ab/`): runs each question as a fresh headless `claude -p` session with and without the navigator, records time, tokens, cost and tool calls from the session itself, and scores accuracy with a blinded judge. On 55 questions across five open-source solutions (9 to 270 projects): 654 s → 447 s, $1.88 → $1.29, accuracy 61 → 90. The README benchmark section now leads with these measured results instead of the earlier modelled token estimate
+- **3 new MCP tools (23 → 26) and fuzzy search**, the top items from a comparison against ~15 other Roslyn/C# MCP servers:
+  - **`get_symbol_at`** — file + line + identifier text (or column) → the resolved symbol, its signature, declared type and nullability, definition, and a stable `SymbolId`. Every tool that takes a symbol name now also accepts a `SymbolId` (`M:`, `T:`, … documentation-comment IDs), so an agent can chain calls without ambiguity
+  - **`preview_rename`** — what a rename would change, line by line, plus the compile errors it would introduce. It runs Roslyn's renamer on an immutable copy, so it never touches the workspace or disk
+  - **`get_workspace_status`** — load health per project (failed to load, no documents, missing references, missing analyzers), warm-up progress, loaded solutions. Any empty result from a partially loaded workspace now carries a `WorkspaceWarning`, so "0 results" can't be mistaken for a complete answer
+  - **`find_symbol` `match`:** `exact` (default) | `prefix` | `camelhump` | `substring`, ranked, each result with a `SymbolId`. `SymbolNotFound` errors now suggest up to 5 `DidYouMean` names
+- **The Roslyn navigator loads several solutions at once** (#16) — for microservice repos where one feature spans several `.sln`/`.slnx` files. Repeat `--solution`, or pass `--all-solutions` to load every solution found within the discovery depth (and one from each MCP root). All solutions share one workspace, so every tool works across them with no new parameters, a library shared by several solutions loads and compiles once, and `find_references` follows calls across solution boundaries. `get_project_graph` lists the loaded solutions and which solution(s) each project belongs to. Single-solution behaviour and output are unchanged
+- **General .NET apps are first-class** (#34) — the kit was web-API shaped; console tools, CLIs, and desktop apps now get the same depth. Every code example was compile-checked against the current packages
+  - **4 new skills (48 → 52):** `console-cli` (System.CommandLine 2.0 stable, Generic Host in console apps, exit codes, stdout/stderr discipline, Ctrl+C, dotnet tools, `dotnet run app.cs`), `desktop-mvvm` (CommunityToolkit.Mvvm 8.4 partial properties and async commands across WPF, Avalonia, WinForms, MAUI), `avalonia` (Avalonia 12: compiled bindings on by default, ControlThemes, trim-safe view location, AOT), `native-aot` (PublishAot, source generators, fixing IL2xxx/IL3xxx warnings, when not to use AOT)
+  - **`app-engineer` agent (10 → 11)** for console, CLI, and desktop work
+  - **2 new templates (5 → 7):** `console-cli` and `desktop-app`
+  - **`/dotnet-init` detects Console, CLI tool, Desktop, and Library projects** and asks questions that fit them instead of web-API architecture questions
+- **ADR-007** — why the Bash guard parses commands instead of matching text, the alternatives rejected, and the two-directional test every new rule needs
+- 42 hook behavior tests covering both directions of each guard rule: the destructive command blocked, and a benign command that merely mentions it allowed
+- **`hooks/pre-bash-guard.sh` guards resources shared across the machine**, not just the working tree — on a developer box running several agents, or any shared build host, these reach past the current project:
+  - `pkill` and `killall` match by name or pattern, so they reap every match on the machine. `kill` is blocked when its target is not a numeric PID, a job spec, or a `$VAR` holding one — `kill $(pgrep -f MyApp)` kills whatever else matched
+  - `dotnet build-server shutdown` stops the MSBuild, Razor and VB/C# compiler servers for every process on the machine, not just the current build
+  - Recursive deletes of `~/.nuget`, `~/.dotnet`, `~/.templateengine` and `~/.local/share/NuGet`, with or without `-f`. `rm -rf ~/.dotnet/bin` was previously allowed outright, since the target ends in `bin`
 
 ### Changed
 - **Correctness pass against current .NET (Phase A).** `knowledge/dotnet-whats-new.md` is rewritten for .NET 10 LTS (baseline) and .NET 11 GA (STS), with support dates (.NET 8 and 9 ended 2026-11-10) and guidance on when to move to net11.0. `modern-csharp` gains a C# 15 section (unions, `closed`, extension indexers, collection expression arguments) marked as net11.0-only. `aspire` and the package guide now say "Aspire" and cover Aspire 17 (`AddCSharpApp` and `Aspire.AppHost.Sdk` obsolete). Hardcoded package versions removed from `project-structure`; Testcontainers examples use the image-taking builder constructor (`new PostgreSqlBuilder("postgres:17")`); `caching` and ADR-004 agree that HybridCache is the `Microsoft.Extensions.Caching.Hybrid` package; MediatR is described by its licence, pointing to Mediator or hand-written handlers; `migrate` and `breaking-changes` note .NET 8/9 end of support and add a 10 to 11 pointer; version-trivia asides trimmed
@@ -25,8 +46,67 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed (navigator)
 - **Two tools merged away (26 to 24).** Navigator tools shrink the definitions every request pays for.
   - **`get_symbol_at` is now `get_symbol_detail`.** One tool resolves a symbol by name or SymbolId (`symbolName`, as before) or by position (`file` + `line`, plus the identifier `text` or a `column`, with `occurrence`). Pass one or the other; both returns `InvalidArgument`. Both modes return the same record: kind, signature, parameters, declared type and nullability, accessibility, XML doc summary, definition (`File`/`Line`, `metadata` + `Assembly` when not in source), `SymbolId`, `IsGenerated`. Position lookups also report `Token`/`TokenLine`/`TokenColumn`, `IsDeclaration`, and the expression type and flow nullability. Error contracts are unchanged (`SymbolNotFound` with suggestions, `AmbiguousMatch` with candidates, `FileNotFound`, workspace status). **Migration:** replace `get_symbol_at(file, line, text, column, occurrence)` with `get_symbol_detail` and the same arguments; read `File`/`Line` where you read `DefinitionFile`/`DefinitionLine`, `TokenLine`/`TokenColumn` where you read `Line`/`Column`. Name lookups lose `ReturnType` (use `DeclaredType`, which also covers fields, events, and locals) and report `metadata` instead of `unknown` for symbols outside source.
-  - **`get_token_savings` is removed.** Use the `CWM.RoslynNavigator.Stats` CLI (`dotnet run --project mcp/CWM.RoslynNavigator/stats/CWM.RoslynNavigator.Stats.csproj -- --repo <name>`), which reports the same per-repository figures and the leaderboard, and also aggregates across repositories. Telemetry collection (`CWM_ROSLYN_TELEMETRY=on`) is unchanged. The `/token-report` skill now uses the CLI.
+  - **`get_token_savings` is removed.** Use the `CWM.RoslynNavigator.Stats` CLI (`dotnet run --project mcp/CWM.RoslynNavigator/stats/CWM.RoslynNavigator.Stats.csproj -- --repo <name>`), which reports the same per-repository figures and the leaderboard, and also aggregates across repositories. Telemetry collection (`CWM_ROSLYN_TELEMETRY=on`) is unchanged. The `/token-report` skill was later folded into the navigator README ("Measuring token savings").
   - Needs a `CWM.RoslynNavigator` version bump before the next NuGet release.
+
+### Removed
+The kit is consolidated from 53 skills, 11 agents and 10 rules (598 lines of rules) to **33 skills (10 slash-command workflows), 3 agents and 8 rules (233 lines)**. Fewer, larger skills cut the always-loaded description surface and remove routing collisions between near-duplicates. The content moved rather than disappeared (see Migration).
+- **8 agents removed:** `dotnet-architect`, `api-designer`, `ef-core-specialist`, `test-engineer`, `devops-engineer`, `security-auditor`, `performance-analyst`, `app-engineer`. Their knowledge already lived in skills; the agents only repeated it. Kept: `code-reviewer` (read-only, now also covers security and performance review), `build-error-resolver`, `refactor-cleaner` (isolated worktree)
+- **20 skills removed or merged:** `scalar`, `api-versioning`, `httpclient-factory`, `serilog`, `container-publish`, `avalonia`, `clean-architecture`, `ddd`, `vertical-slice`, `project-structure`, `project-setup`, `health-check`, `security-scan`, `arch-check`, `plan`, `checkpoint`, `convention-learner`, `outdated`, `workflow-mastery`, `token-report`
+- **3 rules removed:** `agents`, `hooks`, `git-workflow`, merged into the new `workflow` rule. Rules total 233 lines, down from 598
+- **`get_symbol_at` and `get_token_savings`** MCP tools (see Changed (navigator))
+
+### Migration
+Anything that referenced a removed name should use the replacement. Slash commands keep working through the new modes.
+
+**Skills and commands**
+
+| Old | New |
+|---|---|
+| `scalar` | `openapi` |
+| `api-versioning` | `minimal-api` |
+| `httpclient-factory` | `resilience` |
+| `serilog` | `logging` |
+| `container-publish` | `docker` |
+| `avalonia` | `desktop-mvvm` |
+| `clean-architecture`, `ddd`, `vertical-slice`, `project-structure`, `project-setup` | `architecture-advisor` (as `references/`) |
+| `/health-check` | `/verify health` |
+| `/security-scan` | `/verify security` |
+| `/arch-check` | `/verify architecture` |
+| `/plan` | `/spec` (asks questions until agreed, then writes the implementation plan) |
+| `/checkpoint` | `/wrap-up checkpoint` |
+| `convention-learner` | `instinct-system` |
+| `/outdated` | `/migrate packages` |
+| `workflow-mastery` | `docs/claude-code-workflow.md` |
+| `/token-report` | "Measuring token savings" in `mcp/CWM.RoslynNavigator/README.md` |
+
+**Agents**
+
+| Old | New |
+|---|---|
+| `dotnet-architect` | `architecture-advisor` skill |
+| `api-designer` | `minimal-api` and `openapi` skills |
+| `ef-core-specialist` | `ef-core` skill |
+| `test-engineer` | `testing` and `tdd` skills |
+| `devops-engineer` | `docker`, `ci-cd` and `aspire` skills |
+| `security-auditor` | `/verify security` and the `code-reviewer` agent |
+| `performance-analyst` | `code-reviewer` agent and `caching` skill |
+| `app-engineer` | `console-cli` and `desktop-mvvm` skills |
+
+**Rules**
+
+| Old | New |
+|---|---|
+| `agents.md`, `hooks.md`, `git-workflow.md` | `workflow.md` |
+
+**MCP tools**
+
+| Old | New |
+|---|---|
+| `get_symbol_at` | `get_symbol_detail` (same arguments) |
+| `get_token_savings` | `CWM.RoslynNavigator.Stats` CLI |
+
+If you copied the old rules into a project's `.claude/rules/`, delete `agents.md`, `hooks.md` and `git-workflow.md` and copy `workflow.md` in their place.
 
 ### Performance
 Measured on a 39-project, 3,750-document solution (warm workspace, second call):
@@ -103,27 +183,6 @@ Measured on a 39-project, 3,750-document solution (warm workspace, second call):
 - **The navigator locked analyzer and source-generator DLLs in `~/.nuget/packages`** (#25) — a long-lived server held them open (dotnet/roslyn#78196), so `dotnet restore` failed with "Access to the path is denied" after a package upgrade until the process was killed. Analyzers now load from per-process shadow copies through a MEF-exported `IAnalyzerService` that wraps Roslyn's default loader, so generators and dependency resolution behave as before. Copies left by dead processes are cleaned up on the next start
 - **NU1902 on every build** — `Microsoft.SourceLink.GitHub` 8.0.0 pulled in `Microsoft.Build.Tasks.Git` 8.0.0 with a known advisory; bumped to 10.0.403
 - **`.github/scripts/test-hooks.sh` reported false passes where `timeout` is absent** — the watchdog fallback backgrounds the hook, and bash gives an asynchronous command `/dev/null` for stdin unless it carries its own redirection. The hook under test read an empty payload, blocked nothing, and every case "passed". On macOS and minimal Linux images the whole pre-bash-guard suite was vacuous
-
-### Added
-- **Kimi Code plugin** (#39, #40) — `.kimi-plugin/plugin.json` lets Kimi Code install the kit with `/plugins install https://github.com/codewithmukesh/dotnet-agent-kit`. It loads the skills, auto-discovers the agents, and registers the Roslyn MCP server. CI now checks its version and component counts alongside the Claude Code manifests, so it cannot drift on a release
-- **Real Claude Code A/B for the navigator** (`mcp/CWM.RoslynNavigator/bench/ab/`): runs each question as a fresh headless `claude -p` session with and without the navigator, records time, tokens, cost and tool calls from the session itself, and scores accuracy with a blinded judge. On 55 questions across five open-source solutions (9 to 270 projects): 654 s → 447 s, $1.88 → $1.29, accuracy 61 → 90. The README benchmark section now leads with these measured results instead of the earlier modelled token estimate
-- **3 new MCP tools (23 → 26) and fuzzy search**, the top items from a comparison against ~15 other Roslyn/C# MCP servers:
-  - **`get_symbol_at`** — file + line + identifier text (or column) → the resolved symbol, its signature, declared type and nullability, definition, and a stable `SymbolId`. Every tool that takes a symbol name now also accepts a `SymbolId` (`M:`, `T:`, … documentation-comment IDs), so an agent can chain calls without ambiguity
-  - **`preview_rename`** — what a rename would change, line by line, plus the compile errors it would introduce. It runs Roslyn's renamer on an immutable copy, so it never touches the workspace or disk
-  - **`get_workspace_status`** — load health per project (failed to load, no documents, missing references, missing analyzers), warm-up progress, loaded solutions. Any empty result from a partially loaded workspace now carries a `WorkspaceWarning`, so "0 results" can't be mistaken for a complete answer
-  - **`find_symbol` `match`:** `exact` (default) | `prefix` | `camelhump` | `substring`, ranked, each result with a `SymbolId`. `SymbolNotFound` errors now suggest up to 5 `DidYouMean` names
-- **The Roslyn navigator loads several solutions at once** (#16) — for microservice repos where one feature spans several `.sln`/`.slnx` files. Repeat `--solution`, or pass `--all-solutions` to load every solution found within the discovery depth (and one from each MCP root). All solutions share one workspace, so every tool works across them with no new parameters, a library shared by several solutions loads and compiles once, and `find_references` follows calls across solution boundaries. `get_project_graph` lists the loaded solutions and which solution(s) each project belongs to. Single-solution behaviour and output are unchanged
-- **General .NET apps are first-class** (#34) — the kit was web-API shaped; console tools, CLIs, and desktop apps now get the same depth. Every code example was compile-checked against the current packages
-  - **4 new skills (48 → 52):** `console-cli` (System.CommandLine 2.0 stable, Generic Host in console apps, exit codes, stdout/stderr discipline, Ctrl+C, dotnet tools, `dotnet run app.cs`), `desktop-mvvm` (CommunityToolkit.Mvvm 8.4 partial properties and async commands across WPF, Avalonia, WinForms, MAUI), `avalonia` (Avalonia 12: compiled bindings on by default, ControlThemes, trim-safe view location, AOT), `native-aot` (PublishAot, source generators, fixing IL2xxx/IL3xxx warnings, when not to use AOT)
-  - **`app-engineer` agent (10 → 11)** for console, CLI, and desktop work
-  - **2 new templates (5 → 7):** `console-cli` and `desktop-app`
-  - **`/dotnet-init` detects Console, CLI tool, Desktop, and Library projects** and asks questions that fit them instead of web-API architecture questions
-- **ADR-007** — why the Bash guard parses commands instead of matching text, the alternatives rejected, and the two-directional test every new rule needs
-- 42 hook behavior tests covering both directions of each guard rule: the destructive command blocked, and a benign command that merely mentions it allowed
-- **`hooks/pre-bash-guard.sh` guards resources shared across the machine**, not just the working tree — on a developer box running several agents, or any shared build host, these reach past the current project:
-  - `pkill` and `killall` match by name or pattern, so they reap every match on the machine. `kill` is blocked when its target is not a numeric PID, a job spec, or a `$VAR` holding one — `kill $(pgrep -f MyApp)` kills whatever else matched
-  - `dotnet build-server shutdown` stops the MSBuild, Razor and VB/C# compiler servers for every process on the machine, not just the current build
-  - Recursive deletes of `~/.nuget`, `~/.dotnet`, `~/.templateengine` and `~/.local/share/NuGet`, with or without `-f`. `rm -rf ~/.dotnet/bin` was previously allowed outright, since the target ends in `bin`
 
 ## [0.14.0] — 2026-08-07
 

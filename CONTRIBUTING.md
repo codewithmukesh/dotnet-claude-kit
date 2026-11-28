@@ -64,7 +64,7 @@ Claude Code merged slash commands into skills — there is no `commands/` direct
 
 ### Agents
 
-Agents in `agents/` are specialist subagents.
+Agents in `agents/` are specialist subagents. The kit keeps three (code-reviewer, build-error-resolver, refactor-cleaner). Add one only when the work needs its own context or a tool restriction; domain knowledge belongs in a skill.
 
 **Agent requirements:**
 - YAML frontmatter with `name` (matches file name) and `description` (include concrete trigger scenarios — Claude routes delegation on this)
@@ -81,7 +81,8 @@ Rules in `.claude/rules/` are always-loaded conventions.
 - YAML frontmatter with `alwaysApply: true` and `description`
 - Maximum 100 lines (rules are always in context — every line costs tokens)
 - Prescriptive DO/DON'T format with brief rationale for each rule
-- All rules combined should stay under ~600 lines total
+- All rules combined should stay under ~600 lines total (currently 8 rules, 233 lines)
+- After changing a rule, regenerate the Cursor copy: `python3 .github/scripts/generate_cursor_rules.py` (CI checks it is current)
 
 ### Roslyn MCP Server
 
@@ -122,6 +123,8 @@ It sets the version in `.claude-plugin/plugin.json`, `.claude-plugin/marketplace
    - Skill frontmatter is valid
    - Skill files are under 400 lines (and size budgets hold: `python3 .github/scripts/check_budgets.py`)
    - The router snippet is current: `python3 .github/scripts/generate_router_snippet.py` after adding or renaming a skill
+   - The Cursor rules file is current: `python3 .github/scripts/generate_cursor_rules.py` after changing a rule
+   - Doc counts match the repo: `python3 .github/scripts/check_docs_consistency.py`
    - MCP server builds: `dotnet build mcp/CWM.RoslynNavigator/CWM.RoslynNavigator.slnx`
    - MCP tests pass: `dotnet test mcp/CWM.RoslynNavigator/tests/CWM.RoslynNavigator.Tests.csproj`
    - Code formatting: `dotnet format --verify-no-changes`

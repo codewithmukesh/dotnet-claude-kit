@@ -137,7 +137,7 @@ Handlers must be idempotent: brokers deliver at least once.
 - **C# 14 features** — Use primary constructors, collection expressions, `field` keyword, records, pattern matching
 - **File-scoped namespaces** — Always
 - **`var` for obvious types** — Use explicit types when the type isn't clear from context
-- **Naming** — PascalCase for public members, `_camelCase` for private fields, suffix async methods with `Async`
+- **Naming** — PascalCase for public members, no `_` prefix on private fields (primary constructor parameters), suffix async methods with `Async`
 - **No regions** — Ever
 - **No comments for obvious code** — Only comment "why", never "what"
 - **Scoped services in workers** — Always create a scope via `IServiceScopeFactory` inside `ExecuteAsync`; never inject scoped services directly into a `BackgroundService`
@@ -155,7 +155,7 @@ Load these dotnet-agent-kit skills for context:
 - `configuration` — Options pattern, secrets management, environment-specific config
 - `dependency-injection` — Service lifetimes, keyed services, registration patterns
 - `testing` — xUnit v3, test harness, Testcontainers
-- `workflow-mastery` — Parallel worktrees, verification loops, subagent patterns, context discipline
+- See `docs/claude-code-workflow.md` for parallel worktrees, verification loops and context discipline
 - `instinct-system` — Capture corrections, instincts, and discoveries as persistent learning
 - `wrap-up` — Structured session handoff to `.claude/handoff.md`
 

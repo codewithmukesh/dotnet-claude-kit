@@ -10,8 +10,8 @@ description: >
   "modular slices", "IModule", "IEndpoint", "IHandler", "contracts project",
   "module boundaries", "outbox", "integration events", "schema per module", or
   when adding a feature or module under src/Modules/. Do NOT use for a small
-  single-area API (vertical-slice), a Clean Architecture or DDD codebase
-  (clean-architecture, ddd), or desktop, console and library projects.
+  single-area API (architecture-advisor, vertical-slice reference), a Clean Architecture or DDD codebase
+  (architecture-advisor, clean-architecture and ddd references), or desktop, console and library projects.
 ---
 
 # Modular Slices
@@ -278,13 +278,13 @@ internal sealed class PlaceOrderEndpoint : IEndpoint { /* one MapPost */ }
 | Scenario | Recommendation |
 |---|---|
 | New business application with several areas | Modular slices: one module per area, start with 2 to 4 modules |
-| One area, a few endpoints, unlikely to grow | `vertical-slice` skill: same `IEndpoint` + `IHandler` + TypedResults, single project, no module split |
+| One area, a few endpoints, unlikely to grow | `architecture-advisor` (`references/vertical-slice.md`): same `IEndpoint` + `IHandler` + TypedResults, single project, no module split |
 | Not sure where a module boundary goes | Split by data ownership: who creates and changes the rows. Merge modules that always change together |
 | Module needs data owned by another | Call an interface in the owner's Contracts; cache or copy via events if it is hot |
 | Module must react to another's change | Integration event in the publisher's Contracts + `IEventConsumer<T>` in the consumer |
 | Logic shared by several handlers in one module | `internal` static helper or service under `Features/Common/` |
 | Logic shared across modules | Put it behind the owning module's contract; only true building blocks go in `Modularity` |
-| Rich invariants inside one module | Use DDD aggregates inside that module (`ddd` skill); the module structure stays the same |
+| Rich invariants inside one module | Use DDD aggregates inside that module (`architecture-advisor`, `references/ddd.md`); the module structure stays the same |
 | Code that is not an HTTP handler needs typed failures | `Result<T>` is fine there (`error-handling` skill) |
 | Recurring or scheduled work | Hangfire or a `BackgroundService` in the Worker host |
 | Events must leave the process | Keep the outbox; forward from the dispatcher to a broker (`messaging` skill) |

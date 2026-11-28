@@ -1,15 +1,15 @@
 ---
 name: openapi
 description: >
-  Built-in OpenAPI support for .NET 10 applications. Covers document generation,
-  transformers, TypedResults metadata, security schemes, XML comments, build-time
-  generation, and multiple document support. No Swashbuckle needed.
-  Load this skill when setting up API documentation, customizing OpenAPI output,
-  adding security schemes to docs, or when the user mentions "OpenAPI",
+  Built-in OpenAPI support and the Scalar documentation UI for .NET 10: document
+  generation, transformers, TypedResults metadata, security schemes, XML comments,
+  build-time generation, multiple documents. No Swashbuckle. Use for "OpenAPI",
   "AddOpenApi", "MapOpenApi", "document transformer", "operation transformer",
   "schema transformer", "OpenAPI 3.1", "API documentation", "Swashbuckle
-  replacement", "Produces", "WithSummary", "WithDescription", "ProblemDetails",
-  "Kiota", or "client generation".
+  replacement", "WithSummary", "ProblemDetails", "Kiota", "client generation",
+  "Scalar", "MapScalarApiReference", "Swagger UI replacement", "API reference",
+  "Scalar theme", or "Try It". Do NOT use for endpoint design, routing or
+  versioning (use minimal-api) or for authentication setup (use authentication).
 ---
 
 # OpenAPI
@@ -39,26 +39,20 @@ if (app.Environment.IsDevelopment())
 
 ### Endpoint Metadata
 
-```csharp
-group.MapPost("/", CreateOrder)
-    .WithName("CreateOrder")
-    .WithSummary("Create a new order")
-    .WithDescription("Creates a new order for the specified customer.")
-    .Produces<OrderResponse>(StatusCodes.Status201Created)
-    .ProducesValidationProblem()
-    .ProducesProblem(StatusCodes.Status500InternalServerError);
-```
-
-With `TypedResults`, response metadata is inferred automatically:
+Each feature's `IEndpoint` carries its own name and text. With a `TypedResults` union, response metadata is inferred, so no `.Produces()` calls:
 
 ```csharp
-static async Task<Results<Created<OrderResponse>, ValidationProblem>> CreateOrder(
-    CreateOrderRequest request, ISender sender, CancellationToken ct)
+internal sealed class PlaceOrderEndpoint : IEndpoint
 {
-    var result = await sender.Send(new CreateOrder.Command(request), ct);
-    return result.IsSuccess
-        ? TypedResults.Created($"/api/orders/{result.Value.Id}", result.Value)
-        : TypedResults.ValidationProblem(result.Errors);
+    public void Map(IEndpointRouteBuilder endpoints) =>
+        endpoints.MapPost("/", HandleAsync)
+            .WithName("PlaceOrder")
+            .WithSummary("Places an order")
+            .WithDescription("Places an order for one product.");
+
+    private static Task<Results<Created<OrderResponse>, ProblemHttpResult>> HandleAsync(
+        PlaceOrderRequest request, PlaceOrderHandler handler, CancellationToken ct) =>
+        handler.HandleAsync(request, ct);
 }
 ```
 
@@ -188,8 +182,9 @@ app.MapGet("/old", () => "deprecated")
 
 ### Build-Time Document Generation
 
+Run `dotnet add package Microsoft.Extensions.ApiDescription.Server`, then:
+
 ```xml
-<PackageReference Include="Microsoft.Extensions.ApiDescription.Server" Version="*" />
 <PropertyGroup>
     <OpenApiDocumentsDirectory>.</OpenApiDocumentsDirectory>
 </PropertyGroup>
@@ -202,6 +197,20 @@ The spec file is generated in the output directory during build.
 ```csharp
 app.MapOpenApi("/openapi/{documentName}.yaml");
 ```
+
+### Scalar UI
+
+Scalar is the default documentation UI. Install with `dotnet add package Scalar.AspNetCore`, serve it only in development, and let it read the document from `MapOpenApi()`:
+
+```csharp
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+    app.MapScalarApiReference();  // UI at /scalar/v1
+}
+```
+
+Themes, auth prefill, multiple documents, production access and the proxy setting are in `references/scalar.md`. Security schemes always come from the OpenAPI document (transformer above), not from Scalar.
 
 ## Anti-patterns
 
@@ -276,11 +285,12 @@ schema.Example = JsonValue.Create("2025-01-01");
 | Scenario | Recommendation |
 |----------|---------------|
 | New API project | `AddOpenApi()` + `MapOpenApi()` (built-in) |
-| API documentation UI | Scalar (`MapScalarApiReference()`) |
+| API documentation UI | Scalar, development only; see `references/scalar.md` |
 | Security schemes in docs | Document transformer with `IOpenApiDocumentTransformer` |
 | Response documentation | `TypedResults` with union return types |
 | XML doc integration | `<GenerateDocumentationFile>true</GenerateDocumentationFile>` |
-| Multiple API versions | Multiple `AddOpenApi("v1")` calls + `WithGroupName()` |
+| Multiple API versions | Multiple `AddOpenApi("v1")` calls + `WithGroupName()`; see `minimal-api` `references/api-versioning.md` |
+| Scalar in production / sensitive API | `.RequireAuthorization()` on both maps, `.WithProxy(null)` |
 | Client code generation | Kiota (Microsoft recommended) or NSwag |
 | Build-time spec | `Microsoft.Extensions.ApiDescription.Server` package |
 | OpenAPI version | 3.1 (default in .NET 10), force 3.0 if consumers require it |

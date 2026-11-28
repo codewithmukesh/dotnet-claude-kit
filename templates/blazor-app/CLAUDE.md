@@ -105,7 +105,7 @@ internal class OrderService(AppDbContext db, TimeProvider time) : IOrderService
 - **C# 14 features** — Use primary constructors, collection expressions, `field` keyword, records, pattern matching
 - **File-scoped namespaces** — Always
 - **`var` for obvious types** — Use explicit types when the type isn't clear from context
-- **Naming** — PascalCase for public members, `_camelCase` for private fields, suffix async methods with `Async`
+- **Naming** — PascalCase for public members, no `_` prefix on private fields (primary constructor parameters), suffix async methods with `Async`
 - **No regions** — Ever
 - **No comments for obvious code** — Only comment "why", never "what"
 - **Component parameters** — Use `[Parameter]` for parent-to-child, `[CascadingParameter]` sparingly, prefer DI for shared state
@@ -131,7 +131,7 @@ Load these dotnet-agent-kit skills for context:
 - `dependency-injection` — Service registration, scoped vs transient lifetimes
 - `ef-core` — DbContext patterns, query optimization, migrations
 - `logging` — Serilog, OpenTelemetry
-- `workflow-mastery` — Parallel worktrees, verification loops, subagent patterns, context discipline
+- See `docs/claude-code-workflow.md` for parallel worktrees, verification loops and context discipline
 - `instinct-system` — Capture corrections, instincts, and discoveries as persistent learning
 - `wrap-up` — Structured session handoff to `.claude/handoff.md`
 

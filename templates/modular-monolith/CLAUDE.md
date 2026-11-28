@@ -179,8 +179,8 @@ Load these dotnet-agent-kit skills for context:
 - `aspire` — AppHost, service defaults
 - `configuration` — Options pattern, per-module configuration sections
 - `logging` / `opentelemetry` — structured logging and tracing
-- `ddd` — only for a module with rich invariants; the module structure stays the same
-- `workflow-mastery` — worktrees, verification loops, subagent patterns, context discipline
+- `architecture-advisor` — DDD reference, only for a module with rich invariants; the module structure stays the same
+- See `docs/claude-code-workflow.md` for parallel worktrees, verification loops and context discipline
 
 ## MCP Tools
 

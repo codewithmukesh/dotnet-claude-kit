@@ -1,12 +1,17 @@
 ---
 name: migrate
 description: >
-  Guided, safe migration workflow covering EF Core schema migrations, .NET
-  version upgrades, and NuGet dependency updates — each with rollback
-  strategies and verification steps. Invoke when: "add migration",
-  "update database", "create migration", "schema change", "new table",
-  "rename column", "upgrade nuget", "update packages", "dependency update",
-  "version upgrade", ".NET upgrade".
+  Guided, safe migration workflow with rollback and verification for three
+  change types: EF Core schema migrations, .NET version upgrades, and NuGet
+  packages (`/migrate packages`: outdated packages, CVEs, commercial-licence
+  traps such as MediatR v13+, AutoMapper v15+, MassTransit v9, FluentAssertions
+  v8+). Keeps Microsoft.* and EF Core on 10.x for net10.0 projects. Invoke
+  when: "add migration", "update database", "schema change", "new table",
+  "rename column", "version upgrade", ".NET upgrade", "outdated packages",
+  "check dependencies", "package audit", "update packages", "CVE",
+  "vulnerable packages", "license check", "nuget audit". Do NOT use for
+  entity or query design (use ef-core) or a full security scan (use
+  /verify security).
 ---
 
 # /migrate
@@ -21,8 +26,9 @@ migrations as the primary flow:
    a documented rollback path.
 2. **.NET version upgrade** — phased TFM/SDK/package upgrade with verification
    at each phase.
-3. **NuGet updates** — incremental, one-package-at-a-time updates so breakage
-   is always attributable.
+3. **NuGet packages** (`/migrate packages`) — outdated, vulnerable, and
+   commercial-licence audit, then incremental one-package-at-a-time updates so
+   breakage is always attributable.
 
 Shared principles: verify before applying, rollback plan always, test after
 every step, one logical change per migration.
@@ -33,12 +39,12 @@ every step, one logical change per migration.
 - "add migration", "update database", "create migration", "new table", "rename column"
 - When generating SQL scripts for DBA review
 - "upgrade to .NET 10", "version upgrade", ".NET upgrade"
-- "upgrade nuget", "update packages", "dependency update", vulnerable package alerts
+- "outdated packages", "package audit", "update packages", "dependency update", "CVE", vulnerable package or Dependabot alerts, licence concerns
 
 ## How
 
 First, classify the request: schema change → Flow A; framework upgrade → Flow B;
-package update → Flow C. Then follow that flow end to end.
+package update or audit → Flow C (`/migrate packages`). Then follow that flow end to end.
 
 ### Flow A: EF Core Schema Migration (primary)
 
@@ -132,26 +138,27 @@ breaking-changes list first.
 3. **Update `global.json`** — SDK version with `"rollForward": "latestMinor"`.
 4. **Update TFMs** — `<TargetFramework>net10.0</TargetFramework>` and
    `<LangVersion>14</LangVersion>` in `.csproj` or `Directory.Build.props`.
-5. **Update packages** — `dotnet outdated --upgrade Major --include Microsoft.*`,
-   then build and fix.
+5. **Update packages** — `dotnet outdated --upgrade Major --include Microsoft.*`
+   (only after the TFM is changed), then build and fix.
 6. **Adopt new features** — per `knowledge/dotnet-whats-new.md`: `TimeProvider`,
    `HybridCache`, primary constructors, collection expressions.
 7. **Verify** — `dotnet build`, `dotnet test`, `dotnet format --verify-no-changes`.
 
-### Flow C: NuGet Package Updates
+### Flow C: Packages (`/migrate packages`)
 
-1. **Audit** — `dotnet list package --outdated` and `dotnet list package --vulnerable`.
-   Vulnerable packages are urgent: update, test, deploy.
-2. **Categorize** — patch (batch-safe), minor (one at a time), major (one at a
-   time, read release notes first).
-3. **Update incrementally** — one package, then `dotnet build && dotnet test`
-   before the next. Batched updates make failures unattributable.
-4. **Check fit** — consult `knowledge/package-recommendations.md` before adding
-   new packages; prefer built-in .NET alternatives. Moving off MediatR
-   (commercial license from v13)? Follow the step-by-step guide in
-   `knowledge/mediatr-to-mediator-migration.md`.
-5. **Rollback** — git revert the package bump; never downgrade other packages
-   to compensate.
+Read `references/packages.md` and follow it: inventory with `get_nuget_packages`,
+check outdated and vulnerable, screen for commercial-licence traps, then report in
+priority order (VULNERABLE, LICENSE, TFM-BLOCKED, MAJOR, MINOR/PATCH).
+
+Two rules apply every time:
+- **Do not blindly update.** On a `net10.0` project, `Microsoft.*`, `System.*`, and
+  EF Core packages stay on 10.x. `dotnet add package` with no version can now pull
+  `11.0.0`, which needs `net11.0`.
+- **Licence traps:** MediatR v13+, AutoMapper v15+, MassTransit v9, and
+  FluentAssertions v8+ are commercial. Pin below the boundary or migrate.
+
+Update one package at a time with `dotnet build && dotnet test` between each;
+rollback is a git revert of the bump.
 
 ### MCP Tools Used
 
@@ -159,6 +166,7 @@ breaking-changes list first.
 - `get_type_hierarchy` — entity inheritance for TPH/TPT/TPC
 - `get_project_graph` — TFM audit before version upgrades
 - `get_diagnostics` — catch warnings after migration generation or upgrades
+- `get_nuget_packages` — package inventory for `/migrate packages`
 
 ## Example
 
@@ -185,4 +193,5 @@ Claude: Checking migration state...
 
 - `ef-core` — entity configuration, query patterns, migration internals
 - `/verify` — full verification pipeline after migration work
-- `/checkpoint` — commit a safe state before risky migrations
+- `/wrap-up checkpoint` — commit a safe state before risky migrations
+- `knowledge/package-recommendations.md` — vetted packages and licensing detail

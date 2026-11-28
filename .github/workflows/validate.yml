@@ -35,6 +35,10 @@ jobs:
         # docs/router-snippet.md is generated from skill frontmatter; regenerate
         # with: python3 .github/scripts/generate_router_snippet.py
         run: python3 .github/scripts/generate_router_snippet.py --check
+      - name: Check Cursor rules are up to date
+        # .cursor/rules/dotnet-rules.md is generated from .claude/rules/; regenerate
+        # with: python3 .github/scripts/generate_cursor_rules.py
+        run: python3 .github/scripts/generate_cursor_rules.py --check
 
       - name: Check SKILL.md structure and line budgets
         run: |

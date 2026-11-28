@@ -4,9 +4,15 @@ description: >
   MVVM for .NET desktop apps (WPF, Avalonia, WinForms, MAUI) with
   CommunityToolkit.Mvvm 8.4+ source generators: [ObservableProperty] partial
   properties, [RelayCommand] async commands, Generic Host + DI, UI-thread
-  dispatching, navigation, messaging, and testable view models. Load when the
-  user mentions "MVVM", "ViewModel", "WPF", "desktop app", "ObservableProperty",
-  "RelayCommand", "ICommand", "INotifyPropertyChanged", "Dispatcher", or "UI thread".
+  dispatching, navigation, messaging, and testable view models. Avalonia 12
+  specifics (compiled bindings, StyledProperty, ControlThemes, ViewLocator,
+  StorageProvider, Native AOT, packaging) are in references/avalonia.md. Use for
+  "MVVM", "ViewModel", "WPF", "desktop app", "ObservableProperty",
+  "RelayCommand", "ICommand", "INotifyPropertyChanged", "Dispatcher", "UI
+  thread", "Avalonia", "AXAML", "x:DataType", "compiled binding",
+  "StyledProperty", "TemplatedControl", "ViewLocator", or "cross-platform
+  desktop". Do NOT use for command-line tools (use console-cli) or web APIs
+  (use minimal-api).
 ---
 
 # Desktop MVVM (.NET 10, CommunityToolkit.Mvvm)
@@ -109,7 +115,7 @@ public sealed partial class MainWindow : Window
 }
 ```
 
-**Why:** one composition root shared with your backend knowledge. Constructor injection into windows keeps code-behind to `InitializeComponent` + `DataContext`. Setting the content root to `AppContext.BaseDirectory` stops a shortcut's "Start in" folder from changing which config loads. Avalonia wiring lives in the `avalonia` skill.
+**Why:** one composition root shared with your backend knowledge. Constructor injection into windows keeps code-behind to `InitializeComponent` + `DataContext`. Setting the content root to `AppContext.BaseDirectory` stops a shortcut's "Start in" folder from changing which config loads. Avalonia wiring lives in `references/avalonia.md`.
 
 ### UI-Thread Dispatching
 
@@ -307,7 +313,7 @@ private async void SaveButton_Click(object sender, RoutedEventArgs e) =>
 
 | Scenario | Recommendation |
 |----------|---------------|
-| New cross-platform desktop app | Avalonia + CommunityToolkit.Mvvm (see `avalonia` skill) |
+| New cross-platform desktop app | Avalonia + CommunityToolkit.Mvvm (see `references/avalonia.md`) |
 | Windows-only, existing WPF skills or controls | WPF + CommunityToolkit.Mvvm + Generic Host |
 | Mobile + desktop from one codebase | MAUI (or Avalonia if Linux desktop is required) |
 | Legacy WinForms | Keep WinForms; move logic into view models (`Button.Command` / `DataContext` binding exists since .NET 7) |

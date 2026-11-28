@@ -1,13 +1,16 @@
 ---
 name: resilience
 description: >
-  Resilience patterns for .NET 10 applications using Polly v8.
-  Covers retry, circuit breaker, timeout, fallback, rate limiter, hedging,
-  and composing resilience pipelines.
-  Load this skill when implementing retry logic, circuit breakers, handling
-  transient failures, or when the user mentions "Polly", "resilience",
-  "retry", "circuit breaker", "timeout", "fallback", "rate limit",
-  "hedging", "transient fault", "HttpClient resilience", or "resilience pipeline".
+  Resilience and HTTP client patterns for .NET 10 with Polly v8 and
+  Microsoft.Extensions.Http.Resilience: standard and custom resilience handlers,
+  retry, circuit breaker, timeout, fallback, hedging, pipelines for non-HTTP
+  calls, rate limiting, plus IHttpClientFactory, typed, named and keyed clients and
+  DelegatingHandlers (references/httpclient-factory.md). Use for "Polly",
+  "resilience", "retry", "circuit breaker", "timeout", "fallback", "hedging",
+  "transient fault", "HttpClient", "IHttpClientFactory", "AddHttpClient", "typed
+  client", "keyed client", "DelegatingHandler", "AddStandardResilienceHandler",
+  "socket exhaustion", or "Refit". Do NOT use for caching (use caching) or for
+  inbound API rate-limit design and endpoint conventions (use minimal-api).
 ---
 
 # Resilience
@@ -18,28 +21,34 @@ description: >
 2. **Configure via `AddResilienceHandler`, not manual wrapping** — For HTTP calls, use `Microsoft.Extensions.Http.Resilience` which adds pipelines directly to `HttpClient` via DI. No manual `ExecuteAsync` wrapping.
 3. **Compose strategies, don't nest them** — A single `ResiliencePipeline` can chain retry + circuit breaker + timeout. Strategies execute outer-to-inner (first added = outermost). No need for nested try/catch or manual orchestration.
 4. **Always set timeouts** — Every external call needs a timeout. Use Polly's `AddTimeout()` as the innermost strategy so it applies per-attempt, and optionally an outer timeout for total elapsed time.
-5. **Instrument everything** — Polly v8 emits `Metering` events and supports `TelemetryOptions` for OpenTelemetry. Use them to monitor retry rates, circuit breaker state, and timeout frequency.
+5. **Clients come from the factory.** Never `new HttpClient()` per request; use typed or keyed clients and put resilience on every external one. Client wiring is in `references/httpclient-factory.md`.
+6. **Instrument everything** — Polly v8 emits `Metering` events and supports `TelemetryOptions` for OpenTelemetry. Use them to monitor retry rates, circuit breaker state, and timeout frequency.
 
 ## Patterns
 
 ### HTTP Client Resilience (Recommended Default)
 
 ```csharp
-// Program.cs — Standard resilience handler covers 90% of use cases
 builder.Services.AddHttpClient<IPaymentGateway, PaymentGatewayClient>(client =>
 {
     client.BaseAddress = new Uri("https://api.payments.example.com");
 })
-.AddStandardResilienceHandler(); // Retry + circuit breaker + timeout out of the box
-
-// That's it. The standard handler configures:
-// - Retry: 3 attempts, exponential backoff, jitter
-// - Circuit breaker: 10% failure ratio over 30s sampling, 30s break
-// - Attempt timeout: 10s per attempt
-// - Total request timeout: 30s
+.AddStandardResilienceHandler();
 ```
 
-**Why**: `AddStandardResilienceHandler()` from `Microsoft.Extensions.Http.Resilience` applies production-ready defaults. Override only when you need different thresholds.
+`dotnet add package Microsoft.Extensions.Http.Resilience`. The standard handler chains a rate limiter (1000 concurrent), total timeout (30s), retry (3 attempts, exponential backoff with jitter), circuit breaker (10% failure ratio, 30s sampling) and per-attempt timeout (10s). Override only the thresholds you need:
+
+```csharp
+.AddStandardResilienceHandler(options =>
+{
+    options.Retry.MaxRetryAttempts = 5;
+    options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(15);
+    options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(60);
+    options.Retry.DisableForUnsafeHttpMethods();   // no retries for POST/PUT/PATCH/DELETE
+})
+```
+
+**Why**: Production-ready defaults in one line. Keyed clients (`.AddAsKeyed()`), `DelegatingHandler`s for auth and correlation IDs, handler ordering, `SocketsHttpHandler` tuning and test stubs are in `references/httpclient-factory.md`.
 
 ### Custom HTTP Resilience Configuration
 
@@ -247,12 +256,12 @@ builder.Services.AddHttpClient<IDataService, DataServiceClient>()
 
 ```csharp
 // BAD — manual resilience per call site
-public async Task<Order> GetOrderAsync(Guid id)
+public async Task<Order> GetOrderAsync(Guid id, CancellationToken ct)
 {
     try
     {
-        return await _pipeline.ExecuteAsync(async ct =>
-            await _httpClient.GetFromJsonAsync<Order>($"/orders/{id}", ct));
+        return await pipeline.ExecuteAsync(async token =>
+            await http.GetFromJsonAsync<Order>($"/orders/{id}", token), ct);
     }
     catch (TimeoutRejectedException)
     {
@@ -271,7 +280,7 @@ public async Task<Order> GetOrderAsync(Guid id)
 // GOOD — resilience is configured at the HttpClient level
 public async Task<Order?> GetOrderAsync(Guid id, CancellationToken ct)
 {
-    var response = await _httpClient.GetAsync($"/orders/{id}", ct);
+    var response = await http.GetAsync($"/orders/{id}", ct);
     if (!response.IsSuccessStatusCode) return null;
     return await response.Content.ReadFromJsonAsync<Order>(ct);
 }
@@ -301,8 +310,9 @@ builder.AddRetry(new HttpRetryStrategyOptions
             or HttpStatusCode.ServiceUnavailable)
 });
 
-// Pair with idempotency key in the request
-httpClient.DefaultRequestHeaders.Add("Idempotency-Key", Guid.NewGuid().ToString());
+// Pair with a per-request idempotency key (never DefaultRequestHeaders on a shared client)
+using var request = new HttpRequestMessage(HttpMethod.Post, "orders");
+request.Headers.Add("Idempotency-Key", orderId.ToString());
 ```
 
 ---
@@ -325,6 +335,28 @@ builder.Services.AddOpenTelemetry()
 // Dashboard alerts on: polly.circuit_breaker.state = Open
 ```
 
+---
+
+### BAD: HttpClient Per Request
+
+```csharp
+// BAD: socket exhaustion under load, ignores DNS changes
+using var client = new HttpClient();
+var data = await client.GetStringAsync("https://api.example.com/data", ct);
+```
+
+### GOOD: Factory-Managed Client with Resilience
+
+```csharp
+// GOOD: typed client injected, resilience configured once at registration
+internal sealed class DataClient(HttpClient http)
+{
+    public Task<string> GetAsync(CancellationToken ct) => http.GetStringAsync("data", ct);
+}
+```
+
+More client anti-patterns (typed clients in singletons, mutating `DefaultRequestHeaders`, stacking resilience handlers) are in `references/httpclient-factory.md`.
+
 ## Decision Guide
 
 | Scenario | Strategy | Configuration |
@@ -339,5 +371,6 @@ builder.Services.AddOpenTelemetry()
 | Total operation time limit | `AddTimeout(...)` outermost | Sum of all retries + buffer |
 | Non-idempotent writes | Retry with idempotency key | Or no retry — fail fast |
 | Read-heavy microservice | Standard handler + hedging | Low latency with redundancy |
+| Typed, keyed or named client, auth handlers, test stubs | `references/httpclient-factory.md` |
 | API rate limiting | `AddRateLimiter()` + `RequireRateLimiting()` | Fixed, sliding, or token bucket per endpoint |
 

@@ -1,23 +1,27 @@
 ---
 name: spec
 description: >
-  Turn a vague feature or product idea into an agreed, persisted specification
-  through relentless structured questioning. Never assumes — every gap,
-  ambiguity, or "probably" becomes a question to the developer, and the spec
-  cannot be approved while open questions remain. Produces
-  docs/specs/<NNN>-<slug>.md with acceptance criteria that /plan, /scaffold,
-  and /tdd consume. Use when: "spec", "write a spec", "spec this out",
-  "requirements", "PRD", "acceptance criteria", "define the feature",
-  "user stories", "what should we build", or before planning any feature
-  too big to describe in one sentence.
+  Spec-then-plan workflow. Turns a vague feature or idea into an agreed,
+  persisted specification through relentless structured questioning (never
+  assumes, no approval while questions are open), then produces an
+  architecture-aware implementation plan from the approved spec. Writes
+  docs/specs/<NNN>-<slug>.md with acceptance criteria that /scaffold and /tdd
+  consume. Use when: "spec", "write a spec", "requirements", "PRD", "acceptance
+  criteria", "user stories", "what should we build", "plan", "let's plan",
+  "think through", "design this", "how should I implement", or any non-trivial
+  task of 3+ steps. Do NOT use for bug fixes, typo or config tweaks, or
+  single-endpoint CRUD with an obvious entity (just build it), or for choosing
+  an architecture (use architecture-advisor).
 ---
 
-# /spec — Relentless Specification Workflow
+# /spec — Specification, Then Plan
 
 ## What
 
-Converts an idea into a written, versioned specification that both the developer
-and Claude explicitly agree on — before any planning or code. The contract:
+One workflow in two phases. Phase 1 converts an idea into a written, versioned
+specification that the developer and Claude explicitly agree on. Phase 2 turns the
+approved spec into an architecture-aware implementation plan. No code before both.
+The contract:
 
 - **Never assume.** Every gap in the idea becomes a question. If Claude catches
   itself thinking "probably", "presumably", or "the usual way" — that thought is
@@ -29,17 +33,17 @@ and Claude explicitly agree on — before any planning or code. The contract:
   Approved. Implementation never starts from a Draft. Approval requires the
   developer to read the final document and say so.
 - **Specs are files, not chat.** Output persists to `docs/specs/<NNN>-<slug>.md`
-  and survives the session. Plans, tests, and commits reference it.
+  and survives the session. The plan, tests, and commits reference it.
 
 ## When
 
 - Any feature too big to describe completely in one sentence
 - New product or module ideas ("I want to add team workspaces")
-- Before `/plan` for non-trivial features — plan consumes the approved spec
+- Any non-trivial task of 3+ steps or with architectural decisions (new module, cross-cutting concern): "plan", "let's plan", "design this"
 - When requirements feel fuzzy mid-implementation: stop, `/spec`, re-plan
 - Trigger phrases: "spec", "requirements", "PRD", "define the feature", "acceptance criteria"
 
-**Skip for:** bug fixes, refactors, single-endpoint CRUD where the entity is obvious.
+**Skip the spec phase** (go straight to a short plan) when the task fits in one sentence. **Skip both** for bug fixes, typos, config tweaks, and single-endpoint CRUD where the entity is obvious.
 
 ## How
 
@@ -124,11 +128,38 @@ the spec — changes go through the spec first." On approval, set
   In Review, fix the spec with the developer, then resume. Code never silently
   diverges from an approved spec.
 
-### Step 6: Handoff
+### Step 6: Detect Architecture and Map Impact
 
-- `/plan` reads the approved spec and maps acceptance criteria to implementation steps
-- `/tdd` turns acceptance criteria into the first failing tests (AC-n → test name)
-- Commits for the feature reference the spec: `feat: team workspaces (spec 004)`
+Use the `architecture-advisor` skill: check existing markers (folder structure,
+project references); if none, run its questionnaire. Load the matching skill
+(`modular-slices` by default; the `architecture-advisor` references for VSA, Clean Architecture or DDD when
+chosen). Then map what the spec touches: projects and folders, cross-cutting
+concerns (auth, caching, validation, logging), migrations, and blast radius of
+existing code via `find_references` / `find_callers`. Without an approved spec
+(small task), clarify the task with focused questions first and assume nothing.
+
+### Step 7: Produce the Plan
+
+Map each acceptance criterion to steps. Order so the foundation lands first.
+
+```
+## Plan: <Title>   (spec NNN)
+**Architecture:** <detected>   **Affected:** <layers/modules>   **Steps:** <n>
+1. <Step> -- <file/layer> -- <why this order> -- covers AC-1
+2. ...
+### Open Questions   <!-- must be answered before coding -->
+### Risks            <!-- issue and mitigation -->
+```
+
+Ask: "Does this plan look right, or should I adjust anything?" Revise until the
+developer confirms; only then implement. Plans are living: if implementation goes
+sideways, stop and re-plan instead of pushing on.
+
+### Step 8: Handoff
+
+- `/scaffold` generates the slices the plan calls for
+- `/tdd` turns acceptance criteria into the first failing tests (AC-n to test name)
+- Commits reference the spec: `feat: team workspaces (spec 004)`
 
 ## Example
 
@@ -138,37 +169,31 @@ User: /spec users should be able to invite teammates
 Claude: Here's what I understood: an existing user can invite another person
   to join their... workspace? account? That's already my first gap.
   Is this the idea? What did I get wrong?
-
 User: yes, invite to their organization
 
 Claude: Round 1 — Scope & Users:
   1. Can invitees be people without an existing account, or only registered users?
   2. Who can invite — any member, or only admins/owners?
-  3. Is there a limit on pending invites (per org, per plan)?
-  4. Out of scope check: bulk invites and SSO-provisioned members — both OUT for now?
+  3. Out of scope check: bulk invites and SSO members — both OUT for now?
 
-User: 1: both. 2: admins only. 3: no limit. 4: correct, both out.
+User: 1: both. 2: admins only. 3: correct, both out.
 
 Claude: Round 2 — Edge cases (your "both" in Q1 raises these):
-  1. Inviting an email that already has a pending invite — error, or resend?
+  1. Inviting an email with a pending invite — error, or resend?
   2. Invite expiry — 7 days, 30 days, never?
-  3. Invitee already belongs to another org — multi-org membership or rejection?
-  ...
 
 […rounds continue until all nine dimensions are exhausted…]
-
 Claude: Spec written to docs/specs/004-team-invitations.md (In Review).
-  Read it end-to-end. What is wrong, missing, or over-engineered?
-
 User: looks right. approved.
 
-Claude: Status: Approved (2026-06-12). Next: /plan to map AC-1..AC-9
-  to implementation steps.
+Claude: Status: Approved (2026-06-12). Mapping AC-1..AC-9 to a plan:
+  Architecture: modular slices (Identity module). 7 steps ... Does this
+  plan look right, or should I adjust anything?
 ```
 
 ## Related
 
-- `/plan` — Consumes the approved spec; never plan a spec-worthy feature without one
 - `/tdd` — Acceptance criteria become the first failing tests
 - `/scaffold` — Generates the slices the plan calls for
-- `architecture-advisor` — Load during Step 2 if the feature forces architectural decisions
+- `/verify` — Run after implementing the plan
+- `architecture-advisor` — Load during Step 6 if the feature forces architectural decisions

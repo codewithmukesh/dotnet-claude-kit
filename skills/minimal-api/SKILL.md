@@ -1,14 +1,16 @@
 ---
 name: minimal-api
 description: >
-  .NET 10 minimal APIs, the default for building HTTP endpoints. Covers one
-  IEndpoint class per feature with convention-based discovery (MapModules or
-  MapEndpoints), TypedResults unions, endpoint filters, OpenAPI metadata,
-  parameter binding, and route conventions.
-  Load this skill when creating API endpoints, configuring routing, setting up
-  OpenAPI documentation, or when the user mentions "endpoint", "MapGet", "MapPost",
+  .NET 10 minimal APIs, the default for HTTP endpoints: one IEndpoint class per
+  feature with convention-based discovery (MapModules or MapEndpoints), TypedResults
+  unions, endpoint filters, OpenAPI metadata, parameter binding, route conventions,
+  rate limiting, output caching and API versioning (Asp.Versioning, in
+  references/api-versioning.md). Use for "endpoint", "MapGet", "MapPost",
   "MapGroup", "IEndpoint", "TypedResults", "Results<", "route", "minimal API",
-  "OpenAPI", "swagger", "rate limiting", or "output caching".
+  "rate limiting", "output caching", "API version", "versioning", "v1/v2",
+  "Asp.Versioning", "deprecation", "breaking change", or "backward compatibility".
+  Do NOT use for OpenAPI documents, transformers or Scalar (use openapi) or for
+  module and project layout (use modular-slices).
 ---
 
 # Minimal APIs (.NET 10)
@@ -188,6 +190,10 @@ builder.Services.AddOutputCache(options =>
 endpoints.MapGet("/{id:guid}", HandleAsync).CacheOutput("ByIdCache");
 ```
 
+### API Versioning
+
+Version from day one: URL segment (`/api/v1/...`) is the default, a breaking change means a new version, and features opt into versions with `.MapToApiVersion(2, 0)`. Setup, version sets with `IEndpoint`, deprecation and anti-patterns are in `references/api-versioning.md`.
+
 ## Anti-patterns
 
 ### Don't Put Endpoints in Program.cs
@@ -266,7 +272,7 @@ var order = await db.Orders
 | Scenario | Recommendation |
 |----------|---------------|
 | New HTTP API with several business areas | `IEndpoint` per feature inside modules + `app.MapModules()` (`modular-slices`) |
-| Small single-area API | `IEndpoint` per feature + `app.MapEndpoints()` (`vertical-slice`) |
+| Small single-area API | `IEndpoint` per feature + `app.MapEndpoints()` (`architecture-advisor`, `references/vertical-slice.md`) |
 | Return type | `TypedResults` union, errors as `ProblemHttpResult` with a stable code |
 | Existing MVC project | Keep controllers, migrate incrementally |
 | Existing `IEndpointGroup` codebase | Keep it; do not mix both styles in one project |
@@ -275,4 +281,5 @@ var order = await db.Orders
 | Authentication/authorization | `.RequirePermission(...)` or `.RequireAuthorization(...)` on every endpoint, plus a fallback policy |
 | Rate limiting | `AddRateLimiter` + `.RequireRateLimiting()` |
 | Response caching | `AddOutputCache` + `.CacheOutput()` |
+| Evolving the API with breaking changes | New API version; see `references/api-versioning.md` |
 | Complex model binding | `[AsParameters]` with a record type |

@@ -108,7 +108,7 @@ tests/
 - **C# 14 features** — Use primary constructors, collection expressions, `field` keyword, records, pattern matching
 - **File-scoped namespaces** — Always
 - **`var` for obvious types** — Use explicit types when the type isn't clear from context
-- **Naming** — PascalCase for public members, `_camelCase` for private fields, suffix async methods with `Async`
+- **Naming** — PascalCase for public members, no `_` prefix on private fields (primary constructor parameters), suffix async methods with `Async`
 - **No regions** — Ever
 - **No comments for obvious code** — Only comment "why", never "what"
 - **`internal sealed` by default** — Only request/response records need to be public
@@ -126,11 +126,8 @@ tests/
 Load these dotnet-agent-kit skills for context:
 
 - `modern-csharp` — C# 14 language features and idioms
-- `vertical-slice` — Feature folders with `IEndpoint` + `IHandler` in a single project
-- `modular-slices` — When the app grows several business areas
-- `architecture-advisor` — If you are unsure this layout fits
-- `clean-architecture` — Layered project structure with dependency inversion (if using CA)
-- `ddd` — Aggregates, value objects, domain events (if using DDD)
+- `modular-slices` — Default for business apps: modules with feature folders (`IEndpoint` + `IHandler`)
+- `architecture-advisor` — Single-project VSA, Clean Architecture and DDD references
 - `minimal-api` — Endpoint routing, TypedResults, OpenAPI metadata
 - `ef-core` — DbContext patterns, query optimization, migrations
 - `testing` — xUnit v3, WebApplicationFactory, Testcontainers
@@ -139,7 +136,7 @@ Load these dotnet-agent-kit skills for context:
 - `logging` — Serilog, OpenTelemetry
 - `configuration` — Options pattern, secrets management
 - `dependency-injection` — Service registration patterns
-- `workflow-mastery` — Parallel worktrees, verification loops, subagent patterns, context discipline
+- See `docs/claude-code-workflow.md` for parallel worktrees, verification loops and context discipline
 - `instinct-system` — Capture corrections, instincts, and discoveries as persistent learning
 - `wrap-up` — Structured session handoff to `.claude/handoff.md`
 

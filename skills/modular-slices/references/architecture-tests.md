@@ -301,4 +301,4 @@ public sealed class RuleProofTests
 
 ## Why not NetArchTest or ArchUnitNET
 
-They work, and the `clean-architecture` skill uses NetArchTest for layer rules. For modules, hand-written rules win for three reasons: they read project files as well as assemblies, the messages name the modules and say what to do instead, and proving each rule with a fake violation is trivial because the rules take plain records.
+They work, and the `architecture-advisor` Clean Architecture reference uses NetArchTest for layer rules. For modules, hand-written rules win for three reasons: they read project files as well as assemblies, the messages name the modules and say what to do instead, and proving each rule with a fake violation is trivial because the rules take plain records.

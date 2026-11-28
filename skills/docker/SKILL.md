@@ -1,27 +1,44 @@
 ---
 name: docker
 description: >
-  Docker containerization for .NET 10 applications. Covers multi-stage builds,
-  .NET container images, non-root user configuration, health checks, and
-  .dockerignore.
-  Load this skill when containerizing an application with a Dockerfile,
-  optimizing image size, setting up Docker Compose for local development, or
-  when the user mentions "Docker", "Dockerfile", "container", "docker-compose",
-  "image", "multi-stage", "non-root", ".dockerignore", or "container health
-  check". For Dockerfile-less SDK publishing (`dotnet publish /t:PublishContainer`),
-  load the container-publish skill instead.
+  Containerizing .NET 10 apps two ways: a multi-stage Dockerfile, or the
+  Dockerfile-less SDK container publish (`dotnet publish /t:PublishContainer`),
+  with a decision guide for choosing. Covers non-root images, chiseled bases,
+  layer caching, .dockerignore, health probes, Compose for local dev, multi-arch
+  and registry publishing. Use for "Docker", "Dockerfile", "docker-compose",
+  "multi-stage", "non-root", ".dockerignore", "container image", "PublishContainer",
+  "ContainerRepository", "ContainerFamily", "chiseled", "distroless", "SDK
+  container", "no Dockerfile", or "containerize without Docker". Do NOT use for
+  CI pipeline YAML (use ci-cd) or Aspire AppHost orchestration (use aspire).
 ---
 
 # Docker
 
 ## Core Principles
 
-1. **Multi-stage builds always** — Separate build and runtime stages. Build in the SDK image, run in the ASP.NET runtime image.
+1. **Multi-stage builds always (in a Dockerfile)** — Separate build and runtime stages. Build in the SDK image, run in the ASP.NET runtime image.
 2. **Non-root by default** — .NET container images support `USER app` by default since .NET 8. Never run as root in production.
 3. **Layer caching matters** — Copy `.csproj` files and restore before copying source code. This caches NuGet dependencies across builds.
-4. **Health probes at the orchestrator level** — Expose a `/health/live` endpoint and let Kubernetes/Compose probe it. Chiseled and default aspnet images have no shell or curl, so in-image `HEALTHCHECK` commands have nothing to run with.
+4. **Pick the lightest tool that fits** — A plain ASP.NET Core API or worker needs no Dockerfile: SDK container publish builds a chiseled, non-root OCI image from MSBuild properties. Write a Dockerfile only when you need OS packages, custom build steps, or a non-.NET stage. Details in `references/sdk-container-publish.md`.
+5. **Health probes at the orchestrator level** — Expose a `/health/live` endpoint and let Kubernetes/Compose probe it. Chiseled and default aspnet images have no shell or curl, so in-image `HEALTHCHECK` commands have nothing to run with.
 
 ## Patterns
+
+### SDK Container Publish (No Dockerfile)
+
+```xml
+<PropertyGroup>
+  <TargetFramework>net10.0</TargetFramework>
+  <ContainerRepository>mycompany/myapp-api</ContainerRepository>
+  <ContainerFamily>noble-chiseled</ContainerFamily>
+</PropertyGroup>
+```
+
+```bash
+dotnet publish /t:PublishContainer --os linux --arch x64
+```
+
+Why: settings live in the `.csproj`, so nothing drifts, and the result is an OCI image with the non-root `app` user and no shell. Always pass `--os linux` on Windows or you may get a Windows image. Chiseled variants, registries, multi-arch, tags, tarball output, and CI are in `references/sdk-container-publish.md`.
 
 ### Multi-Stage Dockerfile for Web API
 
@@ -192,14 +209,33 @@ COPY --from=build /app .
 ENTRYPOINT ["dotnet", "MyApp.Api.dll"]
 ```
 
+### Don't Fight the SDK Publisher With a Dockerfile
+
+```dockerfile
+# BAD: 15 lines of Dockerfile that reproduce what MSBuild already does
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+# restore, publish, copy, USER app, EXPOSE, ENTRYPOINT ...
+```
+
+```xml
+<!-- GOOD for a standard API or worker: properties in the csproj, no Dockerfile -->
+<ContainerFamily>noble-chiseled</ContainerFamily>
+```
+
+Keep the Dockerfile when you need `apt-get`, native libraries, or extra build stages. SDK publish has no `RUN` equivalent; the workaround is a custom base image referenced by `ContainerBaseImage`.
+
 ## Decision Guide
 
 | Scenario | Recommendation |
 |----------|---------------|
-| Web API container | Multi-stage build with aspnet runtime image |
-| Worker service | Multi-stage build with dotnet/runtime image |
-| Local development | Docker Compose with service dependencies |
-| CI builds | Multi-stage build (self-contained) |
-| Image size optimization | Use Alpine variant + trimming for small images |
+| Standard ASP.NET Core API | SDK container publish with `noble-chiseled`, or a multi-stage Dockerfile if the team prefers explicit control |
+| Worker service / console app | SDK container publish, or Dockerfile with the `dotnet/runtime` image |
+| Needs native OS packages or custom build steps | Dockerfile (or custom base image + SDK publish) |
+| Azure Functions | Dockerfile (not supported by SDK publish) |
+| CI without a Docker daemon | SDK publish with `ContainerArchiveOutputPath` tarball |
+| Multi-arch (x64 + arm64) | `ContainerRuntimeIdentifiers` with SDK publish |
+| Local development stack | Docker Compose with service dependencies |
+| Dockerfile CI builds | Multi-stage build (self-contained) |
+| Image size optimization | Chiseled base, or Alpine variant + trimming; Native AOT for the smallest image |
 | Health monitoring | `/health` endpoint + orchestrator probe (K8s `httpGet` / Compose healthcheck) |
 | Secrets | Environment variables or mounted secrets, never in image |

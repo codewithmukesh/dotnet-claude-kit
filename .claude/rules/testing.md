@@ -1,67 +1,32 @@
 ---
 alwaysApply: true
 description: >
-  Enforces testing strategy, patterns, and naming conventions for .NET
-  projects using xUnit v3, WebApplicationFactory, and Testcontainers.
+  Testing defaults for .NET: xUnit v3, integration tests first with
+  WebApplicationFactory and Testcontainers, no in-memory database, no mocking
+  of code you own, MethodName_Scenario_ExpectedResult naming.
 ---
 
 # Testing Rules
 
-## Strategy
-
-- **Integration tests first.** Use `WebApplicationFactory` + Testcontainers to test real HTTP pipelines against real databases. Integration tests catch the bugs that unit tests miss — serialization, middleware, DI wiring, and query behavior.
-- **No in-memory database for testing.** `UseInMemoryDatabase` has different behavior from real providers (no constraints, no transactions, no SQL translation). Use Testcontainers to spin up the real database engine.
+- **Integration tests first:** `WebApplicationFactory` + Testcontainers against the real database engine. They catch serialization, middleware, DI and query bugs that unit tests miss.
+- **Never use `UseInMemoryDatabase` or SQLite-in-memory to stand in for the real provider.** No constraints, transactions or real SQL translation.
+- **Never mock code you own.** Use the real implementation or a small fake; mocks couple tests to internals. Mock only third-party boundaries.
+- **Share expensive fixtures** (containers, factories) with `IClassFixture<T>` / `ICollectionFixture<T>`; never start a container per test.
+- **Assert observable behaviour** (HTTP response, database state, published event), never which internal methods were called.
+- **Name tests `MethodName_Scenario_ExpectedResult`; Arrange / Act / Assert separated by blank lines; one behaviour per test.**
+- **Never disable, skip or weaken a failing test to get green.** Fix the code or ask.
 
 ```csharp
-// DO — real PostgreSQL via Testcontainers
+// DO (xUnit v3: IAsyncLifetime uses ValueTask)
 public sealed class DatabaseFixture : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:17").Build();
-    public string ConnectionString => _container.GetConnectionString();
-    public Task InitializeAsync() => _container.StartAsync();
-    public Task DisposeAsync() => _container.DisposeAsync().AsTask();
+    private readonly PostgreSqlContainer container = new PostgreSqlBuilder("postgres:17").Build();
+    public string ConnectionString => container.GetConnectionString();
+    public async ValueTask InitializeAsync() => await container.StartAsync();
+    public ValueTask DisposeAsync() => container.DisposeAsync();
 }
 
 // DON'T
 options.UseInMemoryDatabase("TestDb");
+[Fact(Skip = "flaky")]
 ```
-
-## Test Structure
-
-- **AAA pattern with clear separation.** Arrange, Act, Assert — separated by blank lines. Each section should be immediately identifiable.
-
-```csharp
-[Fact]
-public async Task CreateOrder_ValidRequest_ReturnsCreated()
-{
-    // Arrange
-    var client = _factory.CreateClient();
-    var request = new CreateOrderRequest("SKU-1", Quantity: 2);
-
-    // Act
-    var response = await client.PostAsJsonAsync("/orders", request);
-
-    // Assert
-    Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-}
-```
-
-- **One assertion concept per test.** You may assert multiple properties of the same result, but do not test two separate behaviors in one test. Separate behaviors need separate tests so failures are specific.
-
-## Naming
-
-- **Test naming: `MethodName_Scenario_ExpectedResult`.** Clear, searchable, and self-documenting. The test name is the specification.
-
-```
-GetOrderAsync_OrderDoesNotExist_ReturnsNull
-CreateOrder_DuplicateSku_ThrowsConflictException
-```
-
-## Fixtures and Mocking
-
-- **Shared fixtures for expensive setup.** Database containers, HTTP servers, and message brokers should be shared across tests using `IClassFixture<T>` or `ICollectionFixture<T>`. Starting a container per test is wasteful.
-- **No mocking frameworks for things you own.** If you control the code, use a real or test implementation. Mocking your own interfaces couples tests to implementation details and makes refactoring painful. Reserve mocks for third-party boundaries you cannot control.
-
-## Behavior Over Implementation
-
-- **Test behavior, not implementation details.** Assert on the observable outcome (HTTP response, database state, published event), not on which internal methods were called. Tests coupled to internals break on every refactor.

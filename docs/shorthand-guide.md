@@ -10,75 +10,58 @@ Workflow skills at `skills/<name>/SKILL.md` — each registers its `/name` autom
 
 | Command | Description | Related Skill / Agent |
 |---------|-------------|----------------------|
-| `/dotnet-init` | Project setup (existing or greenfield) — detects or scaffolds, then generates CLAUDE.md | project-setup / dotnet-architect |
-| `/spec` | Relentless questioning until human + AI agree on a persisted spec | -- / -- |
-| `/plan` | Enter plan mode with architecture awareness (consumes specs) | architecture-advisor / dotnet-architect |
-| `/scaffold` | Architecture-aware feature scaffolding (templates inline) | -- / dotnet-architect |
+| `/dotnet-init` | Project setup (existing or greenfield) — detects or scaffolds, then generates CLAUDE.md | architecture-advisor / -- |
+| `/spec` | Questions until human + AI agree, then the implementation plan, persisted to `docs/specs/` | architecture-advisor / -- |
+| `/scaffold` | Architecture-aware feature scaffolding (templates inline) | modular-slices / -- |
 | `/build-fix` | Bounded build-fix and test-fix loops | -- / build-error-resolver |
-| `/verify` | 7-phase verification pipeline | -- / code-reviewer |
-| `/tdd` | Guided test-driven development workflow | testing / test-engineer |
-| `/code-review` | MCP-powered, blast-radius-prioritized code review | -- / code-reviewer |
-| `/health-check` | Project health assessment with letter grades | -- / code-reviewer |
-| `/security-scan` | Deep security audit (OWASP Top 10, secrets, packages) | -- / security-auditor |
-| `/migrate` | EF Core schema, .NET version, and NuGet migrations | ef-core / ef-core-specialist |
+| `/verify` | 7-phase verification pipeline. Modes: `health` (letter grades), `security` (OWASP, secrets, packages, auth, CORS), `architecture` (dependency direction, layer and module leaks) | -- / code-reviewer |
+| `/tdd` | Guided test-driven development workflow | testing / -- |
+| `/code-review` | MCP-powered, blast-radius-prioritized code review, including security and performance | -- / code-reviewer |
+| `/migrate` | EF Core schema, .NET version, and NuGet migrations. `/migrate packages` reports outdated packages, CVEs, license traps | ef-core / -- |
 | `/de-sloppify` | Systematic code cleanup pass | -- / refactor-cleaner |
-| `/checkpoint` | Mid-session save: commit + brief handoff note | -- / -- |
-| `/wrap-up` | Session handoff lifecycle (end-of-session + session start) | instinct-system / -- |
-| `/outdated` | Dependency health: outdated packages, CVEs, license traps | -- / -- |
-| `/arch-check` | Architecture conformance: dependency direction, layer violations | architecture-advisor / dotnet-architect |
+| `/wrap-up` | Session handoff lifecycle (end-of-session + session start). `/wrap-up checkpoint` saves mid-session: commit + brief handoff note | instinct-system / -- |
 
 Instinct operations (status, export, import) are modes of the `instinct-system` skill — say "show instincts", "export instincts", or "import instincts".
 
 ---
 
-## Skills (53 total)
+## Skills (33 total)
 
-17 are the workflow skills listed under Slash Commands above; the remaining 36 are knowledge skills:
+10 are the workflow skills listed under Slash Commands above; the remaining 23 are knowledge skills:
 
-### .NET Domain (33)
+### Knowledge skills (23)
 
 | Category | Skills |
 |----------|--------|
-| Architecture | architecture-advisor, modular-slices, clean-architecture, ddd, vertical-slice, project-structure |
-| API | minimal-api, api-versioning, openapi, scalar, authentication, error-handling |
+| Architecture | architecture-advisor (references: single-project VSA, Clean Architecture, DDD, solution structure), modular-slices |
+| API | minimal-api (includes API versioning), openapi (includes Scalar), authentication, error-handling |
 | Data | ef-core, configuration |
-| Infrastructure | docker, container-publish, ci-cd, aspire, dependency-injection |
-| Observability | logging, serilog, opentelemetry |
-| Resilience & Performance | caching, resilience, httpclient-factory |
+| Infrastructure | docker (includes SDK container publishing), ci-cd, aspire, dependency-injection |
+| Observability | logging (includes Serilog), opentelemetry |
+| Resilience & Performance | caching, resilience (includes typed HTTP clients) |
 | Messaging | messaging |
 | Language | modern-csharp |
-| Console & Desktop | console-cli, desktop-mvvm, avalonia, native-aot |
-| Project | project-setup, testing |
+| Console & Desktop | console-cli, desktop-mvvm (WPF and Avalonia), native-aot |
+| Testing | testing |
+| Learning | instinct-system (confidence-scored instincts, convention detection, correction capture, discovery logging; status/export/import modes) |
 
-### Workflow & Learning (3)
-
-| Skill | Purpose |
-|-------|---------|
-| convention-learner | Detect and codify project conventions |
-| workflow-mastery | Advanced Claude Code workflow patterns + context discipline |
-| instinct-system | Confidence-scored instincts, correction capture, discovery logging (with status/export/import modes) |
+For context discipline, parallel worktrees and subagent patterns, see `docs/claude-code-workflow.md`.
 
 ---
 
-## Agents (11)
+## Agents (3)
 
 | Agent | Triggers | Primary Skills |
 |-------|----------|---------------|
-| dotnet-architect | "architecture", "project structure", "set up project", "add module" | architecture-advisor, project-structure, scaffold, project-setup |
-| api-designer | "create endpoint", "API route", "OpenAPI", "versioning" | minimal-api, api-versioning, authentication, error-handling |
-| ef-core-specialist | "database", "migration", "query", "DbContext", "EF" | ef-core, configuration, migrate |
-| test-engineer | "write tests", "test strategy", "WebApplicationFactory", "Testcontainers" | testing |
-| security-auditor | "security", "authentication", "JWT", "OIDC", "authorize" | authentication, configuration |
-| performance-analyst | "performance", "benchmark", "caching", "HybridCache" | caching |
-| devops-engineer | "Docker", "CI/CD", "pipeline", "Aspire", "deploy" | docker, ci-cd, aspire |
-| code-reviewer | "review this code", "PR review", "code quality", "conventions" | code-review, convention-learner |
+| code-reviewer | "review this code", "PR review", "security review", "performance review", "conventions" | code-review, instinct-system |
 | build-error-resolver | Build failures, compilation errors | modern-csharp, build-fix |
-| refactor-cleaner | "clean up", "dead code", "refactor", "remove unused" | modern-csharp |
-| app-engineer | "CLI", "console app", "dotnet tool", "desktop", "WPF", "Avalonia", "MVVM", "Native AOT" | console-cli, desktop-mvvm, avalonia, native-aot |
+| refactor-cleaner | "clean up", "dead code", "refactor", "remove unused" | modern-csharp, de-sloppify |
+
+Everything else (architecture, APIs, EF Core, testing, DevOps, console and desktop) is handled by skills that load on demand.
 
 ---
 
-## Rules (10)
+## Rules (8)
 
 | Rule File | Scope | Key Enforcement |
 |-----------|-------|----------------|
@@ -88,12 +71,10 @@ Instinct operations (status, export, import) are modes of the `instinct-system` 
 | `testing.md` | Test projects | Integration-first, Testcontainers, AAA, behavior over implementation, no InMemory DB |
 | `performance.md` | All code | CancellationToken, TimeProvider, IHttpClientFactory, HybridCache, async all the way |
 | `error-handling.md` | All code | TypedResults unions, ProblemDetails with stable codes, no broad catch, IExceptionHandler, boundary validation |
-| `git-workflow.md` | Git operations | Conventional commits, atomic commits, branch naming, never force-push main |
-| `agents.md` | Agent interactions | MCP-first, subagent routing, skill loading, model selection |
-| `hooks.md` | Hook responses | Auto-accept format, never skip pre-commit, review post-test analysis |
 | `packages.md` | NuGet packages | Always latest stable, never hardcode from training data, `dotnet add` without --version |
+| `workflow.md` | Agent and git workflow | MCP-first, subagent and model selection, conventional commits, never skip hooks or force-push main |
 
-All rules have `alwaysApply: true` -- they are enforced on every interaction.
+All rules have `alwaysApply: true` -- they are enforced on every interaction. Together they are 233 lines. `.cursor/rules/dotnet-rules.md` is generated from them by `.github/scripts/generate_cursor_rules.py`.
 
 ---
 
@@ -114,7 +95,7 @@ Only the first four are Claude Code hooks (auto-run via `hooks/hooks.json`); the
 
 ---
 
-## MCP Tools (20)
+## MCP Tools (24)
 
 | Tool | Category | Purpose |
 |------|----------|---------|
@@ -124,7 +105,7 @@ Only the first four are Claude Code hooks (auto-run via `hooks/hooks.json`); the
 | `find_callers` | Navigation | Methods calling a specific method |
 | `find_overrides` | Navigation | Overrides of virtual/abstract methods |
 | `find_dead_code` | Analysis | Unused types, methods, properties |
-| `get_symbol_detail` | Inspection | Full signature, parameters, XML docs |
+| `get_symbol_detail` | Inspection | Full signature, parameters, XML docs, by name, SymbolId or file position |
 | `get_public_api` | Inspection | Public members without reading the file |
 | `get_type_hierarchy` | Inspection | Inheritance chain and derived types |
 | `get_project_graph` | Structure | Solution dependency tree |
@@ -138,6 +119,10 @@ Only the first four are Claude Code hooks (auto-run via `hooks/hooks.json`); the
 | `get_nuget_packages` | Dependencies | Package inventory, CPM-aware |
 | `get_endpoint_map` | API | Routes + auth posture per endpoint |
 | `get_di_registrations` | Quality | DI lifetimes, duplicates, captive deps |
+| `resolve_stack_trace` | Diagnostics | Maps exception frames to file:line in your code |
+| `analyze_change_impact` | Analysis | Callers, implementers and tests affected by a change |
+| `preview_rename` | Analysis | What a semantic rename would change, without writing |
+| `get_workspace_status` | Structure | What is loaded, warm-up progress, load problems |
 
 ---
 
@@ -145,19 +130,13 @@ Only the first four are Claude Code hooks (auto-run via `hooks/hooks.json`); the
 
 | Command | Primary Skill(s) | Primary Agent | Support Agent(s) |
 |---------|-----------------|---------------|-------------------|
-| `/dotnet-init` | project-setup | dotnet-architect | -- |
-| `/spec` | -- | -- | -- |
-| `/plan` | architecture-advisor | dotnet-architect | -- |
-| `/scaffold` | project-setup | dotnet-architect | api-designer, ef-core-specialist |
+| `/dotnet-init` | architecture-advisor | -- | -- |
+| `/spec` | architecture-advisor | -- | -- |
+| `/scaffold` | modular-slices | -- | -- |
 | `/build-fix` | -- | build-error-resolver | -- |
-| `/verify` | -- | code-reviewer | dotnet-architect |
-| `/tdd` | testing | test-engineer | -- |
-| `/code-review` | convention-learner | code-reviewer | -- |
-| `/health-check` | -- | code-reviewer | dotnet-architect |
-| `/security-scan` | authentication | security-auditor | -- |
-| `/migrate` | ef-core | ef-core-specialist | -- |
+| `/verify` (`health`, `security`, `architecture` modes) | authentication, architecture-advisor | code-reviewer | -- |
+| `/tdd` | testing | -- | -- |
+| `/code-review` | -- | code-reviewer | -- |
+| `/migrate` (`packages` mode) | ef-core | -- | -- |
 | `/de-sloppify` | -- | refactor-cleaner | code-reviewer |
-| `/checkpoint` | -- | -- | -- |
-| `/wrap-up` | instinct-system | -- | -- |
-| `/outdated` | -- | -- | -- |
-| `/arch-check` | architecture-advisor | dotnet-architect | -- |
+| `/wrap-up` (`checkpoint` mode) | instinct-system | -- | -- |

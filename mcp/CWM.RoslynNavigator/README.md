@@ -365,6 +365,40 @@ single divisor, and the metric should report a range rather than a point.
 **This has not been run yet** — it needs an API key. Until it is, treat the figure as
 indicative rather than precise.
 
+### Measuring token savings
+
+A practical run, start to finish:
+
+1. Start the server with `CWM_ROSLYN_TELEMETRY=on`, work normally, then run the `stats` CLI
+   (see above). Records are on disk as soon as they are written, so a mid-session run works.
+2. If the CLI finds no telemetry, collection was never enabled or the server has not been
+   called yet. Report that rather than quoting zero as a measurement: "no calls" and "no
+   savings" are different findings. Adoption comes from Claude Code transcripts and needs no
+   opt-in.
+3. Read the output in this order:
+
+```
+  Repositories        3  (1 with telemetry)
+  Tool calls          412
+  Tokens saved        1,284,000
+  Adoption            68%
+
+  tool                  calls      saved   p50 ms  0-result
+  find_references         180    612,000       84        4%
+  find_symbol             150    431,000       22        2%
+
+  Never called (2): get_nuget_packages, find_dead_code
+  Divisor: 3.5 bytes/token - UNCALIBRATED estimate.
+```
+
+4. Quote any figure with three caveats: the divisor is uncalibrated while `DivisorCalibrated`
+   is false (every number scales linearly with it); the baseline understates, because it
+   ignores wrong files a text search would open first; and adoption is biased upward, because
+   ambiguous searches are excluded from its denominator.
+5. Act on the leaderboard, not the headline. A tool with no calls is a description problem or
+   a tool that should not exist. Low adoption in a repository where the server is configured
+   usually means a tool description is not attracting the work it should.
+
 ## Signal Quality
 
 Analysis tools are only useful if their output can be trusted without hand-triage.

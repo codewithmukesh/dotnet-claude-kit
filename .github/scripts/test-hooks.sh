@@ -279,6 +279,8 @@ guard_case 0 "allows echoing documentation about force push" \
   'echo "never run git push --force on main"'
 guard_case 0 "allows a commit message naming a destructive command" \
   'git commit -m "docs: warn against rm -rf in scripts"'
+guard_case 0 "allows push chained with a --force on another git subcommand" \
+  "git push -q origin main && git worktree remove --force .claude/worktrees/x"
 
 # 7. Every pre-existing block must still block.
 guard_case 2 "still blocks git reset --hard" "git reset --hard HEAD~1"

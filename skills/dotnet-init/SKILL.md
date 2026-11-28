@@ -58,7 +58,7 @@ Analyze the current directory to determine if this is an existing or greenfield 
 1. **Domain complexity** — CRUD-heavy, moderate business rules, or rich domain?
 2. **Team size** — Solo, small team, or large team?
 3. **Module boundaries** — Single deployable or multiple bounded contexts?
-4. **Existing patterns** — (existing projects only) Detect conventions via `convention-learner` skill
+4. **Existing patterns** — (existing projects only) Detect conventions via `instinct-system` skill
 
 → Recommend modular slices (the default for business apps) unless the answers point to single-project VSA, Clean Architecture, or DDD; give the rationale.
 
@@ -112,15 +112,15 @@ Load the appropriate template from `templates/` as a base, then customize:
 → For existing projects:
   - Verify the solution file is discoverable
   - Run a quick health check to establish baseline
-  - Report: "Project initialized. Run /health-check to see your baseline."
+  - Report: "Project initialized. Run /verify health to see your baseline."
 → For greenfield projects:
   - Verify dotnet build succeeds on the scaffolded solution
   - Report: "Project created. Run /scaffold to add your first feature."
     (console/desktop: "Add your first command / view model.")
 ```
 
-**Skills invoked:** `project-setup`, `architecture-advisor`, `convention-learner`; console/desktop: `console-cli`, `desktop-mvvm`, `avalonia`, `native-aot`
-**Agent:** `dotnet-architect` (web, worker, library) · `app-engineer` (console, CLI, desktop)
+**Skills invoked:** `architecture-advisor`, `instinct-system`; console/desktop: `console-cli`, `desktop-mvvm`, `native-aot`
+**Agents:** none (the skills above carry the guidance)
 
 ## Example — Existing Project
 
@@ -141,7 +141,7 @@ Claude: Detected:
 
   Recommendation: Vertical Slice Architecture
   Generated: ./CLAUDE.md (MyApp + VSA + PostgreSQL + JWT)
-  Run /health-check to see your baseline.
+  Run /verify health to see your baseline.
 ```
 
 ## Example — Greenfield Project
@@ -189,11 +189,11 @@ Claude: Detected:
   → Kept your Deployment + Team conventions sections
   → Refreshed architecture (VSA), tech-stack (PostgreSQL + JWT), and convention sections
   Generated: ./CLAUDE.md
-  Run /health-check to see your baseline.
+  Run /verify health to see your baseline.
 ```
 
 ## Related
 
-- `/plan` — Plan before building features
-- `/health-check` — Assess project health after init
+- `/spec` — Spec and plan before building features
+- `/verify health` — Assess project health after init
 - `/scaffold` — Scaffold features using the chosen architecture

@@ -50,7 +50,7 @@ description: >
 
 ## Agent Structure
 
-Agents live at `agents/<agent-name>.md`.
+Agents live at `agents/<agent-name>.md`. The kit keeps three (code-reviewer, build-error-resolver, refactor-cleaner). Add an agent only when it needs its own context or a tool restriction; domain knowledge belongs in a skill.
 
 ### Frontmatter Schema (Required)
 
@@ -147,7 +147,9 @@ description: >
 - **Maximum 100 lines** — Rules are always in context, so every line costs tokens
 - **Prescriptive with rationale** — Each rule has a brief "why"
 - **DO/DON'T format** — Clear, scannable rules
-- **Total rules budget: ~600 lines** — All rules combined must stay lean
+- **Total rules budget: ~600 lines** — All rules combined must stay lean (currently 8 rules, 233 lines)
+
+`.cursor/rules/dotnet-rules.md` is generated from these rules. After changing a rule, run `python3 .github/scripts/generate_cursor_rules.py`; CI runs it with `--check`.
 
 ## Roslyn MCP Server
 
@@ -222,5 +224,5 @@ How Claude should work on this repository (and any project using dotnet-agent-ki
 5. Every new pattern needs a BAD/GOOD code comparison in Anti-patterns
 6. Ensure all cross-references (skills → skills, agents → skills) resolve to real files
 7. All orchestrators are skills — never create a `commands/` directory; workflow skills need `name` + `description` frontmatter
-8. New rules must have `alwaysApply: true` in frontmatter
+8. New rules must have `alwaysApply: true` in frontmatter, and the Cursor rules file must be regenerated (`generate_cursor_rules.py`), as must the router snippet (`generate_router_snippet.py`) after a skill is added or renamed
 9. Agents must have YAML frontmatter with `name` and `description` (trigger scenarios included); model references use tier aliases only

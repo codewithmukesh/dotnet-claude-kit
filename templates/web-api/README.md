@@ -35,7 +35,7 @@ When the API covers several business areas, switch to the `modular-monolith` tem
 
 ### Using a Mediator
 
-The default injects handlers directly. If your team wants pipeline behaviors, the `vertical-slice` skill documents the source-generated Mediator library as an alternative.
+The default injects handlers directly. If your team wants pipeline behaviors, the `architecture-advisor` single-project VSA reference documents the source-generated Mediator library as an alternative.
 
 ### Adding Authentication
 

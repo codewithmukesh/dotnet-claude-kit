@@ -91,7 +91,7 @@ Use `[assembly: InternalsVisibleTo("[ProjectName].Tests")]` in the library proje
 - **File-scoped namespaces** -- Always
 - **XML documentation on all public members** -- Every public type, method, property, and parameter must have `<summary>`, `<param>`, `<returns>`, and `<exception>` tags as appropriate
 - **`var` for obvious types** -- Use explicit types when the type is not clear from context
-- **Naming** -- PascalCase for public members, `_camelCase` for private fields, suffix async methods with `Async`
+- **Naming** -- PascalCase for public members, no `_` prefix on private fields (primary constructor parameters), suffix async methods with `Async`
 - **No regions** -- Ever
 - **No comments for obvious code** -- Only comment "why", never "what"
 - **Strong naming** -- Optional. Enable with `<SignAssembly>` in the .csproj if consumers require strong-named dependencies
@@ -120,10 +120,9 @@ Load these dotnet-agent-kit skills for context:
 
 - `modern-csharp` -- C# 14 language features and idioms
 - `architecture-advisor` -- Architecture guidance for structuring the library
-- `project-structure` -- Solution layout, Directory.Build.props, central package management
 - `testing` -- xUnit v3, test patterns, snapshot testing
 - `ci-cd` -- GitHub Actions / Azure DevOps pipelines with pack + push stages
-- `workflow-mastery` -- Parallel worktrees, verification loops, subagent patterns, context discipline
+- See `docs/claude-code-workflow.md` for parallel worktrees, verification loops and context discipline
 - `instinct-system` -- Capture corrections, instincts, and discoveries as persistent learning
 - `wrap-up` -- Structured session handoff to `.claude/handoff.md`
 

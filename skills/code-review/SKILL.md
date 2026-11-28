@@ -167,4 +167,4 @@ Happy path covered. Add tests for validation failure and not-found.
 
 - `/de-sloppify` — Cleanup pass for the style/formatting issues review skips
 - `/verify` — Automated verification pipeline (complements manual review)
-- `/health-check` — Broader project health assessment beyond a single PR
+- `/verify health` — Broader project health assessment beyond a single PR

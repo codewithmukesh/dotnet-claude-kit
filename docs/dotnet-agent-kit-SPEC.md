@@ -1,6 +1,6 @@
 # dotnet-agent-kit — Complete Repository Specification
 
-> **Historical** — v0.x launch spec, kept for context. Counts and schemas reflect the original plan (21 skills, 8 agents, 7 MCP tools); see README.md and CLAUDE.md for current state.
+> **Historical** — v0.x launch spec, kept for context. Counts and schemas reflect the original plan (21 skills, 8 agents, 7 MCP tools); see README.md and CLAUDE.md for current state. The kit was later consolidated to 33 skills, 3 agents and 8 rules (see the CHANGELOG migration table), so the skill, agent and rule names below are the original plan, not the current layout.
 
 > The definitive companion for .NET developers using Claude Code and other AI coding agents.
 > Project-ready templates, intelligent agents, workflow automation, and a Roslyn MCP server for token-efficient codebase navigation.
@@ -15,7 +15,7 @@
 | **Target audience** | Open source for all .NET developers |
 | **Project types** | Framework-agnostic (Web API, Blazor, MAUI, modular monolith, libraries, workers) |
 | **Architecture default** | Advisor-driven — supports VSA, Clean Architecture, DDD, Modular Monolith (ADR-005) |
-| **VSA handler approach** | User's choice — provide patterns for Mediator, Wolverine, and raw handlers |
+| **VSA handler approach** | User's choice — provide patterns for Mediator and raw handlers |
 | **Modular monolith** | Optional — show how to add modules, don't require it |
 | **Data access** | EF Core as the default ORM |
 | **Skills count at launch** | 15–20 high-quality, opinionated |
@@ -73,7 +73,7 @@ dotnet-agent-kit/
 │   │
 │   ├── vertical-slice/
 │   │   └── SKILL.md                       # VSA. Feature folders, endpoint grouping.
-│   │                                      # Patterns for Mediator, Wolverine, and raw
+│   │                                      # Patterns for Mediator and raw
 │   │                                      # handler classes (user picks).
 │   │
 │   ├── clean-architecture/
@@ -113,7 +113,7 @@ dotnet-agent-kit/
 │   │                                      # response caching, distributed cache patterns
 │   │
 │   ├── messaging/
-│   │   └── SKILL.md                       # Wolverine/MassTransit, outbox pattern, saga/choreography,
+│   │   └── SKILL.md                       # MassTransit, outbox pattern, saga/choreography,
 │   │                                      # RabbitMQ/Azure Service Bus configuration
 │   │
 │   │  -- Observability --
@@ -613,7 +613,7 @@ dotnet test mcp/CWM.RoslynNavigator/tests/
 | **Project templates** | None | None | **5 ready-to-copy CLAUDE.md templates** |
 | **Token efficiency** | No MCP, relies on file scanning | No MCP | **Roslyn MCP for 5-10x reduction** |
 | **Architecture stance** | All patterns as equals | Akka.NET patterns | **Advisor-driven: VSA, CA, DDD, Modular Monolith** |
-| **Handler approach** | Prescriptive | N/A | **User chooses: Mediator / Wolverine / raw** |
+| **Handler approach** | Prescriptive | N/A | **User chooses: Mediator / raw** |
 | **Living knowledge** | Static skills only | Static skills only | **knowledge/ directory updated per .NET release** |
 | **Hooks** | Has hooks | None | **Pre-commit format + post-scaffold restore** |
 | **Decision records** | None | None | **ADRs explaining every opinionated default** |

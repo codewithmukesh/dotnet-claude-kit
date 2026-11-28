@@ -1,12 +1,16 @@
 ---
 name: wrap-up
 description: >
-  Owns the session handoff lifecycle: the end-of-session ritual that captures
-  completed work, pending tasks, and learnings into .claude/handoff.md, and the
-  session-start protocol that loads it back. Triggers on: /wrap-up, "wrap up",
-  "done for today", "that's all", "end session", "signing off", "handoff" —
-  and at session start: "start session", "session start", "load handoff",
-  "pick up where we left off", "what were we working on".
+  Session continuity workflow with three modes: end-of-session wrap-up (done,
+  pending, learned into .claude/handoff.md and MEMORY.md), session start (load
+  the handoff back), and mid-session checkpoint (descriptive git commit plus a
+  brief handoff note, then keep working). Triggers: /wrap-up, "wrap up", "done
+  for today", "that's all", "end session", "signing off", "handoff"; /wrap-up
+  checkpoint, "checkpoint", "save progress", "save state", "pause here", "before
+  a risky change"; at session start: "start session", "load handoff", "pick up
+  where we left off", "what were we working on". Do NOT use for pushing or
+  releasing (never pushes) or for recording a single correction (use
+  instinct-system).
 disable-model-invocation: true
 ---
 
@@ -22,6 +26,8 @@ Wrap-up bridges sessions in both directions:
   durable learnings into `MEMORY.md`.
 - **Session START** — load the handoff, memory, and instincts, then present a
   resume summary so no session starts blind.
+- **Checkpoint** (`/wrap-up checkpoint`) — a mid-session save: commit plus a brief
+  handoff note, then keep working. The full wrap-up adds learning extraction.
 
 ## When
 
@@ -30,7 +36,7 @@ Wrap-up bridges sessions in both directions:
 - Implicit endings — "thanks" after completed tasks, "good enough for now":
   offer the handoff, don't just say goodbye
 - Start of a session — "start session", "load handoff", "what were we working on"
-- For a mid-session save without ending, use `/checkpoint` instead
+- Mid-session, without ending: `/wrap-up checkpoint` (before a risky refactor, when switching tasks, after a logical unit of work, "save progress", "pause here")
 
 ## How
 
@@ -93,6 +99,17 @@ When multiple developers share the project, add a `## Decisions Made` table
 Good learning: "EF compiled queries don't work with Include()". Bad learning:
 "Worked on Orders module" (vague) or "Used TimeProvider" (already a rule).
 
+### Mid-Session Checkpoint (`/wrap-up checkpoint`)
+
+Bank the known-good state, then keep working. Never push, force-push, or amend;
+a checkpoint is a new commit you can return to. Never commit secrets.
+
+1. **Assess** — `git status` and `git diff` for staged and unstaged changes.
+2. **Stage** — specific files only, never `git add -A`; exclude build artifacts and secrets (`.env`, credentials).
+3. **Commit** — descriptive message in the repo's style (`feat:`, `fix:`, `refactor:`). Nothing to commit? Skip to step 4.
+4. **Brief handoff** — overwrite `.claude/handoff.md` in the same format as above, abbreviated: Completed, Pending (specific next steps), Learned (only if non-obvious), Context (branch + commit hash).
+5. **Confirm** — report the commit hash and handoff summary, then resume work.
+
 ### Session Start
 
 1. **Load context** — Read `.claude/handoff.md` (pending work), `MEMORY.md`
@@ -122,9 +139,13 @@ Claude: Wrapping up session...
 - User prefers explicit mapping over AutoMapper → MEMORY.md
 
 Written to .claude/handoff.md. See you next session.
+
+User: /wrap-up checkpoint — about to try the split-query refactor
+Claude: Commit a1b2c3d "feat: add CreateOrder validation". Handoff updated
+  (.claude/handoff.md). Safe to proceed with the refactor.
 ```
 
 ## Related
 
-- `/checkpoint` — Mid-session save (commit + brief note) without ending the session
 - `instinct-system` — Routes session learnings: patterns become instincts, user corrections become permanent MEMORY.md rules
+- `/build-fix` — Get the build green before checkpointing

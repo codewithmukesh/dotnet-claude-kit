@@ -20,9 +20,9 @@ The four supported architectures:
 
 | Architecture | Skill | Best For |
 |---|---|---|
-| Vertical Slice Architecture | `vertical-slice` | CRUD-heavy apps, APIs, MVPs, small-medium teams |
-| Clean Architecture | `clean-architecture` | Medium complexity, long-lived systems, enforced boundaries |
-| DDD + Clean Architecture | `ddd` + `clean-architecture` | Complex domains, strict invariants, specialized vocabulary |
+| Vertical Slice Architecture | `architecture-advisor` (`references/vertical-slice.md`) | CRUD-heavy apps, APIs, MVPs, small-medium teams |
+| Clean Architecture | `architecture-advisor` (`references/clean-architecture.md`) | Medium complexity, long-lived systems, enforced boundaries |
+| DDD + Clean Architecture | `architecture-advisor` (`references/ddd.md`, `clean-architecture.md`) | Complex domains, strict invariants, specialized vocabulary |
 | Modular Monolith | `modular-monolith` template | Multiple bounded contexts, team-per-domain |
 
 The `architecture-advisor` skill:
@@ -42,12 +42,12 @@ The `architecture-advisor` skill:
 
 ### Negative
 
-- **More skills to maintain** — Three new skills (architecture-advisor, clean-architecture, ddd) increase the maintenance surface.
+- **More skills to maintain** — Three new skills (architecture-advisor, clean-architecture, ddd; later merged into architecture-advisor references) increase the maintenance surface.
 - **Potential for choice overload** — Users must now choose an architecture rather than accepting a default. The advisor mitigates this by making the recommendation.
-- **Skill coordination** — The dotnet-architect agent must now load the advisor first, then conditionally load the appropriate architecture skill.
+- **Skill coordination** — The architecture-advisor skill must now load the advisor first, then conditionally load the appropriate architecture skill.
 
 ### Mitigations
 
 - The `architecture-advisor` skill includes a decision guide that recommends VSA for simple/unknown cases, preventing choice paralysis.
-- The `dotnet-architect` agent is updated to always start with the architecture questionnaire for new projects.
+- The `architecture-advisor` skill is updated to always start with the architecture questionnaire for new projects.
 - Each architecture skill is self-contained with its own patterns, anti-patterns, and decision guide.

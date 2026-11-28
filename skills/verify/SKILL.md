@@ -1,17 +1,21 @@
 ---
 name: verify
 description: >
-  Run a comprehensive 7-phase verification pipeline for .NET projects: build,
-  analyzers, antipattern detection, tests, security, formatting, and diff
-  review. Each phase produces PASS/FAIL with actionable output and the pipeline
-  short-circuits on critical failures. Also the authority on verification
-  strategy: which phases to run for a given change, quality gates, and
-  fix-and-retry loops. Use when: "verify", "check everything", "is this ready",
-  "pre-PR check", "run all checks", "quality gate", "verification strategy",
-  "which checks should run", or after completing a feature or refactor.
+  Verification and assessment workflow for .NET projects. Default mode runs a
+  7-phase pipeline (build, analyzers, antipatterns, tests, security, format,
+  diff review) with PASS/FAIL per phase. Modes: `/verify security` (6-layer
+  security scan, OWASP, secrets, CVEs, auth, CORS), `/verify health` (A-F report
+  card across 8 dimensions), `/verify architecture` (dependency direction, module
+  leaks, layer violations). Use when: "verify", "check everything", "is this
+  ready", "pre-PR check", "quality gate", "security scan", "security audit",
+  "OWASP", "find secrets", "CVE check", "health check", "grade this project",
+  "report card", "arch check", "architecture violations", "layer violations",
+  "module boundaries". Do NOT use for reviewing a diff line by line (use
+  code-review), fixing a broken build (use build-fix), or choosing an
+  architecture (use architecture-advisor).
 ---
 
-# /verify -- 7-Phase Verification Pipeline
+# /verify -- Verification Pipeline and Modes
 
 ## What
 
@@ -33,6 +37,22 @@ The pipeline answers one question: **"Is this code ready for review?"**
 | 5. Security | `dotnet list package --vulnerable` + scan | Secrets, SQL injection, missing auth, vulnerable packages | FAIL on critical/high |
 | 6. Format | `dotnet format --verify-no-changes` | Style drift, formatting inconsistencies | No |
 | 7. Diff Review | `git diff` analysis | Accidental changes, debug leftovers, TODOs | No |
+
+## Modes
+
+`/verify` takes an optional mode. No mode means the 7-phase pipeline below. For any
+other mode, read its reference file first and follow it end to end.
+
+| Command | Question it answers | Methodology |
+|---------|--------------------|-------------|
+| `/verify` | Is this change ready for review? | This file (7 phases) |
+| `/verify security` | What can an attacker exploit? 6 layers, OWASP 2025, severity-rated | `references/security.md` |
+| `/verify health` | How healthy is the whole project? 8 dimensions graded A-F, GPA | `references/health.md` |
+| `/verify architecture` | Does the code still match its declared architecture (modular slices, VSA, Clean, DDD)? | `references/architecture.md` |
+
+The pipeline's Phase 5 is a light slice of `security`; `health` dimension 7 and
+dimension 3 are light slices of `security` and `architecture`. Run the mode when
+you need depth.
 
 ## When
 
@@ -148,50 +168,29 @@ A single pass rarely produces all-green. The loop is the point:
 
 ### Final Summary
 
-```
-## Verification Results
-
-| Phase | Result | Details |
-|-------|--------|---------|
-| 1. Build | PASS | 0 errors, 0 warnings |
-| 2. Diagnostics | PASS | 0 new diagnostics |
-| 3. Antipatterns | WARN | 1 missing CancellationToken |
-| 4. Tests | PASS | 47 passed, 0 failed |
-| 5. Security | PASS | No findings |
-| 6. Format | PASS | Clean |
-| 7. Diff Review | WARN | 1 TODO marker found |
-
-**Verdict: READY FOR REVIEW** (with 2 non-blocking warnings)
-```
-
-Verdicts: **READY FOR REVIEW** (all PASS, or only non-blocking WARNs) or
-**NEEDS FIXES** (any FAIL, with specific remediation steps). For pre-PR runs,
-include the verification report in the PR description.
+End with a table of phase, result, and details, then a verdict: **READY FOR REVIEW**
+(all PASS, or only non-blocking WARNs) or **NEEDS FIXES** (any FAIL, with specific
+remediation). For pre-PR runs, include the report in the PR description.
 
 ## Example
 
 ```
 User: /verify
 
-Claude: Running 7-phase verification pipeline...
-
 Phase 1: Build ............ PASS (0 errors)
 Phase 2: Diagnostics ...... PASS (0 new warnings)
-Phase 3: Antipatterns ..... WARN
-  - src/Features/Orders/CreateOrder.cs:42 -- DateTime.Now usage, use TimeProvider
-Phase 4: Tests ............ PASS (23 passed, 0 failed, 0 skipped)
+Phase 3: Antipatterns ..... WARN (CreateOrder.cs:42 DateTime.Now, use TimeProvider)
+Phase 4: Tests ............ PASS (23 passed)
 Phase 5: Security ......... PASS
 Phase 6: Format ........... PASS
 Phase 7: Diff Review ...... PASS
 
 Verdict: READY FOR REVIEW (1 non-blocking warning)
-
-Recommendation: Replace DateTime.Now with TimeProvider on line 42 before
-merging. Not blocking, but it will fail the antipattern check in CI.
 ```
 
 ## Related
 
 - `/build-fix` -- Auto-fix build errors when Phase 1 fails
 - `/code-review` -- Multi-dimensional review once verification passes
-- `/health-check` -- Whole-project graded assessment (beyond this change set)
+- `/de-sloppify` -- Cleanup pipeline for what `/verify health` surfaces
+- `architecture-advisor` -- Choosing an architecture (`/verify architecture` only checks conformance)

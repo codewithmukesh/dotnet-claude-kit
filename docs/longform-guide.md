@@ -42,12 +42,12 @@ Choose a template from `templates/` that matches your architecture and copy its 
 Start Claude Code in your project directory. The plugin loads automatically. Try these commands to explore:
 
 ```
-/health-check          # Assess project health
+/verify health         # Assess project health
 "show instincts"       # See what patterns have been learned
-/plan add user export  # Plan a new feature before building
+/spec add user export   # Agree the requirements and plan before building
 ```
 
-The system will detect your architecture, load appropriate skills, and route queries to the right specialist agent.
+The system will detect your architecture, load appropriate skills, and route queries to the right skill or agent.
 
 ---
 
@@ -71,13 +71,13 @@ This approach typically reduces token consumption by 60-80% compared to file-rea
 
 ### Skill Loading
 
-Skills are loaded on-demand, not all at once. Each agent has a defined skill map:
+Skills are loaded on-demand, not all at once. Each agent has a defined skill map (see AGENTS.md), and the routing table sends everything else to a skill:
 
 - **Small queries** (single fix or pattern): 1-2 skills loaded
 - **Medium queries** (feature implementation): 3-4 skills loaded
 - **Large queries** (architecture review): All relevant skills for the domain
 
-The `workflow-mastery` skill (Context Discipline section) provides advanced strategies for managing token budget during long sessions.
+`docs/claude-code-workflow.md` ("Treat context as a budget") provides advanced strategies for managing token budget during long sessions.
 
 ### Subagent Delegation
 
@@ -155,7 +155,7 @@ Reviews the diff against the base branch for logical issues, missing tests, and 
 
 ## Health Check Interpretation
 
-The `/health-check` command produces letter grades (A through F) across multiple dimensions:
+The `/verify health` command produces letter grades (A through F) across multiple dimensions:
 
 | Dimension | What It Measures | Tools Used |
 |-----------|-----------------|------------|
@@ -211,7 +211,7 @@ When starting a new session, the system:
 
 ### Mid-Session Checkpointing
 
-Use `/checkpoint` to save progress at any point:
+Use `/wrap-up checkpoint` to save progress at any point:
 - Creates a descriptive git commit with conventional commit prefix
 - Writes a handoff note with completed work and next steps
 - Useful before risky changes or when switching tasks
@@ -267,7 +267,7 @@ Use `/wrap-up` when done for the day:
 1. Use MCP tools instead of reading files (see Token Optimization above)
 2. Load fewer skills -- only what the current task needs
 3. Use subagents for research tasks to keep main context clean
-4. Use the `workflow-mastery` skill (Context Discipline section) for advanced strategies
+4. Read `docs/claude-code-workflow.md` ("Treat context as a budget") for advanced strategies
 5. Consider splitting large tasks into smaller, focused sessions
 
 ### Tests Failing with Testcontainers

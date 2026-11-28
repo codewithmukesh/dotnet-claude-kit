@@ -47,4 +47,4 @@ The built-in outbox covers events between modules in the same process. If events
 
 ### Other internal styles
 
-A module with heavy business invariants can use DDD aggregates inside its `Domain/` folder (`ddd` skill); its features, contracts and boundaries stay the same. If your team prefers a different overall architecture, run the `architecture-advisor` skill: Clean Architecture and DDD remain supported options.
+A module with heavy business invariants can use DDD aggregates inside its `Domain/` folder (`architecture-advisor` DDD reference); its features, contracts and boundaries stay the same. If your team prefers a different overall architecture, run the `architecture-advisor` skill: Clean Architecture and DDD remain supported options.

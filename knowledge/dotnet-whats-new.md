@@ -94,7 +94,7 @@ Resolve versions with `dotnet add package` (never from memory). Notable licensin
 | AutoMapper | v15+ dual licensed, same terms |
 | MassTransit | v9 is commercial; v8 Apache 2.0 |
 | FluentAssertions | v8+ commercial; use AwesomeAssertions (fork) or plain xUnit asserts |
-| Wolverine | Kit default messaging — MIT |
+| Wolverine | Not recommended by the kit; messaging defaults to a built-in per-module outbox (`messaging` skill) |
 | FluentValidation, Serilog.AspNetCore, xunit.v3, Testcontainers, Polly | Use latest stable |
 
 ## Migration Notes

@@ -182,7 +182,7 @@ rule-addition process: [ADR-006](../knowledge/decisions/006-three-tier-antipatte
 
 ## Utility scripts (invoked by commands and workflows)
 
-Run these directly or let kit commands (`/verify`, `/tdd`, `/health-check`)
+Run these directly or let kit commands (`/verify`, `/tdd`, `/verify health`)
 invoke them:
 
 | Script | Usage |

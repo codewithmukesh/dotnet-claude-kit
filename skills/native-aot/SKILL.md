@@ -208,7 +208,7 @@ private static partial Regex Sku { get; }
 |----------|---------------|
 | CLI tool shipped to non-.NET users | Native AOT per RID |
 | `dotnet run app.cs` script published | Native AOT is already the default for file-based apps |
-| Serverless / scale-to-zero / many small containers | Native AOT (fast cold start, low memory); see `container-publish` for `-aot` base images |
+| Serverless / scale-to-zero / many small containers | Native AOT (fast cold start, low memory); see the `docker` skill (`references/sdk-container-publish.md`) for `-aot` base images |
 | Avalonia desktop app | Native AOT viable with compiled bindings + trim-safe view mapping |
 | WPF or WinForms | No trimming/AOT support; use ReadyToRun + single-file for startup |
 | Long-running, high-throughput API | Usually JIT (Dynamic PGO wins at steady state); measure before switching |

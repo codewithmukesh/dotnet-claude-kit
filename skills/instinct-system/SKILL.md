@@ -2,18 +2,18 @@
 name: instinct-system
 description: >
   Unified learning-and-memory system: confidence-scored instincts
-  (observe-hypothesize-confirm, stored in .claude/instincts.md), user
-  corrections captured as permanent rules in MEMORY.md, and organic
-  discoveries logged to .claude/learning-log.md. Includes status, export,
-  and import modes. Load this skill when you notice a recurring pattern,
-  a user corrects your output, or you discover something non-obvious.
-  Triggers: "show instincts", "what have you learned", "list instincts",
-  "export instincts", "share instincts", "import instincts",
-  "load instincts from", "learn this", "I think they always",
-  "notice a pattern", "instinct", "hypothesis", "confidence",
-  "learn from mistakes", "remember this", "don't do that again",
-  "log this", "document this finding", "gotcha", "what did we learn",
-  "learnings", "discoveries", or at session start (to load existing knowledge).
+  (observe-hypothesize-confirm, .claude/instincts.md), user corrections captured
+  as permanent rules in MEMORY.md, organic discoveries logged to
+  .claude/learning-log.md, and convention detection (analyze an existing codebase
+  for naming, structure, and style, then match it). Includes status, export, and
+  import modes. Load when you notice a recurring pattern, a user corrects your
+  output, or you discover something non-obvious. Triggers: "show instincts",
+  "what have you learned", "export instincts", "import instincts", "learn this",
+  "I think they always", "remember this", "don't do that again", "log this",
+  "gotcha", "learnings", "conventions", "coding standards", "learn conventions",
+  "detect patterns", "enforce style", "code consistency", or at session start.
+  Do NOT use for session done/pending state (use wrap-up) or for fixing code to
+  match rules (use code-review or de-sloppify).
 ---
 
 # Instinct System
@@ -168,6 +168,18 @@ Those six trigger names are also the category vocabulary — use them verbatim i
 4. Flag stale instincts (10+ sessions without observation) for review
 ```
 
+## Convention Detection
+
+Detecting an existing codebase's conventions is how instincts get learned in bulk.
+Run it when joining a project, before generating code in an unfamiliar repo, or on
+"learn conventions" / "detect patterns". Full flow, enforcement rules, and examples
+are in `references/convention-detection.md`. The short version:
+
+1. **Observe before enforcing.** Project conventions and `.editorconfig` beat kit defaults; match what exists (`get_project_graph`, `get_public_api` on 3-5 key types, folder scan, `Directory.Build.props`, `.editorconfig`).
+2. **Every finding is an instinct.** Seen once: 0.3. Confirmed across 3+ files: 0.7, suggest adding it to the project's CLAUDE.md. At 0.9: promote.
+3. **Recurring antipatterns** (`detect_antipatterns` trend) become explicit CLAUDE.md rules.
+4. **Only document patterns confirmed in several files**, never one.
+
 ## Modes
 
 Three operations on the instinct store, invoked by name or trigger phrase.
@@ -268,5 +280,5 @@ and the two can silently diverge.
 
 ## Related
 
-- `convention-learner` — detects codebase conventions in bulk; feed its findings in as instincts
+- `references/convention-detection.md` — the full convention detection and enforcement flow
 - `wrap-up` — end-of-session ritual; routes session learnings into the correct tier of this system

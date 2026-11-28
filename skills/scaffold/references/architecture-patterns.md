@@ -206,7 +206,7 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
 
 ## Alternative: Single-Project VSA
 
-For small apps with one business area (`vertical-slice` skill). Same slice conventions as the default, without modules: no Contracts project, no `IModule`, one `AppDbContext`.
+For small apps with one business area (`architecture-advisor`, `references/vertical-slice.md`). Same slice conventions as the default, without modules: no Contracts project, no `IModule`, one `AppDbContext`.
 
 | File | Purpose |
 |------|---------|
@@ -233,11 +233,11 @@ internal sealed class CreateProductEndpoint : IEndpoint
 }
 ```
 
-`MapEndpoints()`, the handler registration and the validation filter are shown in the `vertical-slice` skill.
+`MapEndpoints()`, the handler registration and the validation filter are shown in `architecture-advisor` `references/vertical-slice.md`.
 
 ## Alternative: Clean Architecture
 
-Use only when the project already runs Clean Architecture (`clean-architecture` skill). Keep that codebase's own conventions; if it uses Mediator and `Result<T>`, generate those.
+Use only when the project already runs Clean Architecture (`architecture-advisor`, `references/clean-architecture.md`). Keep that codebase's own conventions; if it uses Mediator and `Result<T>`, generate those.
 
 | File | Purpose |
 |------|---------|
@@ -266,7 +266,7 @@ internal sealed class CreateOrderHandler(IAppDbContext db, TimeProvider clock)
 
 ## Alternative: DDD
 
-Uses the Clean Architecture placement, or sits inside a module of the default layout when only one module has rich rules (`ddd` skill). Domain logic lives in the aggregate; the handler loads, calls one method, saves.
+Uses the Clean Architecture placement, or sits inside a module of the default layout when only one module has rich rules (`architecture-advisor`, `references/ddd.md`). Domain logic lives in the aggregate; the handler loads, calls one method, saves.
 
 ```csharp
 public sealed class Order : AggregateRoot

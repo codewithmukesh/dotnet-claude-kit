@@ -3,7 +3,7 @@
   <p align="center">
     <strong>Make Claude Code and other AI coding agents expert .NET developers.</strong>
     <br />
-    53 skills &bull; 11 specialist agents &bull; 17 slash commands &bull; 10 rules &bull; 7 project templates &bull; 24 MCP tools &bull; automation hooks
+    33 skills &bull; 3 specialist agents &bull; 10 slash commands &bull; 8 rules &bull; 7 project templates &bull; 24 MCP tools &bull; automation hooks
     <br />
     Built for .NET 10 / C# 14. Architecture-aware. Token-efficient.
   </p>
@@ -20,10 +20,10 @@
   <a href="#installation">Installation</a> &bull;
   <a href="#per-project-setup">Quick Start</a> &bull;
   <a href="#what-makes-this-10x">10x Features</a> &bull;
-  <a href="#slash-commands-17">Commands</a> &bull;
-  <a href="#knowledge-skills-36">Skills</a> &bull;
-  <a href="#agents-11">Agents</a> &bull;
-  <a href="#rules-10">Rules</a> &bull;
+  <a href="#slash-commands-10">Commands</a> &bull;
+  <a href="#knowledge-skills-23">Skills</a> &bull;
+  <a href="#agents-3">Agents</a> &bull;
+  <a href="#rules-8">Rules</a> &bull;
   <a href="#templates-7">Templates</a> &bull;
   <a href="#roslyn-mcp-server">MCP Server</a> &bull;
   <a href="#contributing">Contributing</a>
@@ -56,7 +56,7 @@ A curated knowledge and action layer that sits between Claude Code and your .NET
 - How to test with `WebApplicationFactory` + `Testcontainers` instead of in-memory fakes
 - How to build console tools, CLIs (System.CommandLine), and desktop apps (MVVM, Avalonia, WPF), and ship them with Native AOT
 - How to navigate your codebase via Roslyn semantic analysis instead of expensive file reads
-- **How to scaffold complete features, run health checks, review PRs, and enforce conventions**
+- **How to scaffold complete features, run health, security and architecture checks, review PRs, and enforce conventions**
 
 **One plugin install, one `/dotnet-init`, and you're set.**
 
@@ -67,15 +67,15 @@ An **action layer** on top of the knowledge layer — Claude doesn't just know t
 | Capability | What It Does |
 |-----------|-------------|
 | **Surgical Code Analysis** | 24 Roslyn-powered MCP tools with guaranteed bounded responses. `get_symbol_source` reads ONE method body instead of the whole file. `get_file_outline` shows what's in a file before reading it. `resolve_stack_trace` turns an exception into file:line in your own code. `analyze_change_impact` answers "what breaks if I change this?" in one call. Every list-returning tool reports `Truncated` — no tool can blow your context window. In real Claude Code sessions on five open-source solutions, answers came back **32% faster** with **less than half the tool calls**, and were far more accurate (**92 vs 61** out of 100) than with the default Grep + Read ([benchmarks](#benchmarks)). |
-| **Architecture Enforcement** | `/arch-check` verifies the code still matches its declared architecture (modular slices, VSA, Clean, DDD): dependency direction, layer violations, module leaks, cycles — with file:line evidence and fixes. |
-| **Dependency Health** | `/outdated` reports stale packages, CVEs, and commercial-license traps (MediatR 13+, MassTransit 9+, FluentAssertions 8+, AutoMapper 15+) before an innocent update-all changes your legal position. |
-| **Security Mapping** | `get_endpoint_map` inventories every route with its auth posture (`authorized`/`anonymous`/`unmarked`) in one token-cheap call — `/security-scan` starts every auth audit there. |
+| **Architecture Enforcement** | `/verify architecture` verifies the code still matches its declared architecture (modular slices, VSA, Clean, DDD): dependency direction, layer violations, module leaks, cycles — with file:line evidence and fixes. |
+| **Dependency Health** | `/migrate packages` reports stale packages, CVEs, and commercial-license traps (MediatR 13+, MassTransit 9+, FluentAssertions 8+, AutoMapper 15+) before an innocent update-all changes your legal position. |
+| **Security Mapping** | `get_endpoint_map` inventories every route with its auth posture (`authorized`/`anonymous`/`unmarked`) in one token-cheap call — `/verify security` starts every auth audit there. |
 | **DI X-Ray** | `get_di_registrations` maps every service registration with lifetimes, duplicate detection, and captive-dependency risks (singleton holding scoped). |
-| **Agents That Learn** | Specialist agents carry `memory: project` — the code reviewer, architect, and security auditor learn your conventions across sessions instead of rediscovering them. The reviewer is tool-enforced read-only; the cleanup agent works in an isolated worktree. |
+| **Agents That Learn** | Three focused agents. The code reviewer carries `memory: project` and learns your conventions across sessions instead of rediscovering them. It is tool-enforced read-only; the cleanup agent works in an isolated worktree. |
 | **Scaffolding** | One command → complete feature slice (endpoint, handler with a `TypedResults` union, request, validator) plus its success, permission and validation tests. Modular slices by default; VSA, Clean Architecture and DDD on request. |
-| **Health Check** | Automated codebase analysis using MCP tools: anti-pattern scan, diagnostics, dead code detection, test coverage → graded report card. |
-| **PR Review** | Multi-dimensional code review: anti-patterns, diagnostics, API surface changes, blast radius, architecture compliance, test coverage. |
-| **Convention Learning** | Detects project-specific patterns (naming, structure, modifiers) and enforces them in new code. Adapts to your codebase. |
+| **Health Check** | `/verify health` runs automated codebase analysis using MCP tools: anti-pattern scan, diagnostics, dead code detection, test coverage → graded report card. |
+| **PR Review** | Multi-dimensional code review: correctness, security, performance, anti-patterns, diagnostics, API surface changes, blast radius, architecture compliance, test coverage. |
+| **Convention Learning** | The instinct system captures project-specific patterns (naming, structure, modifiers) and your corrections, then enforces them in new code. Adapts to your codebase. |
 | **Active Hooks** | Automated quality scripts — format on edit, destructive-command guard, restore on .csproj change — tested on Windows and Linux in CI. |
 | **Always Current** | Every package recommendation verified against NuGet with licensing-trap warnings, and a .NET 11 preview watch so guidance never rots. |
 
@@ -98,7 +98,7 @@ An **action layer** on top of the knowledge layer — Claude doesn't just know t
 
 ### Plugin Install (Recommended)
 
-Install as a Claude Code plugin — all 53 skills (including 17 slash-command workflows), 11 agents, hooks, and MCP config activate globally. The 10 rules ship in this repo for you to copy into your project's `.claude/rules/`:
+Install as a Claude Code plugin — all 33 skills (including 10 slash-command workflows), 3 agents, hooks, and MCP config activate globally. The 8 rules ship in this repo for you to copy into your project's `.claude/rules/`:
 
 ```bash
 # In your terminal — install the Roslyn MCP server
@@ -179,7 +179,7 @@ Replace `[ProjectName]`, update tech stack, choose your architecture.
 
 </details>
 
-Start Claude Code — 53 skills, 11 agents, and 24 MCP tools activate automatically. Copy the 10 rules into your project's `.claude/rules/` to make them always-loaded.
+Start Claude Code — 33 skills, 3 agents, and 24 MCP tools activate automatically. Copy the 8 rules into your project's `.claude/rules/` to make them always-loaded.
 
 That's it. Claude now writes .NET code the way a senior .NET engineer would.
 
@@ -264,85 +264,71 @@ internal sealed class PlaceOrderEndpoint : IEndpoint
 
 ---
 
-## Slash Commands (17)
+## Slash Commands (10)
 
 Shortcut workflows that orchestrate skills and agents. Type the command and Claude handles the rest. These are workflow skills — each lives at `skills/<name>/SKILL.md`, registers its `/name` automatically, and carries its methodology inline (no separate knowledge twin to load).
 
 | Command | Purpose | Works With |
 |---------|---------|------------|
-| `/dotnet-init` | Project setup (existing or greenfield) — detects or scaffolds, then generates CLAUDE.md | project-setup skill, dotnet-architect agent |
-| `/spec` | Relentless questioning until human + AI agree on a persisted spec (`docs/specs/`) | feeds /plan and /tdd |
-| `/plan` | Architecture-aware planning — consumes approved specs | architecture-advisor skill, dotnet-architect agent |
-| `/verify` | 7-phase verification: build → analyzers → antipatterns → tests → security → format → diff | — |
-| `/tdd` | Red-green-refactor with xUnit + Testcontainers | testing skill, test-engineer agent |
-| `/scaffold` | Architecture-aware feature scaffolding (all 4 architectures, per-architecture templates included) | dotnet-architect agent |
-| `/code-review` | MCP-powered, blast-radius-prioritized code review | code-reviewer agent |
+| `/dotnet-init` | Project setup (existing or greenfield) — detects or scaffolds, then generates CLAUDE.md | architecture-advisor skill |
+| `/spec` | Questions until human + AI agree, then the implementation plan, persisted to `docs/specs/` | architecture-advisor skill; feeds /tdd |
+| `/verify` | 7-phase verification: build → analyzers → antipatterns → tests → security → format → diff. Modes: `health` (graded report card), `security` (OWASP, secrets, auth, CORS), `architecture` (dependency direction, layer and module leaks) | get_project_graph, get_endpoint_map MCP tools |
+| `/tdd` | Red-green-refactor with xUnit + Testcontainers | testing skill |
+| `/scaffold` | Architecture-aware feature scaffolding (modular slices by default, per-architecture templates included) | architecture-advisor skill |
+| `/code-review` | MCP-powered, blast-radius-prioritized code review, including security and performance | code-reviewer agent |
 | `/build-fix` | Bounded build-fix and test-fix loops with progress detection | build-error-resolver agent |
-| `/checkpoint` | Mid-session save: commit + brief handoff note | — |
-| `/security-scan` | OWASP + secrets + vulnerable dependency audit | security-auditor agent |
-| `/migrate` | EF Core schema, .NET version, and NuGet migrations with rollback | ef-core-specialist agent |
-| `/health-check` | Project health assessment with letter grades (A-F) | code-reviewer agent |
+| `/migrate` | EF Core schema, .NET version, and NuGet migrations with rollback. `/migrate packages` reports outdated packages, CVEs and commercial-license traps | ef-core skill, get_nuget_packages MCP tool |
 | `/de-sloppify` | Systematic cleanup: format → dead code → analyzers → sealed | refactor-cleaner agent |
-| `/wrap-up` | Session handoff lifecycle: end-of-session ritual + session-start loading | instinct-system skill |
-| `/outdated` | Dependency health: outdated packages, CVEs, and commercial-license traps | get_nuget_packages MCP tool |
-| `/arch-check` | Architecture conformance: dependency direction, layer violations, module leaks | get_project_graph MCP tool |
-| `/token-report` | Measured token savings, tool leaderboard, and adoption rate | Stats CLI |
+| `/wrap-up` | Session handoff lifecycle: end-of-session ritual + session-start loading. `/wrap-up checkpoint` saves mid-session (commit + brief handoff note) | instinct-system skill |
 
-Instinct operations (status, export, import) are modes of the [instinct-system](skills/instinct-system/SKILL.md) skill — say "show instincts", "export instincts", or "import instincts".
+Instinct operations (status, export, import) are modes of the [instinct-system](skills/instinct-system/SKILL.md) skill — say "show instincts", "export instincts", or "import instincts". Measured token savings come from the Stats CLI; see [Measuring token savings](mcp/CWM.RoslynNavigator/README.md#measuring-token-savings).
 
-## Rules (10)
+## Rules (8)
 
-Project-level conventions that apply to every interaction once loaded. Rules ship in this repo (and via the templates) — copy them into your project's `.claude/rules/` to make them always-loaded.
+Project-level conventions that apply to every interaction once loaded. Rules ship in this repo (and via the templates) — copy them into your project's `.claude/rules/` to make them always-loaded. All eight total 233 lines.
 
 | Rule | Enforces |
 |------|----------|
 | [coding-style](.claude/rules/coding-style.md) | C# 14 conventions, file-scoped namespaces, primary constructors, sealed, records |
-| [architecture](.claude/rules/architecture.md) | Ask before recommending, no repo over EF, feature folders, dependency direction |
+| [architecture](.claude/rules/architecture.md) | Modular slices by default, no repo over EF, one `IEndpoint` per feature, dependency direction |
 | [security](.claude/rules/security.md) | No hardcoded secrets, parameterized queries, explicit auth, HTTPS |
 | [testing](.claude/rules/testing.md) | Integration-first, WebApplicationFactory + Testcontainers, AAA pattern |
 | [performance](.claude/rules/performance.md) | CancellationToken propagation, TimeProvider, IHttpClientFactory, HybridCache |
 | [error-handling](.claude/rules/error-handling.md) | TypedResults unions, ProblemDetails with stable codes, no broad catch, boundary validation |
-| [git-workflow](.claude/rules/git-workflow.md) | Conventional commits, atomic commits, never force-push main |
-| [agents](.claude/rules/agents.md) | MCP-first, subagent routing, skill loading order |
-| [hooks](.claude/rules/hooks.md) | Auto-accept formatting, never skip pre-commit hooks |
 | [packages](.claude/rules/packages.md) | Always use latest stable NuGet versions, never rely on training data versions |
+| [workflow](.claude/rules/workflow.md) | MCP-first navigation, subagent and model selection, conventional commits, hooks are never skipped |
 
-## Knowledge Skills (36)
+The Cursor rules file (`.cursor/rules/dotnet-rules.md`) is generated from these by `.github/scripts/generate_cursor_rules.py`; CI fails when it is stale.
 
-Code-heavy reference files that teach Claude .NET best practices. Each skill is under 400 lines with concrete code examples, anti-patterns (BAD/GOOD comparisons), and decision guides. (The other 17 of the 53 skills are the workflow orchestrators documented under [Slash Commands](#slash-commands-17).)
+## Knowledge Skills (23)
+
+Code-heavy reference files that teach Claude .NET best practices. Each skill is under 400 lines with concrete code examples, anti-patterns (BAD/GOOD comparisons), and decision guides. (The other 10 of the 33 skills are the workflow orchestrators documented under [Slash Commands](#slash-commands-10).)
 
 | Category | Skills | What Claude Learns |
 |----------|--------|--------------------|
-| **Architecture** | [architecture-advisor](skills/architecture-advisor/SKILL.md), [modular-slices](skills/modular-slices/SKILL.md), [vertical-slice](skills/vertical-slice/SKILL.md), [clean-architecture](skills/clean-architecture/SKILL.md), [ddd](skills/ddd/SKILL.md), [project-structure](skills/project-structure/SKILL.md) | Modular slices by default: modules with contracts projects, feature folders, `IEndpoint` + `IHandler`, per-module outbox, architecture tests. VSA for single-area apps, CA or DDD when the questionnaire points there. |
+| **Architecture** | [architecture-advisor](skills/architecture-advisor/SKILL.md), [modular-slices](skills/modular-slices/SKILL.md) | Modular slices by default: modules with contracts projects, feature folders, `IEndpoint` + `IHandler`, per-module outbox, architecture tests. The advisor's `references/` cover single-project VSA, Clean Architecture, DDD and solution structure for when the questionnaire points there. |
 | **Core Language** | [modern-csharp](skills/modern-csharp/SKILL.md) | Primary constructors, collection expressions, `field` keyword, records, pattern matching, spans |
-| **Web / API** | [minimal-api](skills/minimal-api/SKILL.md), [api-versioning](skills/api-versioning/SKILL.md), [authentication](skills/authentication/SKILL.md), [openapi](skills/openapi/SKILL.md), [scalar](skills/scalar/SKILL.md), [httpclient-factory](skills/httpclient-factory/SKILL.md) | `MapGroup`, `TypedResults`, endpoint filters, JWT/OIDC, Asp.Versioning, built-in OpenAPI, typed HTTP clients |
+| **Web / API** | [minimal-api](skills/minimal-api/SKILL.md), [authentication](skills/authentication/SKILL.md), [openapi](skills/openapi/SKILL.md) | `MapGroup`, `TypedResults`, endpoint filters, API versioning, JWT/OIDC, built-in OpenAPI with Scalar |
 | **Data** | [ef-core](skills/ef-core/SKILL.md) | No repository wrappers. Compiled queries, interceptors, `ExecuteUpdateAsync`, value converters |
-| **Resilience** | [error-handling](skills/error-handling/SKILL.md), [resilience](skills/resilience/SKILL.md), [caching](skills/caching/SKILL.md), [messaging](skills/messaging/SKILL.md) | TypedResults + ProblemDetails, Polly v8 pipelines, `HybridCache`, built-in outbox/inbox, Hangfire, broker clients |
-| **Observability** | [logging](skills/logging/SKILL.md), [serilog](skills/serilog/SKILL.md), [opentelemetry](skills/opentelemetry/SKILL.md) | Health checks and correlation IDs, Serilog structured logging, OpenTelemetry traces and metrics |
+| **Resilience** | [error-handling](skills/error-handling/SKILL.md), [resilience](skills/resilience/SKILL.md), [caching](skills/caching/SKILL.md), [messaging](skills/messaging/SKILL.md) | TypedResults + ProblemDetails, Polly v8 pipelines and typed HTTP clients, `HybridCache`, built-in outbox/inbox, Hangfire, broker clients |
+| **Observability** | [logging](skills/logging/SKILL.md), [opentelemetry](skills/opentelemetry/SKILL.md) | Health checks, correlation IDs, Serilog structured logging, OpenTelemetry traces and metrics |
 | **Testing** | [testing](skills/testing/SKILL.md) | xUnit v3, `WebApplicationFactory`, `Testcontainers`, Verify snapshots |
-| **DevOps** | [docker](skills/docker/SKILL.md), [container-publish](skills/container-publish/SKILL.md), [ci-cd](skills/ci-cd/SKILL.md), [aspire](skills/aspire/SKILL.md) | Multi-stage builds, Dockerfile-less SDK publishing, GitHub Actions, Aspire orchestration |
-| **Console & Desktop** | [console-cli](skills/console-cli/SKILL.md), [desktop-mvvm](skills/desktop-mvvm/SKILL.md), [avalonia](skills/avalonia/SKILL.md), [native-aot](skills/native-aot/SKILL.md) | System.CommandLine 2.x, exit codes and stdout/stderr discipline, CommunityToolkit.Mvvm, Avalonia 12 compiled bindings, Native AOT and trimming |
+| **DevOps** | [docker](skills/docker/SKILL.md), [ci-cd](skills/ci-cd/SKILL.md), [aspire](skills/aspire/SKILL.md) | Multi-stage builds, Dockerfile-less SDK publishing, GitHub Actions, Aspire orchestration |
+| **Console & Desktop** | [console-cli](skills/console-cli/SKILL.md), [desktop-mvvm](skills/desktop-mvvm/SKILL.md), [native-aot](skills/native-aot/SKILL.md) | System.CommandLine 2.x, exit codes and stdout/stderr discipline, CommunityToolkit.Mvvm, WPF and Avalonia, Native AOT and trimming |
 | **Cross-cutting** | [dependency-injection](skills/dependency-injection/SKILL.md), [configuration](skills/configuration/SKILL.md) | Keyed services, Options pattern, secrets management |
-| **Project Setup** | [project-setup](skills/project-setup/SKILL.md), [convention-learner](skills/convention-learner/SKILL.md) | Solution scaffolding, convention detection and enforcement |
-| **Workflow & Learning** | [workflow-mastery](skills/workflow-mastery/SKILL.md), [instinct-system](skills/instinct-system/SKILL.md) | Parallel worktrees, plan mode strategy, subagent patterns, context discipline; confidence-scored instincts, correction capture, discovery logging |
+| **Learning** | [instinct-system](skills/instinct-system/SKILL.md) | Confidence-scored instincts, convention detection, correction capture, discovery logging |
 
-## Agents (11)
+For parallel worktrees, plan mode strategy, subagent patterns and context discipline, see [docs/claude-code-workflow.md](docs/claude-code-workflow.md).
 
-Specialist agents that Claude routes queries to automatically. Each agent loads the right skills, uses MCP tools for context, and knows its boundaries.
+## Agents (3)
+
+Three focused agents that Claude routes work to. Domain knowledge (architecture, APIs, EF Core, testing, DevOps, desktop) lives in skills, which load on demand; agents exist only where a separate context or a tool restriction earns its cost.
 
 | Agent | When It Activates | What It Does |
 |-------|-------------------|-------------|
-| [dotnet-architect](agents/dotnet-architect.md) | "set up project", "architecture", "scaffold feature", "init project" | Runs the architecture questionnaire, scaffolds features, initializes projects |
-| [api-designer](agents/api-designer.md) | "create endpoint", "OpenAPI", "versioning" | Designs minimal API endpoints with proper metadata, versioning, and auth |
-| [ef-core-specialist](agents/ef-core-specialist.md) | "database", "migration", "query", "DbContext" | Optimizes queries, configures entities, manages migrations safely |
-| [test-engineer](agents/test-engineer.md) | "write tests", "test strategy", "coverage" | Integration-first testing with real databases via Testcontainers |
-| [security-auditor](agents/security-auditor.md) | "security", "authentication", "JWT" | OWASP top 10, auth configuration, secrets management |
-| [performance-analyst](agents/performance-analyst.md) | "performance", "benchmark", "caching" | Identifies hot paths, configures HybridCache, async optimization |
-| [devops-engineer](agents/devops-engineer.md) | "Docker", "CI/CD", "Aspire", "deploy" | Multi-stage Dockerfiles, GitHub Actions pipelines, Aspire orchestration |
-| [code-reviewer](agents/code-reviewer.md) | "review this code", "PR review", "health check", "conventions" | MCP-driven multi-dimensional review, convention detection and enforcement |
-| [build-error-resolver](agents/build-error-resolver.md) | "fix build", "build errors", "won't compile" | Autonomous build-fix loop: parse errors → categorize → fix → rebuild |
-| [refactor-cleaner](agents/refactor-cleaner.md) | "clean up", "dead code", "de-sloppify" | Systematic cleanup: dead code removal, formatting, sealing, CancellationToken |
-| [app-engineer](agents/app-engineer.md) | "CLI", "console app", "dotnet tool", "desktop", "WPF", "Avalonia", "MVVM", "Native AOT" | Command trees and exit codes, MVVM view models, Avalonia controls, AOT/trimmed publishing |
+| [code-reviewer](agents/code-reviewer.md) | "review this code", "PR review", "security review", "performance review" | Read-only, MCP-driven review of correctness, maintainability, security and performance, with convention detection. Learns conventions across sessions (`memory: project`) |
+| [build-error-resolver](agents/build-error-resolver.md) | "fix build", "build errors", "won't compile" | Bounded build-fix loop: parse errors → categorize → fix → rebuild |
+| [refactor-cleaner](agents/refactor-cleaner.md) | "clean up", "dead code", "de-sloppify" | Cleanup in an isolated worktree: dead code removal, formatting, sealing, CancellationToken |
 
 ## Templates (7)
 
@@ -499,23 +485,23 @@ Every default is documented with an ADR explaining **why**:
 dotnet-agent-kit/
 ├── CLAUDE.md                    # Instructions for developing THIS repo
 ├── AGENTS.md                    # Agent routing & orchestration
-├── agents/                      # 11 specialist agents
-├── skills/                      # 53 skills (incl. 17 slash-command workflows)
-├── .claude/rules/               # 10 always-loaded rules
+├── agents/                      # 3 specialist agents
+├── skills/                      # 33 skills (incl. 10 slash-command workflows)
+├── .claude/rules/               # 8 always-loaded rules
 ├── templates/                   # 7 drop-in CLAUDE.md templates
 ├── knowledge/                   # Living reference documents + ADRs
 ├── mcp/CWM.RoslynNavigator/     # Roslyn MCP server (24 tools)
 ├── mcp-configs/                 # MCP server config templates
 ├── hooks/                       # Claude Code hooks + git hooks + utilities
-├── docs/                        # Shorthand + longform guides
+├── docs/                        # Shorthand + longform guides, workflow guide
 ├── .mcp.json                    # MCP server registration
 ├── .claude-plugin/              # Plugin marketplace manifests
-├── .cursor/rules/               # Cursor IDE compatibility
+├── .cursor/rules/               # Cursor IDE rules (generated)
 ├── .codex/                      # Codex CLI compatibility
 ├── opencode.json                # OpenCode config (MCP + rules)
 ├── .opencode/                   # OpenCode compatibility
 ├── .kimi-plugin/                # Kimi Code plugin manifest
-└── .github/workflows/           # CI validation
+└── .github/                     # CI workflows + check/generate scripts
 ```
 
 ## Multi-Platform Support

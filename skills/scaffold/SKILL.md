@@ -33,7 +33,7 @@ The default shape is **modular slices** (ADR-008, `modular-slices` skill). Other
 
 - "Scaffold a [feature]", "create an endpoint for", "add a feature"
 - "Generate CRUD for", "add entity", "new module", "scaffold a module"
-- Starting a new feature after `/plan` has produced an approved plan
+- Starting a new feature after `/spec` has produced an approved plan
 - Customizing generation templates or defining what a complete slice includes
 
 ## How
@@ -45,7 +45,7 @@ The default shape is **modular slices** (ADR-008, `modular-slices` skill). Other
 - Domain / Application / Infrastructure / Api projects: **Clean Architecture** (plus **DDD** if aggregates raise domain events)
 - An empty or new solution: **modular slices**, unless the `architecture-advisor` recommended something else
 
-If it is ambiguous, ask rather than guess. Load the matching skill (`modular-slices`, `vertical-slice`, `clean-architecture`, `ddd`).
+If it is ambiguous, ask rather than guess. Load the matching skill (`modular-slices`, or `architecture-advisor` for single-project VSA, Clean Architecture, DDD).
 
 ### Step 2: Clarify scope
 
@@ -59,7 +59,7 @@ Confirm before generating (skip what the plan already answers):
 
 ### Step 3: Learn conventions
 
-Use the `convention-learner` skill and Roslyn MCP tools (`find_symbol`, `get_file_outline`) on one existing feature folder:
+Use the `instinct-system` skill and Roslyn MCP tools (`find_symbol`, `get_file_outline`) on one existing feature folder:
 
 - Naming (`*Endpoint`, `*Handler`, `*Request`, `*RequestValidator`, `*Response`)
 - How handlers report errors (`Problems.*` codes, or an existing `Result<T>`)
@@ -133,7 +133,6 @@ Checklist: 10/10 | Build: PASS | Tests: 5/5 PASS | Architecture tests: PASS
 ## Related
 
 - `modular-slices`: the default architecture and its building blocks
-- `vertical-slice`: single-project slices for small apps
-- `clean-architecture`, `ddd`: the alternatives the scaffold also follows
+- `architecture-advisor`: single-project slices, Clean Architecture and DDD references
 - `dotnet-init`: set up the project and CLAUDE.md before scaffolding
 - `tdd`: write the feature's tests first, then scaffold to make them pass

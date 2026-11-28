@@ -138,4 +138,4 @@ public sealed class GetOrderReportHandler(IDbConnection connection)
 
 - The `ef-core` skill documents when and how to escape to raw SQL/Dapper.
 - The `common-antipatterns.md` knowledge document warns about common EF Core mistakes (tracking in read queries, N+1 queries, missing `AsNoTracking`).
-- The `ef-core-specialist` agent detects performance issues and recommends query optimization strategies, including when to drop to Dapper.
+- The `ef-core` skill detects performance issues and recommends query optimization strategies, including when to drop to Dapper.
