@@ -30,6 +30,7 @@ HEADER = (
 CATEGORIES: dict[str, list[str]] = {
     "Architecture and structure": [
         "architecture-advisor",
+        "modular-slices",
         "vertical-slice",
         "clean-architecture",
         "ddd",

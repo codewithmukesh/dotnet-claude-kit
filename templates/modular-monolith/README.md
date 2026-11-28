@@ -1,72 +1,50 @@
-# Modular Monolith Template
+# Modular Monolith Template (Modular Slices)
 
 ## When to Use
 
-Use this template when you're building:
+This is the kit's default template for business applications (ADR-008). Use it when you are building:
 
-- A modular monolith with multiple bounded contexts deployed as a single unit
-- An application that needs strict module boundaries but doesn't yet justify separate microservices
-- A system where modules communicate through integration events rather than direct method calls
-- A monolith designed for eventual extraction into microservices
+- An application with several business areas (for example catalog, orders, billing, users) in one deployable
+- A system that needs firm module boundaries without the cost of separate services
+- An API that may later have a module extracted into its own service
+
+For one business area with a handful of endpoints, use the `web-api` template instead: it uses the same endpoint, handler and error conventions without the module split.
 
 ## How to Use
 
-1. Copy `CLAUDE.md` into the root of your .NET modular monolith project
-2. Replace `[ProjectName]` with your actual project name
-3. Replace `[Module]` references with your actual module names (e.g., Orders, Catalog, Identity)
-4. Update the **Tech Stack** section to match your dependencies
-5. Choose your handler approach (Mediator, Wolverine, or raw handlers) and update the feature file convention accordingly
-6. Remove any skills references that don't apply to your project
+1. Copy `CLAUDE.md` into the root of your solution.
+2. Replace `[Project Name]`, `[Module]` and `[VerbPhrase]` placeholders with your names.
+3. Copy the building blocks from `skills/modular-slices/references/building-blocks.md` into `src/Modularity/` (or ask Claude to scaffold them with the `scaffold` skill).
+4. Remove the multi-tenant parts (`ITenantOwned`, cross-tenant tests) if your app has a single tenant.
+5. Remove skill references that do not apply.
 
-## What's Included
+## What You Get
 
 This template configures Claude Code to:
 
-- Follow a module-per-project structure with each module using its own internal architecture
-- Enforce strict module boundaries — no direct cross-module references
-- Use one DbContext per module with separate database schemas
-- Use Wolverine or MassTransit integration events for inter-module communication with the transactional outbox
-- Keep the Shared project thin — only contracts, primitives, and cross-cutting infrastructure
-- Use .NET 10 / C# 14 modern patterns
-- Use `IEndpointGroup` per feature with `app.MapEndpoints()` auto-discovery — no endpoints in Program.cs
-- Write tests scoped to individual modules and cross-module integration tests
-- Use the Result pattern for error handling
-- Follow structured logging with Serilog
+- Lay out each module as `[Module]` plus a reference-free `[Module].Contracts` project
+- Build each operation as a folder under `Features/` with an `IEndpoint`, an `IHandler`, a request, a validator and a response
+- Discover modules and features by convention: `builder.AddModule<T>()` and `app.MapModules()`, so adding a feature never edits `Program.cs`
+- Return `TypedResults` unions from handlers, with no mediator and no `Result<T>` library
+- Return ProblemDetails with stable `<module>.<reason>` error codes
+- Keep everything `internal` except the module class and request/response records
+- Give each module its own `DbContext` and schema through a `ModuleDbContext` base, used directly with no repositories
+- Send integration events through a per-module outbox and inbox delivered by the Worker host, with Hangfire for scheduled jobs
+- Declare a permission on every endpoint
+- Run separate Api, Worker and Migrator hosts under Aspire
+- Build with warnings as errors, latest analyzers, nullable on and locked restores
+- Test every feature through HTTP against real PostgreSQL (Testcontainers), covering success, permission refusal, validation refusal and cross-tenant access, plus architecture tests that prove their own rules
 
 ## Customization
 
-### Switching Handler Approach
+### Database
 
-The template defaults to Mediator (source-generated, MIT) for intra-module dispatch. To switch:
+The template uses one PostgreSQL database with a schema per module. To use SQL Server, swap the provider in `AddModuleDbContext` and replace the `FOR UPDATE SKIP LOCKED` query in the outbox dispatcher with `WITH (UPDLOCK, READPAST, ROWLOCK)`. Separate databases per module are possible but rarely worth the operational cost while the app is one deployable.
 
-**Wolverine:** Remove `IRequest<T>` references, use convention-based `Handle` methods. Wolverine also doubles as a message bus, which can replace a separate messaging library for inter-module messaging. See the `vertical-slice` and `messaging` skills.
+### External messaging
 
-**Raw handlers:** Remove Mediator entirely, register handler classes in DI. See the `vertical-slice` skill for raw handler patterns.
+The built-in outbox covers events between modules in the same process. If events must reach other services, keep the outbox and have the dispatcher forward to a broker. The `messaging` skill covers the Azure Service Bus and RabbitMQ clients and MassTransit (v9 and later need a commercial licence).
 
-### Switching Messaging
+### Other internal styles
 
-The template defaults to Wolverine for inter-module events (MIT licensed). Alternatives:
-
-**MassTransit:** The most mature message bus for .NET with saga state machines and extensive features. Note: requires a commercial license from v9.
-
-**In-process mediator:** For simpler applications where all modules run in the same process and you don't need durable messaging, you can use Mediator notifications. Note that this sacrifices the reliability of the transactional outbox.
-
-### Adding Modules
-
-When adding a new module:
-
-1. Create a new class library: `src/Modules/[NewModule]/[ProjectName].Modules.[NewModule]/`
-2. Add `Features/`, `Persistence/`, and `Consumers/` folders
-3. Create `[NewModule]Module.cs` with `Add[NewModule]Module` for DI registration
-4. Create endpoint classes implementing `IEndpointGroup` (auto-discovered — no Program.cs changes)
-5. Create a module-scoped `[NewModule]DbContext` with its own schema
-6. Add integration event records to the Shared contracts project as needed
-7. Create a corresponding test project under `tests/Modules/`
-
-### Database Strategy
-
-The template defaults to schema-per-module within a single database. Alternatives:
-
-**Separate databases per module:** Change each module's connection string in `appsettings.json`. This provides stronger isolation but adds operational complexity.
-
-**Single schema (not recommended):** Loses data isolation between modules. Only consider this for very small applications where module boundaries are informal.
+A module with heavy business invariants can use DDD aggregates inside its `Domain/` folder (`ddd` skill); its features, contracts and boundaries stay the same. If your team prefers a different overall architecture, run the `architecture-advisor` skill: Clean Architecture and DDD remain supported options.

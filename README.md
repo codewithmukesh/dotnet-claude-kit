@@ -3,7 +3,7 @@
   <p align="center">
     <strong>Make Claude Code and other AI coding agents expert .NET developers.</strong>
     <br />
-    52 skills &bull; 11 specialist agents &bull; 17 slash commands &bull; 10 rules &bull; 7 project templates &bull; 24 MCP tools &bull; automation hooks
+    53 skills &bull; 11 specialist agents &bull; 17 slash commands &bull; 10 rules &bull; 7 project templates &bull; 24 MCP tools &bull; automation hooks
     <br />
     Built for .NET 10 / C# 14. Architecture-aware. Token-efficient.
   </p>
@@ -21,7 +21,7 @@
   <a href="#per-project-setup">Quick Start</a> &bull;
   <a href="#what-makes-this-10x">10x Features</a> &bull;
   <a href="#slash-commands-17">Commands</a> &bull;
-  <a href="#knowledge-skills-35">Skills</a> &bull;
+  <a href="#knowledge-skills-36">Skills</a> &bull;
   <a href="#agents-11">Agents</a> &bull;
   <a href="#rules-10">Rules</a> &bull;
   <a href="#templates-7">Templates</a> &bull;
@@ -49,9 +49,9 @@ Claude Code is powerful, but out of the box it doesn't know **your** .NET conven
 
 A curated knowledge and action layer that sits between Claude Code and your .NET project. Install the plugin, run `/dotnet-init` once, and Claude knows:
 
-- Which architecture fits your project (VSA, Clean Architecture, DDD, Modular Monolith)
+- How to structure a business app as modular slices (modules built from vertical slices), and when VSA, Clean Architecture or DDD fit better
 - How to write modern C# 14 with primary constructors, collection expressions, and records
-- How to build minimal APIs with `IEndpointGroup` auto-discovery, `TypedResults`, and proper OpenAPI metadata
+- How to build minimal APIs with one discovered `IEndpoint` per feature, `TypedResults` unions, and ProblemDetails with stable error codes
 - How to use EF Core without repository wrappers, with compiled queries and interceptors
 - How to test with `WebApplicationFactory` + `Testcontainers` instead of in-memory fakes
 - How to build console tools, CLIs (System.CommandLine), and desktop apps (MVVM, Avalonia, WPF), and ship them with Native AOT
@@ -67,12 +67,12 @@ An **action layer** on top of the knowledge layer — Claude doesn't just know t
 | Capability | What It Does |
 |-----------|-------------|
 | **Surgical Code Analysis** | 24 Roslyn-powered MCP tools with guaranteed bounded responses. `get_symbol_source` reads ONE method body instead of the whole file. `get_file_outline` shows what's in a file before reading it. `resolve_stack_trace` turns an exception into file:line in your own code. `analyze_change_impact` answers "what breaks if I change this?" in one call. Every list-returning tool reports `Truncated` — no tool can blow your context window. In real Claude Code sessions on five open-source solutions, answers came back **32% faster** with **less than half the tool calls**, and were far more accurate (**92 vs 61** out of 100) than with the default Grep + Read ([benchmarks](#benchmarks)). |
-| **Architecture Enforcement** | `/arch-check` verifies the code still matches its declared architecture (VSA, Clean, DDD, Modular Monolith): dependency direction, layer violations, module leaks, cycles — with file:line evidence and fixes. |
+| **Architecture Enforcement** | `/arch-check` verifies the code still matches its declared architecture (modular slices, VSA, Clean, DDD): dependency direction, layer violations, module leaks, cycles — with file:line evidence and fixes. |
 | **Dependency Health** | `/outdated` reports stale packages, CVEs, and commercial-license traps (MediatR 13+, MassTransit 9+, FluentAssertions 8+, AutoMapper 15+) before an innocent update-all changes your legal position. |
 | **Security Mapping** | `get_endpoint_map` inventories every route with its auth posture (`authorized`/`anonymous`/`unmarked`) in one token-cheap call — `/security-scan` starts every auth audit there. |
 | **DI X-Ray** | `get_di_registrations` maps every service registration with lifetimes, duplicate detection, and captive-dependency risks (singleton holding scoped). |
 | **Agents That Learn** | Specialist agents carry `memory: project` — the code reviewer, architect, and security auditor learn your conventions across sessions instead of rediscovering them. The reviewer is tool-enforced read-only; the cleanup agent works in an isolated worktree. |
-| **Scaffolding** | One command → complete feature with Result pattern, validation, OpenAPI metadata, pagination, CancellationToken, and tests. 9-point checklist enforced. All 4 architectures. |
+| **Scaffolding** | One command → complete feature slice (endpoint, handler with a `TypedResults` union, request, validator) plus its success, permission and validation tests. Modular slices by default; VSA, Clean Architecture and DDD on request. |
 | **Health Check** | Automated codebase analysis using MCP tools: anti-pattern scan, diagnostics, dead code detection, test coverage → graded report card. |
 | **PR Review** | Multi-dimensional code review: anti-patterns, diagnostics, API surface changes, blast radius, architecture compliance, test coverage. |
 | **Convention Learning** | Detects project-specific patterns (naming, structure, modifiers) and enforces them in new code. Adapts to your codebase. |
@@ -98,7 +98,7 @@ An **action layer** on top of the knowledge layer — Claude doesn't just know t
 
 ### Plugin Install (Recommended)
 
-Install as a Claude Code plugin — all 52 skills (including 17 slash-command workflows), 11 agents, hooks, and MCP config activate globally. The 10 rules ship in this repo for you to copy into your project's `.claude/rules/`:
+Install as a Claude Code plugin — all 53 skills (including 17 slash-command workflows), 11 agents, hooks, and MCP config activate globally. The 10 rules ship in this repo for you to copy into your project's `.claude/rules/`:
 
 ```bash
 # In your terminal — install the Roslyn MCP server
@@ -167,7 +167,7 @@ If you prefer manual setup, copy the template matching your project type:
 
 ```bash
 cp templates/web-api/CLAUDE.md ./CLAUDE.md           # REST API
-cp templates/modular-monolith/CLAUDE.md ./CLAUDE.md   # Multi-module system
+cp templates/modular-monolith/CLAUDE.md ./CLAUDE.md   # Business app (default: modular slices)
 cp templates/blazor-app/CLAUDE.md ./CLAUDE.md          # Blazor app
 cp templates/worker-service/CLAUDE.md ./CLAUDE.md      # Background workers
 cp templates/class-library/CLAUDE.md ./CLAUDE.md       # NuGet packages
@@ -179,7 +179,7 @@ Replace `[ProjectName]`, update tech stack, choose your architecture.
 
 </details>
 
-Start Claude Code — 52 skills, 11 agents, and 24 MCP tools activate automatically. Copy the 10 rules into your project's `.claude/rules/` to make them always-loaded.
+Start Claude Code — 53 skills, 11 agents, and 24 MCP tools activate automatically. Copy the 10 rules into your project's `.claude/rules/` to make them always-loaded.
 
 That's it. Claude now writes .NET code the way a senior .NET engineer would.
 
@@ -228,42 +228,39 @@ public class OrderService
 ### After dotnet-agent-kit
 
 ```csharp
-// Claude generates this
-public static class CreateOrder
+// Features/PlaceOrder/PlaceOrderHandler.cs: Claude generates this
+internal sealed class PlaceOrderHandler(OrdersDbContext db, ICatalog catalog, TimeProvider clock) : IHandler
 {
-    public record Command(string CustomerId, List<OrderItemDto> Items) : IRequest<Result<Response>>;
-    public record Response(Guid Id, decimal Total, DateTimeOffset CreatedAt);
-
-    internal sealed class Handler(AppDbContext db, TimeProvider clock)
-        : IRequestHandler<Command, Result<Response>>
+    public async Task<Results<Created<OrderResponse>, ProblemHttpResult>> HandleAsync(
+        PlaceOrderRequest request, CancellationToken ct)
     {
-        public async ValueTask<Result<Response>> Handle(Command request, CancellationToken ct)
-        {
-            var order = Order.Create(request.CustomerId, request.Items, clock.GetUtcNow());
-            db.Orders.Add(order);
-            await db.SaveChangesAsync(ct);
-            return Result.Success(new Response(order.Id, order.Total, order.CreatedAt));
-        }
+        if (await catalog.FindProductAsync(request.ProductId, ct) is not { } product)
+            return Problems.RuleBroken("orders.product-not-found", "The product does not exist.");
+
+        var order = Order.Place(product, request.Quantity, clock.GetUtcNow());
+        db.Orders.Add(order);
+        db.Publish(new OrderPlaced(order.Id, order.Total), clock);   // outbox, same transaction
+        await db.SaveChangesAsync(ct);
+
+        return TypedResults.Created($"/api/v1/orders/{order.Id}", OrderResponse.From(order));
     }
 }
 ```
 
 ```csharp
-// Each endpoint group auto-discovered — Program.cs never changes
-public sealed class OrderEndpoints : IEndpointGroup
+// Features/PlaceOrder/PlaceOrderEndpoint.cs: discovered automatically, Program.cs never changes
+internal sealed class PlaceOrderEndpoint : IEndpoint
 {
-    public void Map(IEndpointRouteBuilder app)
-    {
-        var group = app.MapGroup("/api/orders").WithTags("Orders");
-        group.MapPost("/", CreateOrderHandler)
-            .WithName("CreateOrder").Produces<CreateOrder.Response>(201)
-            .ProducesValidationProblem()
-            .AddEndpointFilter<ValidationFilter<CreateOrder.Command>>();
-    }
+    public void Map(IEndpointRouteBuilder endpoints) =>
+        endpoints.MapPost("/", HandleAsync).RequirePermission(OrdersPermissions.Manage);
+
+    private static Task<Results<Created<OrderResponse>, ProblemHttpResult>> HandleAsync(
+        PlaceOrderRequest request, PlaceOrderHandler handler, CancellationToken ct) =>
+        handler.HandleAsync(request, ct);
 }
 ```
 
-**Result pattern. FluentValidation with endpoint filters. IEndpointGroup auto-discovery. TypedResults with OpenAPI metadata. CancellationToken everywhere. Sealed handlers. TimeProvider injection. DbContext directly.** Every pattern comes from the skills in this kit.
+**One folder per feature. `TypedResults` unions the compiler checks and OpenAPI documents. ProblemDetails with stable error codes. Modules that talk only through contracts and an outbox. FluentValidation through one endpoint filter. TimeProvider injection. DbContext directly, no mediator, no repository.** Every pattern comes from the skills in this kit.
 
 ---
 
@@ -304,23 +301,23 @@ Project-level conventions that apply to every interaction once loaded. Rules shi
 | [security](.claude/rules/security.md) | No hardcoded secrets, parameterized queries, explicit auth, HTTPS |
 | [testing](.claude/rules/testing.md) | Integration-first, WebApplicationFactory + Testcontainers, AAA pattern |
 | [performance](.claude/rules/performance.md) | CancellationToken propagation, TimeProvider, IHttpClientFactory, HybridCache |
-| [error-handling](.claude/rules/error-handling.md) | Result pattern, ProblemDetails, no broad catch, boundary validation |
+| [error-handling](.claude/rules/error-handling.md) | TypedResults unions, ProblemDetails with stable codes, no broad catch, boundary validation |
 | [git-workflow](.claude/rules/git-workflow.md) | Conventional commits, atomic commits, never force-push main |
 | [agents](.claude/rules/agents.md) | MCP-first, subagent routing, skill loading order |
 | [hooks](.claude/rules/hooks.md) | Auto-accept formatting, never skip pre-commit hooks |
 | [packages](.claude/rules/packages.md) | Always use latest stable NuGet versions, never rely on training data versions |
 
-## Knowledge Skills (35)
+## Knowledge Skills (36)
 
-Code-heavy reference files that teach Claude .NET best practices. Each skill is under 400 lines with concrete code examples, anti-patterns (BAD/GOOD comparisons), and decision guides. (The other 17 of the 52 skills are the workflow orchestrators documented under [Slash Commands](#slash-commands-17).)
+Code-heavy reference files that teach Claude .NET best practices. Each skill is under 400 lines with concrete code examples, anti-patterns (BAD/GOOD comparisons), and decision guides. (The other 17 of the 53 skills are the workflow orchestrators documented under [Slash Commands](#slash-commands-17).)
 
 | Category | Skills | What Claude Learns |
 |----------|--------|--------------------|
-| **Architecture** | [architecture-advisor](skills/architecture-advisor/SKILL.md), [vertical-slice](skills/vertical-slice/SKILL.md), [clean-architecture](skills/clean-architecture/SKILL.md), [ddd](skills/ddd/SKILL.md), [project-structure](skills/project-structure/SKILL.md) | Ask before recommending. VSA for CRUD, CA for medium complexity, DDD for rich domains, Modular Monolith for bounded contexts. |
+| **Architecture** | [architecture-advisor](skills/architecture-advisor/SKILL.md), [modular-slices](skills/modular-slices/SKILL.md), [vertical-slice](skills/vertical-slice/SKILL.md), [clean-architecture](skills/clean-architecture/SKILL.md), [ddd](skills/ddd/SKILL.md), [project-structure](skills/project-structure/SKILL.md) | Modular slices by default: modules with contracts projects, feature folders, `IEndpoint` + `IHandler`, per-module outbox, architecture tests. VSA for single-area apps, CA or DDD when the questionnaire points there. |
 | **Core Language** | [modern-csharp](skills/modern-csharp/SKILL.md) | Primary constructors, collection expressions, `field` keyword, records, pattern matching, spans |
 | **Web / API** | [minimal-api](skills/minimal-api/SKILL.md), [api-versioning](skills/api-versioning/SKILL.md), [authentication](skills/authentication/SKILL.md), [openapi](skills/openapi/SKILL.md), [scalar](skills/scalar/SKILL.md), [httpclient-factory](skills/httpclient-factory/SKILL.md) | `MapGroup`, `TypedResults`, endpoint filters, JWT/OIDC, Asp.Versioning, built-in OpenAPI, typed HTTP clients |
 | **Data** | [ef-core](skills/ef-core/SKILL.md) | No repository wrappers. Compiled queries, interceptors, `ExecuteUpdateAsync`, value converters |
-| **Resilience** | [error-handling](skills/error-handling/SKILL.md), [resilience](skills/resilience/SKILL.md), [caching](skills/caching/SKILL.md), [messaging](skills/messaging/SKILL.md) | Result pattern, Polly v8 pipelines, `HybridCache`, Wolverine/MassTransit, outbox, sagas |
+| **Resilience** | [error-handling](skills/error-handling/SKILL.md), [resilience](skills/resilience/SKILL.md), [caching](skills/caching/SKILL.md), [messaging](skills/messaging/SKILL.md) | TypedResults + ProblemDetails, Polly v8 pipelines, `HybridCache`, built-in outbox/inbox, Hangfire, broker clients |
 | **Observability** | [logging](skills/logging/SKILL.md), [serilog](skills/serilog/SKILL.md), [opentelemetry](skills/opentelemetry/SKILL.md) | Health checks and correlation IDs, Serilog structured logging, OpenTelemetry traces and metrics |
 | **Testing** | [testing](skills/testing/SKILL.md) | xUnit v3, `WebApplicationFactory`, `Testcontainers`, Verify snapshots |
 | **DevOps** | [docker](skills/docker/SKILL.md), [container-publish](skills/container-publish/SKILL.md), [ci-cd](skills/ci-cd/SKILL.md), [aspire](skills/aspire/SKILL.md) | Multi-stage builds, Dockerfile-less SDK publishing, GitHub Actions, Aspire orchestration |
@@ -353,10 +350,10 @@ Drop-in `CLAUDE.md` files that configure Claude for specific project types. Copy
 
 | Template | For | Includes |
 |----------|-----|----------|
-| [web-api](templates/web-api/) | REST APIs, microservices | Architecture options (VSA/CA/DDD), minimal APIs, EF Core, testing |
-| [modular-monolith](templates/modular-monolith/) | Multi-module systems | Module boundaries, per-module DbContext, Wolverine/MassTransit integration events |
+| [web-api](templates/web-api/) | Single-area REST APIs, microservices | Feature slices with `IEndpoint` + `IHandler`, TypedResults, EF Core, testing |
+| [modular-monolith](templates/modular-monolith/) | Business apps (the default) | Modular slices: contracts projects, per-module schema, outbox/inbox events, Api/Worker/Migrator hosts, architecture tests |
 | [blazor-app](templates/blazor-app/) | Blazor Server / WASM / Auto | Component organization, render mode strategy, bUnit testing |
-| [worker-service](templates/worker-service/) | Background processing | BackgroundService patterns, Wolverine/MassTransit consumers, proper cancellation |
+| [worker-service](templates/worker-service/) | Background processing | BackgroundService patterns, Hangfire, broker consumers, proper cancellation |
 | [class-library](templates/class-library/) | NuGet packages, shared libraries | Public API design, XML docs, semantic versioning, SourceLink |
 | [console-cli](templates/console-cli/) | Console apps, CLI tools, dotnet tools | System.CommandLine 2.x, exit codes, stdio discipline, tool packaging, Native AOT |
 | [desktop-app](templates/desktop-app/) | Avalonia, WPF, WinForms, MAUI | MVVM with CommunityToolkit.Mvvm, Generic Host, UI threading, per-OS publishing |
@@ -462,7 +459,7 @@ Living reference documents updated per .NET release:
 | [common-antipatterns](knowledge/common-antipatterns.md) | Patterns Claude should never generate |
 | [package-recommendations](knowledge/package-recommendations.md) | Vetted NuGet packages with rationale and "when NOT to use" |
 | [breaking-changes](knowledge/breaking-changes.md) | .NET migration gotchas |
-| [common-infrastructure](knowledge/common-infrastructure.md) | Copy-paste implementations: Result, ValidationFilter, IExceptionHandler, IEndpointGroup + MapEndpoints, pagination |
+| [common-infrastructure](knowledge/common-infrastructure.md) | Copy-paste implementations: Problems, validation filter, IExceptionHandler, IEndpoint discovery, pagination |
 | [mediatr-to-mediator-migration](knowledge/mediatr-to-mediator-migration.md) | Step-by-step MediatR → Mediator (MIT, source-generated) migration guide |
 | [decisions/](knowledge/decisions/) | Architecture Decision Records explaining every default |
 
@@ -487,8 +484,8 @@ Every default is documented with an ADR explaining **why**:
 
 | Decision | Default | Why |
 |----------|---------|-----|
-| Architecture | Advisor-driven | Asks questions first, then recommends VSA, CA, DDD, or Modular Monolith ([ADR-005](knowledge/decisions/005-multi-architecture.md)) |
-| Error handling | Result pattern | Exceptions are for exceptional cases ([ADR-002](knowledge/decisions/002-result-over-exceptions.md)) |
+| Architecture | Modular slices | Modules built from vertical slices; the advisor still picks VSA, CA or DDD when they fit better ([ADR-008](knowledge/decisions/008-modular-slices-default.md)) |
+| Error handling | TypedResults unions + ProblemDetails | Compile-checked responses, stable error codes, `Result<T>` only for non-HTTP code ([ADR-008](knowledge/decisions/008-modular-slices-default.md)) |
 | ORM | EF Core | Best developer experience for most scenarios ([ADR-003](knowledge/decisions/003-ef-core-default-orm.md)) |
 | Caching | HybridCache | Built-in stampede protection, L1+L2 ([ADR-004](knowledge/decisions/004-hybrid-cache-default.md)) |
 | APIs | Minimal APIs | Lighter, composable, architecture-agnostic |
@@ -503,7 +500,7 @@ dotnet-agent-kit/
 ├── CLAUDE.md                    # Instructions for developing THIS repo
 ├── AGENTS.md                    # Agent routing & orchestration
 ├── agents/                      # 11 specialist agents
-├── skills/                      # 52 skills (incl. 17 slash-command workflows)
+├── skills/                      # 53 skills (incl. 17 slash-command workflows)
 ├── .claude/rules/               # 10 always-loaded rules
 ├── templates/                   # 7 drop-in CLAUDE.md templates
 ├── knowledge/                   # Living reference documents + ADRs

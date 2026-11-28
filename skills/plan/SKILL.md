@@ -50,7 +50,7 @@ Do not assume requirements that were not stated.
 Use the `architecture-advisor` skill to determine the project's architecture:
 - Check for existing architecture markers (folder structure, project references, patterns)
 - If no architecture is established, run the architecture questionnaire
-- Load the appropriate architecture-specific skill (vertical-slice, clean-architecture, ddd)
+- Load the appropriate architecture-specific skill (modular-slices by default; vertical-slice, clean-architecture, ddd when chosen)
 
 ### Step 3: Map Affected Areas
 

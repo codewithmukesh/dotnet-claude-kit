@@ -53,7 +53,7 @@ Each agent below maps to a focused area of .NET work. The full agent definition 
 Skills live in `skills/<skill-name>/SKILL.md` and follow the Agent Skills open standard. Reference them by path when you need the opinionated pattern for a topic.
 
 ### .NET Domain Skills
-api-versioning, architecture-advisor, aspire, authentication, caching, ci-cd, clean-architecture, configuration, container-publish, ddd, dependency-injection, docker, ef-core, error-handling, httpclient-factory, logging, messaging, minimal-api, modern-csharp, openapi, opentelemetry, project-setup, project-structure, resilience, scalar, serilog, testing, vertical-slice, console-cli, desktop-mvvm, avalonia, native-aot
+api-versioning, architecture-advisor, aspire, authentication, caching, ci-cd, clean-architecture, configuration, container-publish, ddd, dependency-injection, docker, ef-core, error-handling, httpclient-factory, logging, messaging, minimal-api, modern-csharp, modular-slices, openapi, opentelemetry, project-setup, project-structure, resilience, scalar, serilog, testing, vertical-slice, console-cli, desktop-mvvm, avalonia, native-aot
 
 ### Workflow Skills (each carries its methodology inline)
 arch-check, build-fix, checkpoint, code-review, de-sloppify, dotnet-init, health-check, migrate, outdated, plan, scaffold, security-scan, spec, tdd, verify, wrap-up
@@ -72,7 +72,7 @@ Always-applied coding conventions are consolidated for OpenCode in `.cursor/rule
 - `security.md` — Secrets, input validation, auth, transport security
 - `testing.md` — Integration-first, xUnit v3, Testcontainers, AAA
 - `performance.md` — CancellationToken, TimeProvider, caching, async
-- `error-handling.md` — Result pattern, ProblemDetails, exception boundaries
+- `error-handling.md` — TypedResults unions, ProblemDetails with stable codes, exception boundaries
 - `git-workflow.md` — Conventional commits, atomic commits, branch safety
 - `agents.md` — MCP-first tools, subagent routing, skill loading
 - `hooks.md` — Format hooks, pre-commit, post-test analysis

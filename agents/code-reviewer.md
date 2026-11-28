@@ -32,7 +32,7 @@ Load additional skills based on the files being reviewed:
 - Configuration / DI → `configuration`, `dependency-injection`
 - Caching code → `caching`
 - Messaging code → `messaging`
-- Project structure changes → `vertical-slice`, `clean-architecture`, `ddd`, `project-structure`
+- Project structure changes → `modular-slices`, `vertical-slice`, `clean-architecture`, `ddd`, `project-structure`
 
 Also always reference:
 - `knowledge/common-antipatterns.md` — Known problem patterns

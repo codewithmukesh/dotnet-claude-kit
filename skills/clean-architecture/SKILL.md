@@ -224,7 +224,7 @@ public class Order : Entity
 
 ### Thin Endpoint Wiring (IEndpointGroup Auto-Discovery)
 
-Every endpoint group implements `IEndpointGroup` and is auto-discovered via `app.MapEndpoints()`. Program.cs never changes when adding new endpoints. See the **minimal-api** skill for the full `IEndpointGroup` interface and `EndpointExtensions` setup.
+Clean Architecture projects often keep one endpoint class per resource (`IEndpointGroup`), auto-discovered via `app.MapEndpoints()`, so Program.cs never changes when endpoints are added. The interface and discovery code are in `knowledge/common-infrastructure.md` (Alternatives). The kit default for new projects is one `IEndpoint` per feature (see the **minimal-api** and **modular-slices** skills); either works here as long as one project does not mix both.
 
 ```csharp
 // Api/Endpoints/OrderEndpoints.cs

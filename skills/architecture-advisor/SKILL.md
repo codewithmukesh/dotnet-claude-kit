@@ -3,8 +3,9 @@ name: architecture-advisor
 description: >
   Architecture selection advisor for .NET applications. Asks structured questions
   about domain complexity, team size, system lifetime, compliance, and integration
-  needs, then recommends the best-fit architecture: Vertical Slice, Clean Architecture,
-  DDD + Clean Architecture, or Modular Monolith.
+  needs. Modular slices (a modular monolith built from vertical slices) is the
+  default for business applications; the questionnaire switches to Vertical Slice
+  (small single-area apps), Clean Architecture, or DDD when they fit better.
   Load this skill when the user asks "which architecture", "choose architecture",
   "set up project", "new project", "architecture decision", "restructure", or
   "how should I organize". Always load BEFORE any architecture-specific skill.
@@ -14,10 +15,10 @@ description: >
 
 ## Core Principles
 
-1. **Ask before recommending** — Never prescribe an architecture without understanding the project. Run the questionnaire first to gather context about domain, team, lifetime, and constraints.
+1. **Start from the default, then test it** — For a business application, modular slices is the starting recommendation (ADR-008). Run the questionnaire to confirm it or to find the signals that point elsewhere. Never prescribe without asking, and never override an existing codebase's conventions.
 2. **Right-size the architecture** — The best architecture is the simplest one that handles the project's actual complexity. CRUD apps do not need DDD. Startups do not need Clean Architecture. Match complexity to real requirements, not aspirations.
 3. **Architecture is not permanent** — Every architecture has an evolution path. Start simple and add structure when complexity demands it. Document the decision so the team knows when to evolve.
-4. **Four supported architectures** — dotnet-agent-kit provides first-class patterns for Vertical Slice Architecture (VSA), Clean Architecture (CA), DDD + Clean Architecture, and Modular Monolith. Each has specific strengths and trade-offs.
+4. **One default, three alternatives** — Modular slices is the default. Single-project Vertical Slice Architecture (VSA), Clean Architecture (CA) and DDD + Clean Architecture are fully supported alternatives, each with its own skill.
 
 ## The Architecture Questionnaire
 
@@ -75,23 +76,40 @@ Map questionnaire answers to architecture recommendations:
 
 | Profile | Recommended Architecture | Why |
 |---------|------------------------|-----|
-| Low domain complexity, small team, short lifetime | **Vertical Slice Architecture** | Minimal ceremony, fast feature delivery, easy to understand |
-| Low-medium domain complexity, any team size, API-focused | **Vertical Slice Architecture** | Feature cohesion, one file per operation, natural fit for minimal APIs |
-| Medium domain complexity, medium team, long lifetime | **Clean Architecture** | Enforced boundaries via project references, testable domain, clear dependency direction |
-| High domain complexity, specialized vocabulary, complex invariants | **DDD + Clean Architecture** | Aggregates protect invariants, value objects model domain concepts, domain events decouple side effects |
-| Multiple bounded contexts, team-per-domain, independent deployment potential | **Modular Monolith** | Module isolation, independent data stores, evolution path to microservices |
-| Brownfield with existing layered architecture | **Clean Architecture** | Familiar to teams coming from N-tier, preserves layer separation with better dependency direction |
+| Business application with several areas (catalog, orders, billing, users), any team size | **Modular Slices** (default) | Modules keep areas apart through contracts; slices keep each feature in one folder; no mediator or Result library |
+| Multiple bounded contexts, team-per-domain, possible later extraction | **Modular Slices** | Contracts and per-module schemas and outboxes make extraction a deployment change, not a rewrite |
+| One business area, a few endpoints, small team, short lifetime | **Vertical Slice Architecture** | Same slice conventions without the module split; least ceremony |
+| High domain complexity, specialized vocabulary, complex invariants | **DDD** (inside modular slices, or with Clean Architecture) | Aggregates protect invariants; the module structure still applies around them |
+| Team standardised on layers, or brownfield N-tier | **Clean Architecture** | Familiar layering with correct dependency direction |
+| Library, SDK, desktop or console app | No web architecture; use the matching template | Modules and endpoints do not apply |
 
 ### When Signals Conflict
 
 If signals point to different architectures:
 
-1. **Default to simpler** — When in doubt, start with VSA and evolve
-2. **Domain complexity wins** — High domain complexity overrides team size and lifetime signals
-3. **Team familiarity matters** — A team experienced with CA will be more productive with CA than learning VSA, even if VSA is technically simpler
-4. **Compliance drives structure** — Regulatory requirements often force stricter boundaries (CA or DDD)
+1. **Default to modular slices for business apps** — It costs little more than VSA on day one and avoids a restructure later. Drop to single-project VSA only when there is clearly one area.
+2. **Domain complexity changes the inside of a module, not the outside** — Use DDD aggregates inside a module when invariants are heavy.
+3. **Team familiarity matters** — A team experienced with CA will be more productive with CA than learning modular slices under deadline pressure.
+4. **Existing code wins** — In a brownfield codebase, follow its architecture unless the user asks to change it.
 
 ## Patterns
+
+### Modular Slices (Default)
+
+A modular monolith whose modules are built from vertical slices.
+
+```
+src/
+  Modularity/                          # IModule, IEndpoint, IHandler, ModuleDbContext, outbox, Problems
+  Modules/
+    Orders/Orders/Features/PlaceOrder/ # Endpoint, Handler, Request, RequestValidator
+    Orders/Orders.Contracts/           # interfaces, records, integration events; no packages
+    Catalog/...
+  Api/  Worker/  Migrator/  AppHost/
+```
+
+**Best for:** Most business applications, from a two-person team with three areas to several teams owning modules.
+**Load skill:** `modular-slices`
 
 ### Vertical Slice Architecture (VSA)
 
@@ -100,14 +118,12 @@ Organize by feature, not by layer. Each operation is a self-contained slice.
 ```
 src/MyApp.Api/
   Features/
-    Orders/CreateOrder.cs    # Request + Handler + Response + Endpoint
-    Orders/GetOrder.cs
-  Common/
-    Behaviors/ValidationBehavior.cs
-    Persistence/AppDbContext.cs
+    CreateOrder/             # Endpoint, Handler, Request, Validator
+    GetOrder/
+  Persistence/AppDbContext.cs
 ```
 
-**Best for:** CRUD-heavy apps, APIs, MVPs, small-medium teams, short-medium lifetime.
+**Best for:** One business area, small APIs, MVPs, short-lived tools.
 **Load skill:** `vertical-slice`
 
 ### Clean Architecture (CA)
@@ -140,22 +156,6 @@ src/
 **Best for:** Complex domains, specialized vocabulary, strict invariants, experienced teams.
 **Load skill:** `ddd` + `clean-architecture`
 
-### Modular Monolith
-
-Independent modules in a single deployable unit, each with its own architecture internally.
-
-```
-src/
-  MyApp.Host/                # Wires modules together
-  Modules/
-    Orders/                  # Own features, own DbContext, own architecture
-    Catalog/                 # Can use VSA, CA, or DDD internally
-  MyApp.Shared/              # Integration event contracts only
-```
-
-**Best for:** Multiple bounded contexts, team-per-domain, future microservices extraction.
-**Load template:** `modular-monolith`
-
 ## Evolution Paths
 
 Architecture is not a one-time decision. Systems evolve. Here are the common migration paths:
@@ -163,10 +163,11 @@ Architecture is not a one-time decision. Systems evolve. Here are the common mig
 | From | To | Trigger | How |
 |------|----|---------|-----|
 | VSA | CA | Domain logic growing beyond handlers | Extract Domain + Application layers, keep features as use cases |
-| VSA | Modular Monolith | Multiple bounded contexts emerging | Group features into modules, add module boundaries |
+| VSA | Modular Slices | A second business area appears | Move features into `Modules/<Area>/`, add a Contracts project, give each module its own DbContext and schema |
 | CA | DDD + CA | Invariants becoming complex, primitive obsession | Introduce aggregates, value objects, domain events |
-| Monolith | Modular Monolith | Teams stepping on each other, shared database coupling | Split into modules with own DbContexts and schemas |
-| Modular Monolith | Microservices | Independent scaling needs, independent deployment | Extract modules into separate deployable services |
+| Layered monolith | Modular Slices | Teams stepping on each other, shared database coupling | Split into modules with own DbContexts, schemas and contracts |
+| Modular Slices | DDD inside a module | One module's rules outgrow its handlers | Introduce aggregates in that module only |
+| Modular Slices | Microservices | Independent scaling or deployment needs | Extract a module; its contracts become the API, its outbox forwards to a broker |
 
 ## Anti-patterns
 
@@ -181,8 +182,10 @@ src/MyApp.Application/Products/CreateProduct/CreateProductValidator.cs
 src/MyApp.Infrastructure/Persistence/ProductRepository.cs
 src/MyApp.Api/Endpoints/ProductEndpoints.cs
 
-// GOOD — VSA: 1 file for a simple CRUD feature
-src/MyApp.Api/Features/Products/CreateProduct.cs
+// GOOD — a slice: one folder, no layers to cross
+src/Modules/Catalog/Catalog/Features/CreateProduct/CreateProductEndpoint.cs
+src/Modules/Catalog/Catalog/Features/CreateProduct/CreateProductHandler.cs
+src/Modules/Catalog/Catalog/Features/CreateProduct/CreateProductRequest.cs
 ```
 
 ### DDD Everywhere
@@ -213,7 +216,7 @@ IdentityService (own repo, own DB, own CI/CD)
 NotificationService (own repo, own DB, own CI/CD)
 GatewayService (own repo, own CI/CD)
 
-// GOOD — start as a modular monolith, extract when you have evidence
+// GOOD — start with modular slices, extract a module when you have evidence
 src/
   Modules/Orders/
   Modules/Catalog/
@@ -224,26 +227,27 @@ src/
 ### Skipping the Questionnaire
 
 ```
-// BAD — "I always use Clean Architecture"
+// BAD — scaffolding before asking anything
 User: "Set up a new project for a todo app"
 Agent: *immediately scaffolds 4-project CA solution*
 
 // GOOD — ask first, then recommend
 User: "Set up a new project for a todo app"
 Agent: "Let me ask a few questions about your project to recommend the best architecture..."
-Agent: *runs questionnaire, recommends VSA for low-complexity app*
+Agent: *runs questionnaire: one area, one developer, so recommends single-project VSA*
 ```
 
 ## Decision Guide
 
 | Scenario | Recommendation |
 |----------|---------------|
-| New project, unknown requirements | Run the questionnaire |
-| Simple CRUD API, 1-3 developers | VSA |
-| Medium complexity, long-lived, experienced team | Clean Architecture |
-| Complex domain, specialized vocabulary | DDD + Clean Architecture |
-| Multiple bounded contexts, multiple teams | Modular Monolith |
-| Existing N-tier codebase, needs modernization | Clean Architecture (familiar migration) |
-| MVP / startup, speed is priority | VSA |
-| Regulatory / compliance-heavy | Clean Architecture or DDD (enforced boundaries) |
-| Will need independent scaling later | Modular Monolith (extraction-ready) |
+| New business application | Modular slices; confirm with the questionnaire |
+| New project, unknown requirements | Start from modular slices, run the questionnaire |
+| Simple single-area API, 1-3 developers | VSA (single project, same slice conventions) |
+| Several business areas or teams | Modular slices |
+| Complex domain, specialized vocabulary | Modular slices with DDD inside the complex modules, or DDD + Clean Architecture |
+| Existing N-tier codebase, needs modernization | Clean Architecture (familiar migration) or modular slices if areas are clear |
+| MVP / startup, speed is priority | VSA, or modular slices with two or three modules if areas are already known |
+| Regulatory / compliance-heavy | Modular slices or Clean Architecture; both enforce boundaries in tests |
+| Will need independent scaling later | Modular slices (extraction-ready) |
+| Existing codebase with its own architecture | Keep it |

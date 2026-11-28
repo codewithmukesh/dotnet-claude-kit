@@ -31,15 +31,15 @@ Instinct operations (status, export, import) are modes of the `instinct-system` 
 
 ---
 
-## Skills (52 total)
+## Skills (53 total)
 
-17 are the workflow skills listed under Slash Commands above; the remaining 35 are knowledge skills:
+17 are the workflow skills listed under Slash Commands above; the remaining 36 are knowledge skills:
 
-### .NET Domain (32)
+### .NET Domain (33)
 
 | Category | Skills |
 |----------|--------|
-| Architecture | architecture-advisor, clean-architecture, ddd, vertical-slice, project-structure |
+| Architecture | architecture-advisor, modular-slices, clean-architecture, ddd, vertical-slice, project-structure |
 | API | minimal-api, api-versioning, openapi, scalar, authentication, error-handling |
 | Data | ef-core, configuration |
 | Infrastructure | docker, container-publish, ci-cd, aspire, dependency-injection |
@@ -83,11 +83,11 @@ Instinct operations (status, export, import) are modes of the `instinct-system` 
 | Rule File | Scope | Key Enforcement |
 |-----------|-------|----------------|
 | `coding-style.md` | All C# files | File-scoped namespaces, primary constructors, sealed, records, collection expressions |
-| `architecture.md` | Solution structure | No repo over EF, feature folders, dependency direction, shared kernel contracts only |
+| `architecture.md` | Solution structure | Modular slices default, one IEndpoint per feature, no repo over EF, dependency direction, contracts-only module boundaries |
 | `security.md` | All code | No hardcoded secrets, parameterized queries, explicit auth, HTTPS, no PII in logs |
 | `testing.md` | Test projects | Integration-first, Testcontainers, AAA, behavior over implementation, no InMemory DB |
 | `performance.md` | All code | CancellationToken, TimeProvider, IHttpClientFactory, HybridCache, async all the way |
-| `error-handling.md` | All code | Result pattern, ProblemDetails, no broad catch, IExceptionHandler, boundary validation |
+| `error-handling.md` | All code | TypedResults unions, ProblemDetails with stable codes, no broad catch, IExceptionHandler, boundary validation |
 | `git-workflow.md` | Git operations | Conventional commits, atomic commits, branch naming, never force-push main |
 | `agents.md` | Agent interactions | MCP-first, subagent routing, skill loading, model selection |
 | `hooks.md` | Hook responses | Auto-accept format, never skip pre-commit, review post-test analysis |

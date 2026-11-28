@@ -64,14 +64,14 @@ Agents load skills in dependency order. Core skills load first.
 
 | Agent | Skills |
 |-------|--------|
-| dotnet-architect | modern-csharp, architecture-advisor, project-structure, scaffold, project-setup + conditional: vertical-slice, clean-architecture, ddd |
+| dotnet-architect | modern-csharp, architecture-advisor, project-structure, scaffold, project-setup + conditional: modular-slices (default), vertical-slice, clean-architecture, ddd |
 | api-designer | modern-csharp, minimal-api, api-versioning, authentication, error-handling |
 | ef-core-specialist | modern-csharp, ef-core, configuration, migrate |
 | test-engineer | modern-csharp, testing |
 | security-auditor | modern-csharp, authentication, configuration |
 | performance-analyst | modern-csharp, caching |
 | devops-engineer | modern-csharp, docker, ci-cd, aspire |
-| code-reviewer | modern-csharp, code-review, convention-learner + contextual (loads relevant skills incl. clean-architecture, ddd based on files under review) |
+| code-reviewer | modern-csharp, code-review, convention-learner + contextual (loads relevant skills incl. modular-slices, clean-architecture, ddd based on files under review) |
 | build-error-resolver | modern-csharp, build-fix + contextual: ef-core, dependency-injection |
 | refactor-cleaner | modern-csharp, de-sloppify + contextual: testing, ef-core |
 | app-engineer | modern-csharp + contextual: console-cli, desktop-mvvm, avalonia, native-aot, dependency-injection, configuration |

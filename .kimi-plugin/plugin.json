@@ -1,7 +1,7 @@
 {
   "name": "dotnet-agent-kit",
   "version": "0.14.0",
-  "description": "The definitive companion for .NET developers using Claude Code and other AI coding agents. 52 skills (including 17 slash-command workflows), 11 agents, 10 rules, 7 templates, 24 MCP tools, and automation hooks for modern .NET 10 / C# 14.",
+  "description": "The definitive companion for .NET developers using Claude Code and other AI coding agents. 53 skills (including 17 slash-command workflows), 11 agents, 10 rules, 7 templates, 24 MCP tools, and automation hooks for modern .NET 10 / C# 14.",
   "author": {
     "name": "Mukesh Murugan",
     "url": "https://codewithmukesh.com"

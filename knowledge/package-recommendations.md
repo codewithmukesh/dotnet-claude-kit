@@ -29,27 +29,25 @@ The version ranges below (e.g., "13.x") indicate the **minimum recommended major
 
 ## Mediator / In-Process Messaging
 
-### Mediator (Recommended Default)
+### No mediator (Recommended Default)
 
-- **Package:** `Mediator.Abstractions` + `Mediator.SourceGenerator` (3.x)
+- **Package:** none
+- **Rationale:** The kit's default architecture (modular slices, ADR-008) injects each feature's handler straight into its endpoint. A handler is called from one place, validation runs in one endpoint filter, and "go to definition" keeps working. Nothing to license or upgrade. See the `modular-slices` skill.
+- **When NOT to use:** If your team relies on pipeline behaviors for many cross-cutting concerns (transactions, logging, caching) across hundreds of handlers, a source-generated mediator can be worth the indirection.
+
+### Mediator (Alternative)
+
+- **Package:** `Mediator.Abstractions` + `Mediator.SourceGenerator`
 - **License:** MIT (free, no commercial restrictions)
-- **Rationale:** Source-generated mediator with a near-identical API to MediatR (`IRequest<T>`, `IRequestHandler<T,R>`, `IPipelineBehavior<T,R>`, `ISender`). No reflection, Native AOT compatible, and significantly faster than MediatR in benchmarks. Registration: `services.AddMediator()`. 5M+ NuGet downloads, actively maintained.
-- **When NOT to use:** If your application has fewer than 5 features and the indirection adds complexity without benefit. If you need message durability or distributed messaging — use Wolverine instead. If you want the absolute simplest approach, use raw handler classes injected directly.
-
-### Wolverine
-
-- **Package:** `WolverineFx` (6.x)
-- **License:** MIT (free, no commercial restrictions)
-- **Rationale:** Combines mediator + messaging in one library. Built-in outbox, saga support, and direct integration with RabbitMQ/Azure Service Bus. Convention-based handlers (no interfaces). Good choice if you want a single library for both in-process and distributed messaging, avoiding the need for a separate MassTransit dependency.
-- **v6 note:** Wolverine 6 changed runtime defaults, removed deprecated APIs, and moved namespaces. Migrating from 5.x? Use `RestoreV5Defaults()` at the top of the `UseWolverine` lambda to adopt the 6.x API without the new defaults. See the [migration guide](https://wolverinefx.net/guide/migration).
-- **When NOT to use:** If you only need a simple in-process mediator without messaging (use Mediator instead). If your team prefers explicit interfaces over convention-based discovery.
+- **Rationale:** Source-generated mediator with a near-identical API to MediatR (`IRequest<T>`, `IRequestHandler<T,R>`, `IPipelineBehavior<T,R>`, `ISender`). No reflection, Native AOT compatible, and faster than MediatR. Registration: `services.AddMediator()`. The right pick when you do want a mediator.
+- **When NOT to use:** For new projects following the kit default (inject handlers directly). For durable or cross-process messaging: a mediator is in-memory only; use the per-module outbox instead (see Messaging below).
 
 ### MediatR (Commercial License)
 
 - **Package:** `MediatR`
-- **License:** Lucky Penny Software dual license since v13: RPL-1.5 (copyleft, free if you accept reciprocal obligations) or paid commercial. **Most commercial teams need a paid license** (free community tier for companies under $5M revenue) (activated via `MEDIATR_LICENSE_KEY` / `LUCKYPENNY_LICENSE_KEY`). Versions ≤12.x remain MIT but are unsupported.
-- **Rationale:** Widely adopted, but no longer free for most commercial use. Prefer the source-generated Mediator library above, or plain hand-written handlers (no mediator at all) for new projects. Use MediatR only if your organization already holds a licence.
-- **When NOT to use:** For new projects — use `Mediator` (source-generated, MIT, faster) or Wolverine instead. The commercial license adds cost without technical advantage over the MIT alternatives.
+- **License:** Lucky Penny Software dual license since v13: RPL-1.5 (copyleft, free if you accept reciprocal obligations) or paid commercial. **Most commercial teams need a paid license** (activated via `MEDIATR_LICENSE_KEY` / `LUCKYPENNY_LICENSE_KEY`). Versions 12.x and below remain MIT but are unsupported.
+- **Rationale:** Only for codebases that already depend on it and hold a licence. It offers nothing the MIT `Mediator` package or direct handler injection does not.
+- **When NOT to use:** For new projects. See `knowledge/mediatr-to-mediator-migration.md` to move off it.
 
 ---
 
@@ -134,20 +132,32 @@ The version ranges below (e.g., "13.x") indicate the **minimum recommended major
 
 ## Messaging / Event Bus
 
-### Wolverine (Recommended Default)
+### Built-in per-module outbox and inbox (Recommended Default)
 
-- **Package:** `WolverineFx` (6.x), transport packages (e.g., `WolverineFx.RabbitMQ`, `WolverineFx.AzureServiceBus`)
-- **License:** MIT (free, no commercial restrictions)
-- **Rationale:** Modern message bus with built-in outbox, saga support, and direct integration with RabbitMQ/Azure Service Bus. Also doubles as an in-process mediator, letting you use a single library for both. Transport-agnostic, convention-based handlers, and source-generated dispatch for high performance. If you already use Wolverine as your mediator, this is the natural choice for messaging too.
-- **v6 note:** v6 changed defaults, removed APIs, and moved namespaces — use `RestoreV5Defaults()` when upgrading from 5.x without adopting new runtime defaults ([migration guide](https://wolverinefx.net/guide/migration)).
-- **When NOT to use:** For very simple queue consumption where the raw Azure SDK or RabbitMQ client is sufficient. If your team is heavily invested in MassTransit patterns (state machines, consumer definitions) and migration cost is not justified.
+- **Package:** none (your own code on EF Core + PostgreSQL)
+- **Rationale:** Inside one deployable, modules publish integration events with `db.Publish(evt, clock)`, which writes an outbox row in the same transaction as the business change. A `BackgroundService` in the Worker host delivers due events to `IEventConsumer<T>` implementations, each committed together with an inbox row so the effect happens once. No broker, no messaging library, and the same transaction guarantees a library outbox gives you. Full code: `skills/modular-slices/references/outbox.md`.
+- **When NOT to use:** When events must leave the process (another service or system consumes them). Keep the outbox and forward from it to a broker, using one of the options below.
+
+### Hangfire (Scheduled and Recurring Jobs)
+
+- **Package:** `Hangfire.Core`, `Hangfire.AspNetCore`, `Hangfire.PostgreSql`
+- **License:** LGPL 3.0 for the core (free for commercial use); Hangfire Pro is paid but not needed for normal use
+- **Rationale:** Cron schedules, retries, and a dashboard for "run this every night" work, stored in the same PostgreSQL database. Runs in the Worker host. Each module registers its own recurring jobs.
+- **When NOT to use:** For one or two simple loops, a `BackgroundService` with `PeriodicTimer` is enough. For reacting to events, use the outbox, not a job.
+
+### Azure Service Bus / RabbitMQ clients (External Brokers)
+
+- **Package:** `Azure.Messaging.ServiceBus`, `RabbitMQ.Client` (Aspire client integrations: `Aspire.Azure.Messaging.ServiceBus`, `Aspire.RabbitMQ.Client`)
+- **License:** MIT (Azure SDK); Apache 2.0 / MPL 2.0 (RabbitMQ client)
+- **Rationale:** When the outbox dispatcher has to hand events to another service, the official clients are small, well supported, and add no abstraction you do not need. Pair them with the outbox so publishing stays transactional.
+- **When NOT to use:** When you need sagas, a transport abstraction, or consumer pipelines across many services; that is where MassTransit earns its place.
 
 ### MassTransit (Commercial License from v9)
 
-- **Package:** `MassTransit` (9.x, current 9.1.x), transport packages (e.g., `MassTransit.RabbitMQ`, `MassTransit.Azure.ServiceBus.Core`)
-- **License:** **v9 is released and requires a commercial license** (tiered pricing, no per-seat limits). v8 remains Apache 2.0 with security patches through end of 2026, after which it is end-of-life.
-- **Rationale:** The most mature message bus abstraction for .NET. Transactional outbox, sagas, state machines, retry policies, and dead-letter handling built in. Excellent Aspire integration. Consider if your organization already has a MassTransit license or is on v8 and plans to stay.
-- **When NOT to use:** For new projects — use Wolverine instead (MIT, similar capabilities). If you are using Wolverine for both mediator and messaging (avoid two overlapping abstractions). If you only need simple in-process pub/sub.
+- **Package:** `MassTransit`, transport packages (e.g., `MassTransit.RabbitMQ`, `MassTransit.Azure.ServiceBus.Core`)
+- **License:** **v9 and later require a commercial license.** v8 remains Apache 2.0 with security patches through end of 2026, after which it is end-of-life.
+- **Rationale:** The most mature .NET message bus abstraction for distributed systems: transport-agnostic consumers, transactional outbox, sagas and state machines, retries and dead-lettering. Consider it when you have several services exchanging messages and budget for the licence.
+- **When NOT to use:** For module-to-module events inside one deployable (use the built-in outbox). If a single broker and a few consumers are all you need (use the broker client directly).
 
 ---
 
@@ -183,7 +193,7 @@ The version ranges below (e.g., "13.x") indicate the **minimum recommended major
 
 - **Package:** `Microsoft.Extensions.Http.Resilience` (wraps Polly v8), or `Polly.Core` directly
 - **Rationale:** The standard resilience library for .NET. v8 introduces resilience pipelines (replacing the older policy API). Built-in strategies: retry, circuit breaker, timeout, rate limiter, hedging. Integrates with `IHttpClientFactory` via `AddStandardResilienceHandler()`.
-- **When NOT to use:** For internal service calls within the same process. If your only need is a simple retry that `Polly.Core` could handle without the full HTTP resilience stack. If you are using Wolverine or MassTransit, which have their own built-in retry and circuit breaker mechanisms.
+- **When NOT to use:** For internal service calls within the same process. If your only need is a simple retry that `Polly.Core` could handle without the full HTTP resilience stack. For message consumers under MassTransit, which has its own retry and circuit breaker mechanisms.
 
 ---
 

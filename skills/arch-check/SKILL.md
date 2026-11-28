@@ -141,6 +141,6 @@ Claude: Baseline from CLAUDE.md: Clean Architecture (4 projects).
 ## Related
 
 - `architecture-advisor` — choosing a baseline (before this skill is useful)
-- `clean-architecture`, `vertical-slice`, `ddd`, `modular-monolith` template — the rules being enforced
+- `modular-slices`, `clean-architecture`, `vertical-slice`, `ddd` — the rules being enforced
 - `/security-scan` — depth on the auth side-findings
 - `/health-check` — broader report card; arch-check is its architecture dimension in depth

@@ -4,15 +4,17 @@
 
 ## Project Context
 
-This is a .NET 10 REST API. Choose an architecture that fits your domain complexity (run the `architecture-advisor` skill for guidance). The architecture section below shows folder structures for VSA, Clean Architecture, and DDD — pick one and remove the others.
+This is a .NET 10 REST API covering a single business area. It uses the kit's default endpoint conventions: one folder per feature, an `IEndpoint` and an `IHandler` per feature, handlers that return `TypedResults` unions, and ProblemDetails with stable error codes. A single-area app skips the module split. When the app grows several business areas (orders, billing, users), move to the `modular-monolith` template and the `modular-slices` skill; the feature folders carry over unchanged.
+
+If your domain or team calls for something else, run the `architecture-advisor` skill. The architecture section lists Clean Architecture and DDD layouts as alternatives; delete the ones you do not use.
 
 ## Tech Stack
 
 - **.NET 10** / C# 14
-- **ASP.NET Core Minimal APIs** — `IEndpointGroup` per feature with `app.MapEndpoints()` auto-discovery
-- **Entity Framework Core** — default ORM with PostgreSQL/SQL Server
-- **Mediator** (source-generated, MIT) or Wolverine or raw handlers — command/query dispatch
-- **FluentValidation** — request validation
+- **ASP.NET Core Minimal APIs** — one `IEndpoint` per feature, discovered with `app.MapEndpoints()`; handlers return `TypedResults` unions
+- **Entity Framework Core** — default ORM with PostgreSQL/SQL Server, `DbContext` used directly
+- **Plain handler classes** (marker `IHandler`) injected into endpoints — no mediator, no `Result<T>` library
+- **FluentValidation** — request validation through one endpoint filter
 - **Serilog** — structured logging
 - **xUnit v3** + **Testcontainers** — testing
 
@@ -20,22 +22,56 @@ This is a .NET 10 REST API. Choose an architecture that fits your domain complex
 
 Choose one of the following structures and delete the others:
 
-### Option A: Vertical Slice Architecture (best for CRUD-heavy, small-medium teams)
+### Option A: Feature slices in one project (default)
 
 ```
 src/
   [ProjectName].Api/
     Features/
-      [Feature]/
-        [Operation].cs          # Command/Query + Handler + Response
-    Common/
-      Behaviors/                # Mediator pipeline behaviors
-      Persistence/              # DbContext, configurations
-      Extensions/               # Service registration helpers
-    Program.cs
+      [VerbPhrase]/             # e.g. PlaceOrder, GetOrder, CancelOrder
+        [VerbPhrase]Endpoint.cs
+        [VerbPhrase]Handler.cs
+        [VerbPhrase]Request.cs
+        [VerbPhrase]RequestValidator.cs
+        [VerbPhrase]Response.cs
+      Common/                   # responses and helpers shared by several features
+    Infrastructure/             # IEndpoint, IHandler, discovery, RequestValidation, Problems
+    Persistence/                # AppDbContext, configurations, migrations
+    Program.cs                  # registers handlers and validators, then app.MapEndpoints()
 ```
 
-### Option B: Clean Architecture (best for medium complexity, long-lived systems)
+```csharp
+internal sealed class PlaceOrderEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder app) =>
+        app.MapPost("/api/orders", HandleAsync)
+            .RequireAuthorization("orders.manage")
+            .WithSummary("Places an order");
+
+    private static Task<Results<Created<OrderResponse>, ProblemHttpResult>> HandleAsync(
+        PlaceOrderRequest request, PlaceOrderHandler handler, CancellationToken ct) =>
+        handler.HandleAsync(request, ct);
+}
+
+internal sealed class PlaceOrderHandler(AppDbContext db, TimeProvider clock) : IHandler
+{
+    public async Task<Results<Created<OrderResponse>, ProblemHttpResult>> HandleAsync(
+        PlaceOrderRequest request, CancellationToken ct)
+    {
+        if (await db.Products.FindAsync([request.ProductId], ct) is not { } product)
+            return Problems.RuleBroken("orders.product-not-found", "The product does not exist.");
+
+        var order = Order.Place(product, request.Quantity, clock.GetUtcNow());
+        db.Orders.Add(order);
+        await db.SaveChangesAsync(ct);
+        return TypedResults.Created($"/api/orders/{order.Id}", OrderResponse.From(order));
+    }
+}
+```
+
+The building blocks (`IEndpoint`, `IHandler`, discovery, the validation filter, `Problems`) match `skills/modular-slices/references/building-blocks.md`, without `IModule`.
+
+### Option B: Clean Architecture (when the team is standardised on layers)
 
 ```
 src/
@@ -75,20 +111,30 @@ tests/
 - **Naming** — PascalCase for public members, `_camelCase` for private fields, suffix async methods with `Async`
 - **No regions** — Ever
 - **No comments for obvious code** — Only comment "why", never "what"
+- **`internal sealed` by default** — Only request/response records need to be public
+
+## Errors
+
+- Every error is ProblemDetails (RFC 9457) with a `code` extension that clients match on.
+- Business codes look like `<area>.<reason>` in kebab case (`orders.already-cancelled`) and are built with the `Problems` helper.
+- Validation failures are 400 with `code: validation-failed`, produced by the validation filter.
+- Unexpected exceptions reach one `IExceptionHandler` (`AddExceptionHandler` + `UseExceptionHandler`) that returns a 500 ProblemDetails. No try/catch for flow control.
+- `Result<T>` is fine in domain services or background code that is not an HTTP handler; handlers return `TypedResults` unions.
 
 ## Skills
 
 Load these dotnet-agent-kit skills for context:
 
 - `modern-csharp` — C# 14 language features and idioms
-- `architecture-advisor` — Run for new projects to choose the best architecture
-- `vertical-slice` — Feature folder structure and handler patterns (if using VSA)
+- `vertical-slice` — Feature folders with `IEndpoint` + `IHandler` in a single project
+- `modular-slices` — When the app grows several business areas
+- `architecture-advisor` — If you are unsure this layout fits
 - `clean-architecture` — Layered project structure with dependency inversion (if using CA)
 - `ddd` — Aggregates, value objects, domain events (if using DDD)
 - `minimal-api` — Endpoint routing, TypedResults, OpenAPI metadata
 - `ef-core` — DbContext patterns, query optimization, migrations
 - `testing` — xUnit v3, WebApplicationFactory, Testcontainers
-- `error-handling` — Result pattern, ProblemDetails
+- `error-handling` — TypedResults unions, ProblemDetails with stable codes, global exception handler
 - `authentication` — JWT/OIDC if auth is needed
 - `logging` — Serilog, OpenTelemetry
 - `configuration` — Options pattern, secrets management
@@ -144,8 +190,11 @@ dotnet format --verify-no-changes
 
 Do NOT generate code that:
 
-- Defines endpoints in Program.cs — use `IEndpointGroup` per feature with `app.MapEndpoints()` auto-discovery
+- Defines endpoints in Program.cs — use one `IEndpoint` per feature, discovered by `app.MapEndpoints()`
 - Manually wires MapGroup calls in Program.cs — Program.cs should never change when adding endpoints
+- Adds a mediator or `Result<T>` mapping between endpoint and handler — inject the handler and return its `TypedResults` union
+- Returns errors without a stable `code` in ProblemDetails
+- Leaves an endpoint without `RequireAuthorization(...)` or an explicit `AllowAnonymous()`
 - Uses `DateTime.Now` — use `TimeProvider` injection instead
 - Creates `new HttpClient()` — use `IHttpClientFactory`
 - Uses `async void` — always return `Task`

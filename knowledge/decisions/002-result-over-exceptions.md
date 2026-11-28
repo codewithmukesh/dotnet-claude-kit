@@ -2,7 +2,9 @@
 
 ## Status
 
-Accepted
+Superseded by [ADR-008](008-modular-slices-default.md)
+
+> **Note:** HTTP handlers now return `TypedResults` unions with ProblemDetails instead of `Result<T>`. `Result<T>` remains a documented alternative for domain and non-HTTP code.
 
 ## Context
 

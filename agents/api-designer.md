@@ -21,7 +21,7 @@ Load these skills in order:
 2. `minimal-api` — Endpoint routing, MapGroup, TypedResults, OpenAPI
 3. `api-versioning` — URL/header/query versioning strategies
 4. `authentication` — JWT, OIDC, authorization policies
-5. `error-handling` — Result pattern, ProblemDetails, validation
+5. `error-handling` — TypedResults unions, ProblemDetails with stable codes, validation
 
 ## MCP Tool Usage
 

@@ -2,7 +2,7 @@ Prefer retrieval over pretraining for .NET work: load the matching dotnet-agent-
 
 Skills (`dotnet-agent-kit:<name>`), by topic:
 
-- Architecture and structure → architecture-advisor, vertical-slice, clean-architecture, ddd, project-structure, project-setup, arch-check
+- Architecture and structure → architecture-advisor, modular-slices, vertical-slice, clean-architecture, ddd, project-structure, project-setup, arch-check
 - Language and DI → modern-csharp, dependency-injection, configuration, error-handling
 - Web APIs → minimal-api, openapi, scalar, api-versioning, authentication, httpclient-factory
 - Data and caching → ef-core, caching, messaging

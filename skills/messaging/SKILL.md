@@ -1,297 +1,303 @@
 ---
 name: messaging
 description: >
-  Asynchronous messaging patterns for .NET applications. Covers Wolverine and
-  MassTransit, outbox pattern, saga and choreography, and broker configuration
-  for RabbitMQ and Azure Service Bus.
-  Load this skill when implementing event-driven communication, background
-  processing, module-to-module messaging, or when the user mentions "Wolverine",
-  "MassTransit", "message bus", "RabbitMQ", "Azure Service Bus", "event",
-  "publish", "consumer", "outbox", "saga", "integration event", "queue",
-  or "pub/sub".
+  Asynchronous messaging for .NET applications. The default is a built-in
+  per-module outbox and inbox with a background worker that delivers
+  integration events between modules in one database, plus Hangfire or a
+  BackgroundService for scheduled jobs. For events that leave the process it
+  covers forwarding from the outbox to Azure Service Bus or RabbitMQ with the
+  official clients, or MassTransit (commercial licence from v9).
+  Load this skill when the user mentions "outbox", "inbox", "integration event",
+  "domain event between modules", "publish", "consumer", "background worker",
+  "event delivery", "at-least-once", "idempotent consumer", "Hangfire",
+  "recurring job", "scheduled job", "MassTransit", "Azure Service Bus",
+  "RabbitMQ", "message bus", "queue", "saga", or "pub/sub".
+  Do NOT use it for in-process request handling (handlers are injected directly;
+  see modular-slices) or for HTTP client retries (see resilience).
 ---
 
 # Messaging
 
+The per-module outbox code itself lives in `skills/modular-slices/references/outbox.md`. This skill covers when to use it, how to consume events safely, scheduled jobs, and what to add when events must reach another service.
+
 ## Core Principles
 
-1. **Wolverine is the recommended default** — MIT licensed, combines mediator + messaging in one library with built-in outbox, saga support, and convention-based handlers. MassTransit is an alternative but requires a commercial license from v9.
-2. **Outbox pattern for reliability** — Always use the transactional outbox to ensure messages are published only when the database transaction succeeds.
-3. **Choreography for simple flows, saga for complex** — If a workflow has 2-3 steps, use event choreography. If it has compensating actions or complex state, use a saga.
-4. **Messages are contracts** — Put message types in a shared contracts project. Keep them as simple records with primitive types.
+1. **Built-in outbox first, broker later.** Inside one deployable, modules publish with `db.Publish(evt, clock)` into their own outbox table, in the same transaction as the change. A worker delivers events to consumers in other modules. This needs no broker and no library, and it gives the same guarantees a library outbox gives: the event exists if and only if the change committed.
+2. **Delivery is at-least-once, effects are exactly-once.** The dispatcher retries until a consumer succeeds, so a consumer can see an event twice. Each consumer runs in a transaction with an inbox row keyed by event ID and consumer name, so its effect happens once. Write consumers that are also safe to re-run anyway.
+3. **Events are contracts.** They are records in the publisher's `Contracts` project, with IDs and the facts that changed. The full type name is stored in the outbox, so a published event is never renamed or moved; add a new one instead.
+4. **Jobs and events are different things.** "Something happened, react to it" is an event through the outbox. "Do this every night" is a scheduled job in Hangfire or a `BackgroundService`. Do not fake schedules with self-publishing events.
+5. **Pick the broker client for what you need, not for what is popular.** One or two queues: the Azure Service Bus or RabbitMQ client. Many services with sagas and a transport abstraction: MassTransit, which requires a commercial licence from v9.
 
 ## Patterns
 
-### Wolverine Setup
+### Publishing an integration event
 
 ```csharp
-// Program.cs
-builder.Host.UseWolverine(opts =>
-{
-    // Auto-discover handlers from this assembly
-    opts.Discovery.IncludeAssembly(typeof(Program).Assembly);
+// Orders.Contracts/OrderPlaced.cs
+/// <summary>Published when an order is placed. Never rename or move: the type name is stored in the outbox.</summary>
+public sealed record OrderPlaced(Guid OrderId, decimal Total);
 
-    // RabbitMQ transport
-    opts.UseRabbitMq(rabbit =>
-    {
-        rabbit.HostName = "localhost";
-        // Or from configuration:
-        // rabbit.HostName = builder.Configuration["RabbitMq:Host"]!;
-    })
-    .AutoProvision()   // Create queues/exchanges automatically
-    .AutoPurgeOnStartup(); // Dev only — clear queues on startup
-
-    // Enable transactional outbox with EF Core
-    opts.Services.AddDbContextWithWolverineIntegration<AppDbContext>(x =>
-        x.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
-
-    opts.Policies.AutoApplyTransactions(); // Wrap handlers in DB transactions
-});
+// Orders/Features/PlaceOrder/PlaceOrderHandler.cs
+db.Orders.Add(order);
+db.Publish(new OrderPlaced(order.Id, order.Total), clock);
+await db.SaveChangesAsync(ct);   // order row and outbox row commit together
 ```
 
-**Why**: `UseWolverine()` registers handler discovery, transport, and outbox in one place. `AutoProvision()` eliminates manual broker setup during development.
+**Why**: there is no moment where the order is saved but the event is lost, or the event is sent for an order that rolled back.
 
-### Publishing Events
-
-Wolverine supports two publishing styles: cascading messages (return values) and explicit publishing.
+### Consuming in another module
 
 ```csharp
-// Message contract (in shared Contracts project)
-public record OrderCreated(Guid OrderId, string CustomerId, decimal Total, DateTimeOffset CreatedAt);
-
-// Style 1: Cascading messages — return the event from the handler
-// Wolverine automatically publishes returned messages after the handler completes.
-public static class CreateOrder
+// Billing/Events/InvoiceOrders.cs
+internal sealed class InvoiceOrders(BillingDbContext db, TimeProvider clock) : IEventConsumer<OrderPlaced>
 {
-    public record Command(string CustomerId, List<OrderItem> Items);
-    public record Response(Guid OrderId, decimal Total);
-
-    public static async Task<(Response, OrderCreated)> HandleAsync(
-        Command command, AppDbContext db, TimeProvider clock, CancellationToken ct)
+    public async Task ConsumeAsync(OrderPlaced message, CancellationToken ct)
     {
-        var order = Order.Create(command.CustomerId, command.Items, clock.GetUtcNow());
-        db.Orders.Add(order);
+        // Safe to re-run even without the inbox: check before acting.
+        if (await db.Invoices.AnyAsync(i => i.OrderId == message.OrderId, ct))
+            return;
+
+        db.Invoices.Add(Invoice.For(message.OrderId, message.Total, clock.GetUtcNow()));
         await db.SaveChangesAsync(ct);
-
-        var response = new Response(order.Id, order.Total);
-        var @event = new OrderCreated(order.Id, order.CustomerId, order.Total, order.CreatedAt);
-
-        return (response, @event); // Both are published automatically
     }
 }
+
+// BillingModule.AddServices
+services.AddEventConsumer<OrderPlaced, InvoiceOrders, BillingDbContext>();
 ```
 
+**Why**: the consumer depends only on `Orders.Contracts`. The third type argument names the consuming module's context, which holds the inbox row and the consumer's changes in one transaction.
+
+### Running delivery in the Worker host only
+
 ```csharp
-// Style 2: Explicit publishing via IMessageBus
-public static class CreateOrder
-{
-    public record Command(string CustomerId, List<OrderItem> Items);
-    public record Response(Guid OrderId, decimal Total);
-
-    public static async Task<Response> HandleAsync(
-        Command command, AppDbContext db, IMessageBus bus, TimeProvider clock, CancellationToken ct)
-    {
-        var order = Order.Create(command.CustomerId, command.Items, clock.GetUtcNow());
-        db.Orders.Add(order);
-        await db.SaveChangesAsync(ct);
-
-        await bus.PublishAsync(new OrderCreated(
-            order.Id, order.CustomerId, order.Total, order.CreatedAt));
-
-        return new Response(order.Id, order.Total);
-    }
-}
+// Worker/Program.cs
+var builder = Host.CreateApplicationBuilder(args);
+builder.AddServiceDefaults();
+builder.AddModule<OrdersModule>();
+builder.AddModule<BillingModule>();
+builder.Services.AddOutboxWorker();   // BackgroundService polling every module's outbox
+builder.Build().Run();
 ```
 
-**Why**: Cascading messages (tuple return) are simpler and testable — the handler is a pure function. Use explicit `IMessageBus` when publishing is conditional or requires multiple events.
+The Api host adds the same modules but not `AddOutboxWorker()`: it publishes, it does not deliver. Several Worker replicas can run safely because the dispatcher reads with `FOR UPDATE SKIP LOCKED`.
 
-### Consuming Events
+Tune delivery through the `Outbox` configuration section (`PollInterval`, `BatchSize`, `MaxAttempts`, retry delays). Failed events stay in the table with `failed_at` and the exception type, so they can be inspected and replayed by clearing `failed_at`.
 
-Wolverine uses convention-based handlers — no interface, no base class. Just a `Handle` method with the message type as the first parameter.
+### Testing event flows
 
 ```csharp
-// Notifications module — handles OrderCreated from Orders module
-public static class OrderCreatedHandler
-{
-    public static async Task HandleAsync(
-        OrderCreated message, NotificationsDbContext db, ILogger logger, CancellationToken ct)
-    {
-        logger.LogInformation("Processing OrderCreated: {OrderId}", message.OrderId);
+await client.PostAsJsonAsync("/api/v1/orders", new PlaceOrderRequest(productId, 2), ct);
 
-        var notification = new OrderNotification(message.OrderId, message.CustomerId);
-        db.Notifications.Add(notification);
+await fixture.Factory.Services.GetRequiredService<IOutboxDispatcher>().DispatchPendingAsync(ct);
+
+var invoices = await client.GetFromJsonAsync<List<InvoiceResponse>>("/api/v1/billing/invoices", ct);
+Assert.Single(invoices!);
+```
+
+**Why**: tests never start the worker loop. Calling the dispatcher directly makes event delivery deterministic.
+
+### Scheduled jobs with Hangfire
+
+```csharp
+// Worker/Program.cs
+builder.Services.AddHangfire((provider, config) => config
+    .UseSimpleAssemblyNameTypeSerializer()
+    .UseRecommendedSerializerSettings()
+    .UsePostgreSqlStorage(o => o.UseNpgsqlConnection(builder.Configuration.GetConnectionString("app"))));
+builder.Services.AddHangfireServer();
+
+// BillingModule: registered after the host starts, e.g. from an IHostedService
+recurringJobs.AddOrUpdate<SendOverdueReminders>(
+    "billing.send-overdue-reminders",
+    job => job.RunAsync(CancellationToken.None),
+    Cron.Daily(6));
+
+internal sealed class SendOverdueReminders(BillingDbContext db, TimeProvider clock)
+{
+    public async Task RunAsync(CancellationToken ct)
+    {
+        var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+        var overdue = await db.Invoices.Where(i => i.DueOn < today && i.PaidAt == null).ToListAsync(ct);
+        foreach (var invoice in overdue)
+            db.Publish(new InvoiceOverdue(invoice.Id, invoice.OrderId), clock);
         await db.SaveChangesAsync(ct);
     }
 }
 ```
 
-**Why**: Convention-based handlers have zero ceremony. Wolverine discovers them by signature: any public method named `Handle`/`HandleAsync`/`Consume`/`ConsumeAsync` with the message type as the first parameter.
+**Why**: Hangfire gives cron schedules, retries and a dashboard, stored in the same database. Job IDs shaped like `<module>.<job>` keep jobs easy to find. A job that needs other modules to react publishes events rather than calling them.
 
-### Transactional Outbox
-
-Ensures messages are only published if the database transaction succeeds.
+### A simple periodic loop without Hangfire
 
 ```csharp
-// 1. Register DbContext with Wolverine integration
-builder.Host.UseWolverine(opts =>
+internal sealed partial class ExpireCarts(IServiceScopeFactory scopes, TimeProvider clock, ILogger<ExpireCarts> logger)
+    : BackgroundService
 {
-    opts.Services.AddDbContextWithWolverineIntegration<AppDbContext>(x =>
-        x.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
-
-    opts.Policies.AutoApplyTransactions();
-});
-
-// 2. DbContext — add Wolverine outbox tables
-public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
-{
-    public DbSet<Order> Orders => Set<Order>();
-
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        // Wolverine inbox/outbox tables — required for transactional messaging
-        modelBuilder.AddIncomingWolverineMessageTable();
-        modelBuilder.AddOutgoingWolverineMessageTable();
-    }
-}
-```
-
-**Why**: `AddDbContextWithWolverineIntegration` + `AutoApplyTransactions` wraps every handler in a transaction that includes outbox writes. Messages are only sent after the transaction commits — no dual-write problem.
-
-### Saga (Stateful Orchestration)
-
-Wolverine sagas use a `Saga<T>` base class with `Start` and `Handle` methods. Cascading messages drive the saga forward.
-
-```csharp
-public record OrderSagaState(Guid Id)
-{
-    public string? CustomerId { get; set; }
-    public bool PaymentReceived { get; set; }
-}
-
-public class OrderSaga : Saga<OrderSagaState>
-{
-    public Guid Id { get; set; }
-
-    // Start the saga when an OrderCreated event arrives
-    public static (OrderSagaState, ProcessPayment) Start(OrderCreated message)
-    {
-        var state = new OrderSagaState(message.OrderId)
+        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(5), clock);
+        while (await timer.WaitForNextTickAsync(stoppingToken))
         {
-            CustomerId = message.CustomerId
-        };
-
-        var command = new ProcessPayment(message.OrderId, message.Total);
-        return (state, command); // State is persisted, command is sent
+            try
+            {
+                await using var scope = scopes.CreateAsyncScope();
+                var db = scope.ServiceProvider.GetRequiredService<OrdersDbContext>();
+                var cutoff = clock.GetUtcNow().AddHours(-24);
+                await db.Carts.Where(c => c.UpdatedAt < cutoff).ExecuteDeleteAsync(stoppingToken);
+            }
+            catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
+            {
+                LogFailed(logger, ex);
+            }
+        }
     }
 
-    // Handle payment result
-    public CompleteOrder Handle(PaymentCompleted message)
-    {
-        PaymentReceived = true;
-        MarkCompleted(); // Ends the saga
-        return new CompleteOrder(Id);
-    }
-
-    // Compensating action on failure
-    public CancelOrder Handle(PaymentFailed message)
-    {
-        MarkCompleted();
-        return new CancelOrder(Id);
-    }
+    [LoggerMessage(Level = LogLevel.Error, Message = "Expiring carts failed; retrying on the next tick")]
+    private static partial void LogFailed(ILogger logger, Exception exception);
 }
 ```
 
-**Why**: Wolverine sagas use simple C# methods instead of a state machine DSL. Each handler returns cascading messages to drive the workflow. `MarkCompleted()` cleans up the saga state.
+**Why**: for one or two fixed-interval loops, `PeriodicTimer` with an injected `TimeProvider` is enough and testable. Move to Hangfire once you need cron expressions, a dashboard, or many jobs.
 
-### Alternative: MassTransit
+### Forwarding events to an external broker
 
-MassTransit is a mature alternative with a commercial license requirement from v9+. Key API surface:
+When another service must receive events, keep the outbox and register a consumer that forwards. The outbox still guarantees the event was stored with the change; the forwarder gets retries from the dispatcher.
 
 ```csharp
-// Setup
+internal sealed class ForwardOrderPlaced(ServiceBusSender sender) : IEventConsumer<OrderPlaced>
+{
+    public Task ConsumeAsync(OrderPlaced message, CancellationToken ct) =>
+        sender.SendMessageAsync(new ServiceBusMessage(BinaryData.FromObjectAsJson(message))
+        {
+            MessageId = $"order-placed-{message.OrderId}",   // lets Service Bus duplicate detection drop retries
+            Subject = nameof(OrderPlaced),
+        }, ct);
+}
+
+// OrdersModule.AddServices
+services.AddSingleton(provider => provider.GetRequiredService<ServiceBusClient>().CreateSender("orders"));
+services.AddEventConsumer<OrderPlaced, ForwardOrderPlaced, OrdersDbContext>();
+```
+
+Register the `ServiceBusClient` with the Aspire client integration (`builder.AddAzureServiceBusClient("messaging")`) or `RabbitMQ.Client` with `builder.AddRabbitMQClient("rabbit")`. On the receiving side, consume with a `ServiceBusProcessor` (or a RabbitMQ consumer) in a `BackgroundService`, one scope per message, and make the handler idempotent.
+
+### MassTransit for multi-service systems
+
+Use MassTransit when several services exchange many message types and you want a transport abstraction, consumer pipelines and sagas instead of writing them. MassTransit v9 and later require a commercial licence; v8 stays Apache 2.0 with security patches through 2026.
+
+```csharp
 builder.Services.AddMassTransit(x =>
 {
     x.SetKebabCaseEndpointNameFormatter();
     x.AddConsumers(typeof(Program).Assembly);
-    x.UsingRabbitMq((context, cfg) =>
+    x.AddEntityFrameworkOutbox<OrdersDbContext>(o => { o.UsePostgres(); o.UseBusOutbox(); });
+    x.UsingAzureServiceBus((context, cfg) =>
     {
-        cfg.Host(builder.Configuration.GetConnectionString("RabbitMq"));
+        cfg.Host(builder.Configuration.GetConnectionString("messaging"));
         cfg.ConfigureEndpoints(context);
     });
 });
 
-// Publishing
-await publishEndpoint.Publish(new OrderCreated(...), ct);
-
-// Consuming — requires IConsumer<T> interface
-public class OrderCreatedConsumer(AppDbContext db) : IConsumer<OrderCreated>
+internal sealed class OrderPlacedConsumer(ShippingDbContext db) : IConsumer<OrderPlaced>
 {
-    public async Task Consume(ConsumeContext<OrderCreated> context)
+    public async Task Consume(ConsumeContext<OrderPlaced> context)
     {
-        var message = context.Message;
-        // Handle event...
+        db.Shipments.Add(Shipment.For(context.Message.OrderId));
+        await db.SaveChangesAsync(context.CancellationToken);
     }
 }
-
-// Outbox
-x.AddEntityFrameworkOutbox<AppDbContext>(o =>
-{
-    o.UsePostgres();
-    o.UseBusOutbox();
-});
-
-// Saga — uses MassTransitStateMachine<TState>
-public class OrderSaga : MassTransitStateMachine<OrderSagaState> { /* ... */ }
 ```
 
-> **License note**: MassTransit v9+ requires a commercial license for production use. Wolverine (MIT) is the recommended default for new projects.
+If you adopt MassTransit, use its outbox instead of the built-in one for the services that use it; do not run two outboxes on one context.
+
+### Choreography vs saga
+
+For a two- or three-step flow (order placed, invoice raised, order marked paid), let each module react to the previous module's event. When a flow needs timeouts, compensation and state across many steps, model the state explicitly: a table owned by one module, updated by its consumers, with a scheduled job for timeouts. Reach for MassTransit sagas only when you already run MassTransit.
 
 ## Anti-patterns
 
-### Don't Publish Events Without Outbox
+### Publishing after SaveChanges
 
 ```csharp
-// BAD — if SaveChanges succeeds but Publish fails, data is inconsistent
+// BAD: if the process dies between the two lines, the event is lost
 await db.SaveChangesAsync(ct);
-await bus.PublishAsync(new OrderCreated(...));
+await sender.SendMessageAsync(new ServiceBusMessage(BinaryData.FromObjectAsJson(evt)), ct);
 
-// GOOD — use transactional outbox (messages are in the same transaction)
-// Configure AddDbContextWithWolverineIntegration() + AutoApplyTransactions()
-// Wolverine handles this automatically
+// GOOD: the event is part of the same transaction
+db.Publish(evt, clock);
+await db.SaveChangesAsync(ct);
 ```
 
-### Don't Put Complex Logic in Message Contracts
+### Consumers that are not idempotent
 
 ```csharp
-// BAD — behavior in a message
-public record OrderCreated(Guid OrderId)
+// BAD: a redelivery charges twice
+public async Task ConsumeAsync(OrderPlaced message, CancellationToken ct)
 {
-    public decimal CalculateShipping() => /* logic */; // DON'T
+    db.Invoices.Add(Invoice.For(message.OrderId, message.Total, clock.GetUtcNow()));
+    await db.SaveChangesAsync(ct);
 }
 
-// GOOD — messages are pure data
-public record OrderCreated(Guid OrderId, string CustomerId, decimal Total, DateTimeOffset CreatedAt);
+// GOOD: check for the effect first (the inbox also protects you, but brokers do not have one)
+if (await db.Invoices.AnyAsync(i => i.OrderId == message.OrderId, ct))
+    return;
 ```
 
-### Don't Use Fire-and-Forget for Important Events
+### Reaching into the publisher's data from a consumer
 
 ```csharp
-// BAD — no guarantee of delivery
-_ = Task.Run(() => bus.PublishAsync(new OrderCreated(...)));
+// BAD: Billing reads Orders' tables to fill in what the event left out
+var order = await ordersDb.Orders.FindAsync([message.OrderId], ct);
 
-// GOOD — await the publish (with outbox, this is transactional)
-await bus.PublishAsync(new OrderCreated(...));
+// GOOD: put the facts the consumer needs in the event, or call Orders' contract interface
+db.Invoices.Add(Invoice.For(message.OrderId, message.Total, clock.GetUtcNow()));
+```
+
+### Behaviour in event records
+
+```csharp
+// BAD
+public sealed record OrderPlaced(Guid OrderId, decimal Total)
+{
+    public decimal Tax() => Total * 0.2m;
+}
+
+// GOOD: data only; the consumer owns its own rules
+public sealed record OrderPlaced(Guid OrderId, decimal Total);
+```
+
+### Fire-and-forget work
+
+```csharp
+// BAD: no retries, exceptions vanish, shutdown kills it mid-way
+_ = Task.Run(() => emails.SendReceiptAsync(order.Id));
+
+// GOOD: publish an event (or enqueue a Hangfire job) and let the worker do it with retries
+db.Publish(new OrderPlaced(order.Id, order.Total), clock);
+```
+
+### Running the dispatcher in every API replica
+
+```csharp
+// BAD: Api/Program.cs
+builder.Services.AddOutboxWorker();
+
+// GOOD: only the Worker host delivers; the Api only publishes
 ```
 
 ## Decision Guide
 
 | Scenario | Recommendation |
 |----------|---------------|
-| Module-to-module communication (new project) | Wolverine with events (MIT, free) |
-| Module-to-module communication (existing MassTransit) | MassTransit (commercial license required from v9) |
-| Reliable event publishing | Transactional outbox (both Wolverine and MassTransit support this) |
-| Simple 2-3 step workflow | Event choreography |
-| Complex workflow with compensation | Wolverine saga or MassTransit saga |
-| Local development broker | RabbitMQ (via Docker or Aspire) |
-| Production cloud broker | Azure Service Bus or RabbitMQ |
-| Want single lib for mediator + messaging | Wolverine (replaces both Mediator and MassTransit) |
+| Module-to-module events in one deployable | Built-in per-module outbox and inbox (`modular-slices/references/outbox.md`) |
+| Recurring or cron-scheduled work | Hangfire with PostgreSQL storage in the Worker host |
+| One or two fixed-interval loops | `BackgroundService` + `PeriodicTimer` with `TimeProvider` |
+| Events must reach another service | Keep the outbox; forward with the Azure Service Bus or RabbitMQ client |
+| Many services, many message types, sagas | MassTransit (commercial licence from v9; v8 is open source until end of 2026) |
+| Existing MassTransit v8 codebase | Stay on v8 short term; plan a licence or move to direct clients before end of 2026 |
+| Simple 2-3 step workflow | Choreography: each module reacts to the previous event |
+| Long-running workflow with timeouts and compensation | State table in the owning module + scheduled timeout job; MassTransit saga only if already on MassTransit |
+| Local broker for development | RabbitMQ or the Service Bus emulator via Aspire |
+| Production cloud broker | Azure Service Bus, or RabbitMQ |
+| In-process request/response | Not messaging: inject the handler into the endpoint |

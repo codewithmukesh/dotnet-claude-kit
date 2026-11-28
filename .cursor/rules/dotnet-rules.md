@@ -52,7 +52,7 @@ var ids = new List<int> { 1, 2, 3 };  // DON'T
 
 ## 2. Architecture
 
-- **Never assume an architecture** -- use the architecture-advisor skill. Ask about team size, domain complexity, and deployment model before recommending Clean Architecture, VSA, DDD, or Modular Monolith.
+- **Default to modular slices for business apps** (a modular monolith built from vertical slices; ADR-008), then confirm with the architecture-advisor skill. VSA (single project), Clean Architecture and DDD remain options. Existing codebases keep their conventions.
 - **No repository pattern over EF Core.** `DbContext` is already a Unit of Work + Repository. Wrapping it adds indirection with no value.
 ```csharp
 // DO -- inject DbContext directly
@@ -66,7 +66,7 @@ public sealed class OrderService(AppDbContext db)
 public interface IRepository<T> { Task<T?> GetByIdAsync(Guid id); }
 ```
 
-- **Every endpoint group gets its own file implementing `IEndpointGroup`.** Never define endpoints in Program.cs. Use `app.MapEndpoints()` for auto-discovery. Program.cs never changes when adding endpoints.
+- **One `IEndpoint` per feature, in `Features/<VerbPhrase>/`, calling its `IHandler`.** Never define endpoints in Program.cs. Hosts call `builder.AddModule<T>()` per module and `app.MapModules()` once (single-project apps: `app.MapEndpoints()`). Program.cs never changes when adding endpoints.
 - **Feature folders over layer folders.** Vertical slices keep related code together, reducing cross-cutting file changes.
 - **Dependency direction is inward.** Domain depends on nothing. Application depends on Domain. Infrastructure depends on Application. Presentation depends on Application. Never reverse.
 - **Module boundaries enforced through project references.** Use integration events or shared contracts for cross-module communication.
@@ -153,7 +153,7 @@ public sealed class AuditService(TimeProvider clock)
 
 ## 6. Error Handling
 
-- **Result pattern for expected failures** (not found, validation, conflict). Exceptions are expensive and hide control flow.
+- **TypedResults unions for expected failures in HTTP handlers** (`Results<Ok<T>, ProblemHttpResult>`), with ProblemDetails carrying a stable `<module>.<reason>` code. `Result<T>` only for non-HTTP code. Exceptions are expensive and hide control flow.
 - **Do not use try-catch for flow control.** If you can predict the failure, return a Result.
 - **Typed error codes** in your Result type: `NotFound`, `Validation`, `Conflict`, `Unauthorized`.
 - **ProblemDetails (RFC 9457) for all HTTP error responses.** Industry standard format.

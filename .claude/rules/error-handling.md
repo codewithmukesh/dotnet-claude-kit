@@ -1,27 +1,30 @@
 ---
 alwaysApply: true
 description: >
-  Enforces Result pattern for expected failures, ProblemDetails for HTTP errors,
-  and boundary-only exception handling in .NET projects.
+  Enforces TypedResults unions for expected HTTP failures, ProblemDetails with
+  stable error codes, and boundary-only exception handling in .NET projects.
 ---
 
 # Error Handling Rules
 
-## Result Pattern Over Exceptions
+## Expected Failures Are Return Values
 
-- **DO** use a Result/Result<T> pattern for expected failure paths (not found, validation, conflict).
-  Rationale: Exceptions are expensive and hide control flow. Results make failure explicit in the type system.
+- **DO** return a `TypedResults` union from HTTP handlers: `Results<Created<OrderResponse>, ProblemHttpResult>`.
+  Rationale: The compiler checks every return, and OpenAPI documents each status code without `.Produces()` calls. No mapping layer and no Result library.
 
-- **DON'T** use try-catch for flow control. If you can predict the failure, return a Result.
-  Rationale: try-catch obscures the happy path and makes code harder to reason about.
+- **DON'T** throw for predictable failures (not found, conflict, broken business rule). Return `Problems.NotFound()`, `Problems.Conflict(code, detail)` or `Problems.RuleBroken(code, detail)`.
+  Rationale: Exceptions hide control flow and are expensive; a returned result is visible in the signature.
 
-- **DO** define typed error codes in your Result type: `NotFound`, `Validation`, `Conflict`, `Unauthorized`.
-  Rationale: Typed errors enable consistent mapping to HTTP status codes and structured logging.
+- **DO** use `Result<T>` for expected failures in code that is not an HTTP handler (shared domain services, background processing, libraries).
+  Rationale: Those callers cannot consume HTTP result types, but still need failures in the type system.
 
 ## ProblemDetails for HTTP Responses
 
 - **DO** return ProblemDetails (RFC 9457) for all HTTP error responses.
   Rationale: Industry standard format that clients can parse consistently across endpoints.
+
+- **DO** put a stable `code` extension on every ProblemDetails: `<module>.<reason>` in kebab case for business errors (`orders.already-cancelled`), a general code per status otherwise (`not-found`, `validation-failed`).
+  Rationale: Clients switch on codes; detail text can change and be translated.
 
 - **DON'T** return bare strings or ad-hoc JSON for errors.
   Rationale: Inconsistent error shapes break client error handling and make debugging harder.

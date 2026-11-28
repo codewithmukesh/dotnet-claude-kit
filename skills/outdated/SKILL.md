@@ -66,7 +66,7 @@ Check the inventory against the known commercial moves (full rationale in
 | Package | Commercial from | Free alternative |
 |---|---|---|
 | MediatR | 13+ (Lucky Penny, RPL) | `Mediator` (martinothamar) — source-generated, MIT |
-| MassTransit | 9+ (v8 Apache, patches end 2026 then EOL) | Wolverine 6.x, or stay on v8 short-term |
+| MassTransit | 9+ (v8 Apache, patches end 2026 then EOL) | Stay on v8 short-term; for in-process events use a built-in outbox, for brokers the Azure Service Bus / RabbitMQ clients |
 | FluentAssertions | 8+ (v7 stays Apache, frozen) | xUnit built-in `Assert` (kit default), Shouldly, AwesomeAssertions |
 | AutoMapper | 15+ (Lucky Penny) | Manual mapping (kit default) or Mapperly (MIT) |
 
@@ -109,7 +109,7 @@ Claude: Inventorying packages (get_nuget_packages)...
   |--------------------------|---------|---------|------------|---------------------------------|
   | System.Text.Json (trans.)| 10.0.2  | 10.0.10 | VULNERABLE | Update now (CVE-2026-XXXX)      |
   | MassTransit              | 8.3.0   | 9.1.2   | LICENSE    | v9 is commercial. Stay on v8    |
-  |                          |         |         |            | (EOL end 2026) or plan Wolverine|
+  |                          |         |         |            | (EOL end 2026) or license v9    |
   | Serilog.AspNetCore       | 9.0.0   | 10.0.0  | MAJOR      | Update alone, check sink compat |
   | FluentValidation         | 12.0.1  | 12.1.1  | PATCH      | Batch with other patches        |
 

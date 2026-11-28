@@ -2,9 +2,9 @@
 
 ## Status
 
-Superseded by [ADR-005](005-multi-architecture.md)
+Superseded by [ADR-005](005-multi-architecture.md), then by [ADR-008](008-modular-slices-default.md)
 
-> **Note:** VSA remains a fully supported architecture in dotnet-agent-kit. It is no longer the hardcoded default — the `architecture-advisor` skill now recommends the best fit based on project context. See ADR-005 for details.
+> **Note:** VSA remains a fully supported architecture in dotnet-agent-kit. It is no longer the hardcoded default — the `architecture-advisor` skill now recommends the best fit based on project context. See ADR-005 for details. ADR-008 makes modular slices (vertical slices inside modules) the default, with single-project VSA kept for small apps.
 
 ## Context
 

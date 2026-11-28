@@ -90,7 +90,7 @@ var clock = new FakeTimeProvider(new DateTimeOffset(2025, 6, 15, 0, 0, 0, TimeSp
 
 ## Throwing Exceptions for Flow Control
 
-**Problem:** Exceptions are expensive (stack trace capture) and make control flow hard to follow. Use the Result pattern instead.
+**Problem:** Exceptions are expensive (stack trace capture) and make control flow hard to follow. Return the failure instead: a `TypedResults` union with `Problems.NotFound()` in HTTP handlers, or `Result<T>` in non-HTTP code.
 
 ```csharp
 // BAD — exceptions for expected failures
