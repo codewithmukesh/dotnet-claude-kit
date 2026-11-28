@@ -454,13 +454,20 @@
     }
   },
   {
-    "name": "get_symbol_at",
-    "description": "What the identifier at a file line binds to: kind, signature, containing type, definition location, SymbolId, and for locals and expressions the declared and inferred type with nullability.",
+    "name": "get_symbol_detail",
+    "description": "One symbol: kind, signature, parameters, declared type and nullability, accessibility, XML doc summary, definition, SymbolId; no body. Pass symbolName (name or SymbolId), or file + line with the identifier text or a column to resolve what that identifier binds to (also reports its expression type there).",
     "inputSchema": {
       "type": "object",
       "properties": {
+        "symbolName": {
+          "description": "Name or SymbolId; omit with file + line",
+          "type": "string"
+        },
+        "containingType": {
+          "type": "string"
+        },
         "file": {
-          "description": "Path suffix",
+          "description": "Path suffix (position mode)",
           "type": "string"
         },
         "line": {
@@ -480,30 +487,7 @@
           "type": "integer",
           "default": 1
         }
-      },
-      "required": [
-        "file",
-        "line"
-      ]
-    }
-  },
-  {
-    "name": "get_symbol_detail",
-    "description": "Signature, parameters, return type, modifiers, and XML docs of one symbol, without its body.",
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "symbolName": {
-          "description": "Symbol name or SymbolId",
-          "type": "string"
-        },
-        "containingType": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "symbolName"
-      ]
+      }
     }
   },
   {
@@ -554,20 +538,6 @@
         "maxResults": {
           "type": "integer",
           "default": 50
-        }
-      }
-    }
-  },
-  {
-    "name": "get_token_savings",
-    "description": "Tokens this server saved in this repository versus reading the source files, with a per-tool leaderboard. Requires CWM_ROSLYN_TELEMETRY=on; data stays local.",
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "maxResults": {
-          "description": "Leaderboard size",
-          "type": "integer",
-          "default": 25
         }
       }
     }

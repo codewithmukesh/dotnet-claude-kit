@@ -5,7 +5,6 @@ namespace CWM.RoslynNavigator.Bench.Measurement;
 /// <summary>
 /// Every tool, called once per corpus with arguments built from the committed targets.
 /// Ordered cheap to expensive so a slow whole-solution scan cannot delay the rest.
-/// <c>get_token_savings</c> is left out: it reports on telemetry, which the bench disables.
 /// Methods are named type-qualified where a tool accepts it, as the tool descriptions advise;
 /// file/line hints are passed too, exactly as the server reported them.
 /// </summary>

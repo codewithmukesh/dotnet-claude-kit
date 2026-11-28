@@ -35,7 +35,7 @@ public class GetSymbolDetailTests(TestSolutionFixture fixture)
         Assert.Equal("method", result.Kind);
         Assert.NotNull(result.Parameters);
         Assert.True(result.Parameters.Count >= 2, "Create should have parameters");
-        Assert.NotNull(result.ReturnType);
+        Assert.NotNull(result.DeclaredType);
     }
 
     [Fact]
@@ -48,7 +48,7 @@ public class GetSymbolDetailTests(TestSolutionFixture fixture)
 
         Assert.Equal("CustomerId", result.Name);
         Assert.Equal("property", result.Kind);
-        Assert.Equal("string", result.ReturnType);
+        Assert.Equal("string", result.DeclaredType);
     }
 
     [Fact]

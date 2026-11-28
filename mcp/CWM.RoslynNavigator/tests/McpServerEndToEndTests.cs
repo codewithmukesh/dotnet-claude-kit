@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.Json;
 using CWM.RoslynNavigator.Responses;
+using CWM.RoslynNavigator.Telemetry;
 using CWM.RoslynNavigator.Tests.Fixtures;
 
 namespace CWM.RoslynNavigator.Tests;
@@ -27,7 +28,7 @@ public sealed class McpServerEndToEndTests(McpServerFixture server)
 
         // Assert
         Assert.Equal(ToolCatalog.Names.Order(StringComparer.Ordinal), tools.Select(t => t.Name).Order(StringComparer.Ordinal));
-        Assert.Equal(26, tools.Count);
+        Assert.Equal(24, tools.Count);
         Assert.All(tools, t => Assert.False(string.IsNullOrWhiteSpace(t.Description), t.Name));
     }
 
@@ -109,25 +110,59 @@ public sealed class McpServerEndToEndTests(McpServerFixture server)
     }
 
     [Fact]
-    public async Task GetTokenSavings_TelemetryOn_RecordsCallsThroughTheFilter()
+    public async Task Telemetry_On_RecordsCallsThroughTheFilter()
     {
         // Arrange
         Assert.SkipUnless(McpServerFixture.TelemetryEnabled, "Telemetry folder cannot be redirected on macOS.");
         var ct = TestContext.Current.CancellationToken;
-        await server.CallTextAsync("find_symbol", ToolArguments.Valid("find_symbol"), ct);
+        var before = RecordedCalls();
 
         // Act — the writer is a background service, so records land shortly after the call.
-        JsonElement savings = default;
-        for (var attempt = 0; attempt < 40; attempt++)
+        await server.CallTextAsync("find_symbol", ToolArguments.Valid("find_symbol"), ct);
+        var after = before;
+        for (var attempt = 0; attempt < 40 && after <= before; attempt++)
         {
-            using var json = JsonDocument.Parse(await server.CallTextAsync("get_token_savings", null, ct));
-            savings = json.RootElement.Clone();
-            if (savings.GetProperty("TotalCalls").GetInt32() > 0) break;
             await Task.Delay(250, ct);
+            after = RecordedCalls();
         }
 
         // Assert
-        Assert.True(savings.GetProperty("Enabled").GetBoolean());
-        Assert.True(savings.GetProperty("TotalCalls").GetInt32() > 0, savings.ToString());
+        Assert.True(after > before, "The call never reached the telemetry store.");
+    }
+
+    /// <summary>
+    /// Lines in this solution's calls log. Searched under the redirected folder and the real
+    /// local application data folder: on Windows the server ignores the LOCALAPPDATA override.
+    /// </summary>
+    private int RecordedCalls()
+    {
+        var id = TelemetryStore.RepoId(server.SolutionPath);
+        string[] roots =
+        [
+            server.TelemetryRoot,
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "cwm-roslyn-navigator"),
+        ];
+
+        return roots
+            .Where(Directory.Exists)
+            .SelectMany(root => Directory.EnumerateFiles(root, "calls.jsonl", SearchOption.AllDirectories))
+            .Where(path => path.Contains(id, StringComparison.Ordinal))
+            .Sum(CountLines);
+    }
+
+    private static int CountLines(string path)
+    {
+        try
+        {
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            using var reader = new StreamReader(stream);
+            var count = 0;
+            while (reader.ReadLine() is not null) count++;
+            return count;
+        }
+        catch (IOException)
+        {
+            return 0;
+        }
     }
 }

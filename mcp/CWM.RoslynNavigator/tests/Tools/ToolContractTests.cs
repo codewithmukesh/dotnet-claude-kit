@@ -13,9 +13,6 @@ namespace CWM.RoslynNavigator.Tests.Tools;
 /// </summary>
 public sealed class ToolContractTests
 {
-    /// <summary>Tools that do not depend on the workspace and answer in any state.</summary>
-    private static readonly HashSet<string> WorkspaceIndependentTools = ["get_token_savings"];
-
     [Fact]
     public void Discover_ServerAssembly_FindsEveryToolWithUniqueNameAndStringResult()
     {
@@ -23,7 +20,7 @@ public sealed class ToolContractTests
         var tools = ToolCatalog.All;
 
         // Assert
-        Assert.Equal(26, tools.Count);
+        Assert.Equal(24, tools.Count);
         Assert.Equal(tools.Count, tools.Select(t => t.Name).Distinct(StringComparer.Ordinal).Count());
         Assert.All(tools, t => Assert.Equal(typeof(Task<string>), t.Method.ReturnType));
         Assert.All(tools, t => Assert.Contains(t.Method.GetParameters(), p => p.ParameterType == typeof(CancellationToken)));
@@ -79,12 +76,6 @@ public sealed class ToolContractTests
         var root = document.RootElement;
         Assert.Equal(JsonValueKind.Object, root.ValueKind);
 
-        if (WorkspaceIndependentTools.Contains(toolName))
-        {
-            Assert.False(root.GetProperty("Enabled").GetBoolean());
-            return;
-        }
-
         Assert.Equal(expectedState, root.GetProperty("State").GetString());
         Assert.False(string.IsNullOrWhiteSpace(root.GetProperty("Message").GetString()));
     }
@@ -101,14 +92,14 @@ public sealed class ToolCancellationTests(TestSolutionFixture fixture)
 
     /// <summary>
     /// Documented exceptions: these answer from in-memory metadata (project graph, project
-    /// reference cycles, workspace health, the local telemetry store) without awaiting any
+    /// reference cycles, workspace health) without awaiting any
     /// Roslyn work, so unless the shared on-disk refresh happens to run (it observes the
     /// token) there is no point at which a cancelled token could stop them. They must still
     /// finish within the budget, either cancelled or with a normal, non-error answer. Any tool
     /// doing compilation or symbol work is NOT allowed here.
     /// </summary>
     private static readonly HashSet<string> CompletesWithoutObservingCancellation =
-        ["detect_circular_dependencies", "get_project_graph", "get_token_savings", "get_workspace_status"];
+        ["detect_circular_dependencies", "get_project_graph", "get_workspace_status"];
 
     [Theory]
     [MemberData(nameof(ToolCatalog.NameData), MemberType = typeof(ToolCatalog))]

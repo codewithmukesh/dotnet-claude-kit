@@ -2,9 +2,12 @@
   "Name": "CreateOrderAsync",
   "Kind": "method",
   "Signature": "SampleApi.OrderService.CreateOrderAsync(string, System.Collections.Generic.List<SampleDomain.OrderItem>, System.Threading.CancellationToken)",
-  "ReturnType": "System.Threading.Tasks.Task<SampleDomain.Order>",
   "Accessibility": "public",
+  "ContainingType": "SampleApi.OrderService",
   "Namespace": "SampleApi",
+  "SymbolId": "M:SampleApi.OrderService.CreateOrderAsync(System.String,System.Collections.Generic.List{SampleDomain.OrderItem},System.Threading.CancellationToken)~System.Threading.Tasks.Task{SampleDomain.Order}",
+  "DeclaredType": "System.Threading.Tasks.Task<SampleDomain.Order>",
+  "DeclaredNullability": "non-nullable",
   "Parameters": [
     {
       "Name": "ct",

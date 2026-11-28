@@ -159,62 +159,6 @@ public sealed class TelemetryIntegrationTests(TestSolutionFixture fixture)
         Assert.True(record.BaselineTokens > 0);
     }
 
-    [Fact]
-    public async Task GetTokenSavings_AfterRecordedCalls_ReportsSavingsAndMethodology()
-    {
-        var telemetry = CreateTelemetry();
-
-        foreach (var name in new[] { "OrderService", "ProductService", "Order" })
-        {
-            var json = await FindSymbolTool.ExecuteAsync(
-                fixture.WorkspaceManager, name, "class",
-                ct: TestContext.Current.CancellationToken);
-            telemetry.Record("find_symbol", json, transportError: false, elapsedMs: 4);
-        }
-
-        telemetry.Store.Append(Drain(telemetry));
-
-        var services = new ServiceCollection().AddSingleton(telemetry).BuildServiceProvider();
-
-        var result = JsonSerializer.Deserialize<TokenSavingsResult>(
-            await GetTokenSavingsTool.ExecuteAsync(
-                services, fixture.WorkspaceManager, ct: TestContext.Current.CancellationToken))!;
-
-        Assert.True(result.Enabled);
-        Assert.Equal(3, result.TotalCalls);
-        Assert.True(result.SavedTokens > 0);
-        Assert.True(result.RepoTokens > 0);
-
-        var tool = Assert.Single(result.ByTool);
-        Assert.Equal("find_symbol", tool.Tool);
-        Assert.Equal(3, tool.Calls);
-
-        // The methodology must travel with the number, and must not overstate its precision.
-        Assert.NotNull(result.Method);
-        Assert.False(result.Method.DivisorCalibrated);
-        Assert.Contains("understates", result.Method.Baseline);
-        Assert.Contains("uncalibrated", result.Message);
-    }
-
-    [Fact]
-    public async Task GetTokenSavings_WhenDisabled_SaysSoAndReportsNothing()
-    {
-        var services = new ServiceCollection()
-            .AddSingleton(CreateTelemetry(enabled: false))
-            .BuildServiceProvider();
-
-        var result = JsonSerializer.Deserialize<TokenSavingsResult>(
-            await GetTokenSavingsTool.ExecuteAsync(
-                services, fixture.WorkspaceManager, ct: TestContext.Current.CancellationToken))!;
-
-        Assert.False(result.Enabled);
-        Assert.Equal(0, result.TotalCalls);
-        // The off-state message must tell the caller both how to turn it on and that doing
-        // so does not send anything anywhere.
-        Assert.Contains(TelemetryOptions.EnvironmentVariable, result.Message);
-        Assert.Contains("transmitted", result.Message);
-    }
-
     public void Dispose()
     {
         try { if (Directory.Exists(_root)) Directory.Delete(_root, recursive: true); }

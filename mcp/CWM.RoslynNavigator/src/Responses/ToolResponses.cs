@@ -328,17 +328,38 @@ internal sealed record OverridesResult(
 
 internal sealed record ParameterDetail(string Name, string Type, string? DefaultValue);
 
+/// <summary>
+/// One symbol, resolved by name/SymbolId or by file position. File/Line are the definition
+/// ("metadata" plus <see cref="Assembly"/> when it is not in source). <see cref="DeclaredType"/>
+/// is the symbol's own type (a local's, a property's, a method's return type) with
+/// <see cref="DeclaredNullability"/>. The Token fields are set only for position lookups:
+/// <see cref="Token"/>/<see cref="TokenLine"/>/<see cref="TokenColumn"/> echo what was resolved,
+/// and <see cref="ExpressionType"/> is the compiler's type for the expression at that spot,
+/// with its flow-state nullability.
+/// </summary>
 internal sealed record SymbolDetail(
     string Name,
     string Kind,
     string Signature,
-    string? ReturnType,
     string Accessibility,
-    string? Namespace,
-    List<ParameterDetail>? Parameters,
-    string? XmlDoc,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ContainingType,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Namespace,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? SymbolId,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? DeclaredType,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? DeclaredNullability,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<ParameterDetail>? Parameters,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? XmlDoc,
     string File,
-    int Line);
+    int Line,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool IsGenerated = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Assembly = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Token = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? TokenLine = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? TokenColumn = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool IsDeclaration = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ExpressionType = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ExpressionNullability = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ConvertedType = null);
 
 /// <summary>
 /// One finding. Fields equal to the finding's rule (see <see cref="AntiPatternRule"/>) are
@@ -460,41 +481,6 @@ internal sealed record TestCoverageMapResult(
     int TestMethodCount = 0,
     int TestClassCount = 0);
 
-// Token savings
-internal sealed record ToolUsage(
-    string Tool,
-    int Calls,
-    int Saved,
-    long MedianMs,
-    int ZeroResultPct);
-
-/// <summary>
-/// Methodology disclosure. Travels with the numbers rather than living only in a README,
-/// because a savings figure means nothing without the assumptions behind it.
-/// </summary>
-internal sealed record SavingsMethod(
-    string Baseline,
-    double BytesPerToken,
-    bool DivisorCalibrated,
-    int CalibrationSampleSize,
-    string Dedup,
-    string Excluded);
-
-internal sealed record TokenSavingsResult(
-    bool Enabled,
-    string Message,
-    int TotalCalls,
-    int SavedTokens,
-    int ResponseTokens,
-    int BaselineTokens,
-    int FilesCounted,
-    int RepoTokens,
-    int ZeroResultCalls,
-    int NotReadyCalls,
-    int ErrorCalls,
-    List<ToolUsage> ByTool,
-    SavingsMethod? Method);
-
 // Change impact analysis
 internal sealed record ImpactProject(string Name, int References, bool IsTest);
 
@@ -557,34 +543,6 @@ internal sealed record StackTraceResult(
     int? FirstSolutionFrame);
 
 // Position lookup
-/// <summary>
-/// The symbol at a file position. <see cref="Token"/>/<see cref="Line"/>/<see cref="Column"/>
-/// echo what was actually resolved, so a caller can confirm it hit the identifier it meant.
-/// Type fields: <see cref="DeclaredType"/> is the symbol's own type (a local's, a property's,
-/// a method's return type) with <see cref="DeclaredNullability"/>; <see cref="ExpressionType"/>
-/// is the compiler's type for the expression at the position, with its flow-state nullability.
-/// </summary>
-internal sealed record SymbolAtResult(
-    string Token,
-    int Line,
-    int Column,
-    string Name,
-    string Kind,
-    string Signature,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ContainingType,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Namespace,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? SymbolId,
-    bool IsDeclaration,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? DeclaredType,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? DeclaredNullability,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ExpressionType,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ExpressionNullability,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ConvertedType,
-    string DefinitionFile,
-    int DefinitionLine,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool IsGenerated,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Assembly = null);
-
 // Rename preview
 /// <summary>One changed line: its text before and after the rename, trimmed.</summary>
 internal sealed record RenameEdit(string File, int Line, string Old, string New);
