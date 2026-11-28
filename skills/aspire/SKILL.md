@@ -1,13 +1,11 @@
 ---
 name: aspire
 description: >
-  Aspire (17.x, requires .NET 10) for cloud-native orchestration: AppHost
-  configuration, service defaults, resource configuration, service discovery and
-  the Aspire dashboard. Use for "Aspire", "AppHost", "service defaults",
-  "service discovery", "orchestration", "Aspire dashboard", "AddProject",
-  "WithReference", "cloud-native .NET". Do NOT use for Dockerfiles or container
-  images (use docker), CI/CD pipelines (use ci-cd), or OpenTelemetry SDK setup
-  (use opentelemetry).
+  Aspire (17.x, requires .NET 10) orchestration: AppHost, service defaults,
+  resource configuration, service discovery, dashboard. Use for "Aspire",
+  "AppHost", "service defaults", "service discovery", "AddProject",
+  "WithReference". Do NOT use for Dockerfiles or container images (use docker),
+  CI/CD pipelines (use ci-cd), or OpenTelemetry SDK setup (use opentelemetry).
 ---
 
 # Aspire

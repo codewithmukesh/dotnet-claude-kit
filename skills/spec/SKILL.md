@@ -1,17 +1,12 @@
 ---
 name: spec
 description: >
-  Spec-then-plan workflow. Turns a vague feature or idea into an agreed,
-  persisted specification through relentless structured questioning (never
-  assumes, no approval while questions are open), then produces an
-  architecture-aware implementation plan from the approved spec. Writes
-  docs/specs/<NNN>-<slug>.md with acceptance criteria that /scaffold and /tdd
-  consume. Use when: "spec", "write a spec", "requirements", "PRD", "acceptance
-  criteria", "user stories", "what should we build", "plan", "let's plan",
-  "think through", "design this", "how should I implement", or any non-trivial
-  task of 3+ steps. Do NOT use for bug fixes, typo or config tweaks, or
-  single-endpoint CRUD with an obvious entity (just build it), or for choosing
-  an architecture (use architecture-advisor).
+  Spec-then-plan workflow (/spec): turns a vague idea into an agreed spec via
+  structured questioning, writes docs/specs/<NNN>-<slug>.md for /scaffold and
+  /tdd, then a plan. Use for "spec", "requirements", "PRD", "user stories",
+  "acceptance criteria", "let's plan". Do NOT use for bug fixes, tweaks, obvious
+  single-endpoint CRUD (just build it), or choosing an architecture (use
+  architecture-advisor).
 ---
 
 # /spec — Specification, Then Plan

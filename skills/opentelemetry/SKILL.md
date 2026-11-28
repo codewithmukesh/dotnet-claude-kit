@@ -1,14 +1,12 @@
 ---
 name: opentelemetry
 description: >
-  OpenTelemetry for .NET 10: traces, metrics and logs with the OpenTelemetry SDK
-  and OTLP export, custom ActivitySource, IMeterFactory metrics, resource
-  configuration and Aspire Dashboard integration. Use for "OpenTelemetry",
-  "OTLP", "traces", "spans", "Activity", "ActivitySource", "metrics",
-  "IMeterFactory", "Meter", "Counter", "Histogram", "Gauge", "telemetry",
-  "observability", "distributed tracing", "OTEL", "Aspire Dashboard". Do NOT use
-  for log messages, levels and Serilog sinks (use logging), AppHost and resource
-  wiring (use aspire), or retries and health checks (use resilience).
+  OpenTelemetry for .NET 10: traces, metrics and logs via the OTel SDK and OTLP
+  export, ActivitySource, IMeterFactory, Aspire Dashboard. Use for
+  "OpenTelemetry", "OTLP", "traces", "ActivitySource", "IMeterFactory",
+  "distributed tracing", "OTEL". Do NOT use for log messages, levels and Serilog
+  sinks (use logging), AppHost wiring (use aspire), or retries and health checks
+  (use resilience).
 ---
 
 # OpenTelemetry

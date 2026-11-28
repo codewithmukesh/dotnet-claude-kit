@@ -1,13 +1,11 @@
 ---
 name: caching
 description: >
-  Caching strategies for .NET 10: HybridCache (the default), output caching,
-  response caching and distributed cache patterns. Use for "cache",
-  "HybridCache", "Redis", "output cache", "response cache", "distributed cache",
-  "IMemoryCache", "cache invalidation", "stampede protection", "cache-aside". Do
-  NOT use for EF Core query tuning, compiled queries or N+1 fixes (use ef-core),
-  retry and timeout policies (use resilience), or Redis used as a message broker
-  (use messaging).
+  Caching for .NET 10: HybridCache (the default), output caching, response
+  caching, distributed cache. Use for "cache", "HybridCache", "Redis", "output
+  cache", "IMemoryCache", "cache invalidation", "stampede protection". Do NOT
+  use for EF Core query tuning or N+1 (use ef-core), retry and timeout policies
+  (use resilience), or Redis as a message broker (use messaging).
 ---
 
 # Caching

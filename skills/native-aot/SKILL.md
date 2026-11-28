@@ -2,11 +2,9 @@
 name: native-aot
 description: >
   Native AOT, trimming and single-file publishing for .NET 10: PublishAot,
-  IsAotCompatible analyzers, source-generated JSON/regex/logging/config binding,
-  fixing IL2xxx/IL3xxx warnings, per-RID publishing, and when not to use AOT.
-  Use for "Native AOT", "PublishAot", "trimming", "PublishTrimmed",
-  "single-file", "IL2026", "IL3050", "trim warning", "startup time",
-  "self-contained", "JsonSerializerContext". Do NOT use for container images
+  IsAotCompatible, source-generated JSON/regex/logging, fixing IL2xxx/IL3xxx
+  warnings. Use for "Native AOT", "PublishAot", "trimming", "single-file",
+  "IL2026", "IL3050", "JsonSerializerContext". Do NOT use for container images
   (use docker), CLI app structure (use console-cli), or general configuration
   binding (use configuration).
 ---

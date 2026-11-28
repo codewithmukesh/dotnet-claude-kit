@@ -2,17 +2,10 @@
 name: desktop-mvvm
 description: >
   MVVM for .NET desktop apps (WPF, Avalonia, WinForms, MAUI) with
-  CommunityToolkit.Mvvm 8.4+ source generators: [ObservableProperty] partial
-  properties, [RelayCommand] async commands, Generic Host + DI, UI-thread
-  dispatching, navigation, messaging, and testable view models. Avalonia 12
-  specifics (compiled bindings, StyledProperty, ControlThemes, ViewLocator,
-  StorageProvider, Native AOT, packaging) are in references/avalonia.md. Use for
-  "MVVM", "ViewModel", "WPF", "desktop app", "ObservableProperty",
-  "RelayCommand", "ICommand", "INotifyPropertyChanged", "Dispatcher", "UI
-  thread", "Avalonia", "AXAML", "x:DataType", "compiled binding",
-  "StyledProperty", "TemplatedControl", "ViewLocator", or "cross-platform
-  desktop". Do NOT use for command-line tools (use console-cli) or web APIs
-  (use minimal-api).
+  CommunityToolkit.Mvvm 8.4+: [ObservableProperty], [RelayCommand], UI-thread
+  dispatching; Avalonia 12 in references/avalonia.md. Use for "MVVM",
+  "ViewModel", "WPF", "Avalonia", "AXAML", "RelayCommand". Do NOT use for
+  command-line tools (use console-cli) or web APIs (use minimal-api).
 ---
 
 # Desktop MVVM (.NET 10, CommunityToolkit.Mvvm)

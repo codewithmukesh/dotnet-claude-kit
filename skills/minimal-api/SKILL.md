@@ -1,15 +1,11 @@
 ---
 name: minimal-api
 description: >
-  .NET 10 minimal APIs, the default for HTTP endpoints: one IEndpoint class per
-  feature with convention-based discovery (MapModules or MapEndpoints), TypedResults
-  unions, endpoint filters, OpenAPI metadata, parameter binding, route conventions,
-  rate limiting, output caching and API versioning (Asp.Versioning, in
-  references/api-versioning.md). Use for "endpoint", "MapGet", "MapPost",
-  "MapGroup", "IEndpoint", "TypedResults", "Results<", "route", "minimal API",
-  "rate limiting", "output caching", "API version", "versioning", "v1/v2",
-  "Asp.Versioning", "deprecation", "breaking change", or "backward compatibility".
-  Do NOT use for OpenAPI documents, transformers or Scalar (use openapi) or for
+  Minimal APIs on .NET 10, the default for HTTP endpoints: one IEndpoint per
+  feature with MapModules/MapEndpoints discovery, TypedResults, endpoint
+  filters, parameter binding, rate limiting, API versioning (Asp.Versioning).
+  Use for "endpoint", "MapGet", "MapGroup", "IEndpoint", "rate limiting", "API
+  versioning". Do NOT use for OpenAPI documents or Scalar (use openapi) or
   module and project layout (use modular-slices).
 ---
 

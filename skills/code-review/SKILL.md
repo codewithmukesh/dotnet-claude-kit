@@ -1,15 +1,13 @@
 ---
 name: code-review
 description: >
-  Multi-dimensional code review for .NET using Roslyn MCP tools (antipatterns,
-  diagnostics, references, dependency graphs) plus structured manual review.
-  Prioritizes by blast radius (data access, security, concurrency and
-  integration boundaries before style) and reports severity-ranked findings with
-  fixes. Use for "review", "code review", "PR review", "review this", "review my
-  code", "check code quality", "review changes", "review priorities", "blast
-  radius", "critical path". Do NOT use for running the build, test and format
-  gates (use verify), making cleanup edits (use de-sloppify), or a dedicated
-  security scan (use /verify security).
+  Multi-dimensional .NET code review using Roslyn MCP tools, prioritized by
+  blast radius (data access, security, concurrency before style), with
+  severity-ranked findings. Use for "review", "code review", "PR review",
+  "review this", "review my code", "review my branch before I merge", "find bugs
+  in my changes", "check code quality", "blast radius". Do NOT use for build, test
+  and format gates (use verify), cleanup edits (use de-sloppify), or a security
+  scan (use /verify security).
 ---
 
 # /code-review — MCP-Powered Code Review

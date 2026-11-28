@@ -1,17 +1,12 @@
 ---
 name: scaffold
 description: >
-  Architecture-aware feature and module scaffolding for .NET 10. By default
-  generates the modular-slices shape: a Features/<VerbPhrase>/ folder with an
-  IEndpoint, an IHandler returning a TypedResults union, request, validator and
-  response, plus integration tests for success, permission refusal and
-  validation refusal. Also scaffolds a new module (implementation + Contracts
-  projects, module class, ModuleDbContext, AddModule line) and follows existing
-  VSA, Clean Architecture or DDD conventions. Use for "scaffold", "create
-  feature", "add feature", "new endpoint", "generate", "add entity", "add
-  module", "new module". Do NOT use for explaining or deciding the architecture
-  (use modular-slices or architecture-advisor) or initial project setup (use
-  dotnet-init).
+  Architecture-aware scaffolding (/scaffold) for .NET 10: generates a
+  Features/<VerbPhrase>/ slice (IEndpoint, IHandler, validator, integration
+  tests) or a new module (implementation + Contracts, ModuleDbContext), matching
+  existing conventions. Use for "scaffold", "add feature", "new endpoint", "add
+  entity", "new module". Do NOT use for deciding architecture (use
+  modular-slices or architecture-advisor) or project setup (use dotnet-init).
 ---
 
 # /scaffold: Architecture-Aware Feature Scaffolding

@@ -1,12 +1,11 @@
 ---
 name: refactor-cleaner
 description: >
-  Systematic code cleanup specialist: finds dead code, unused types, and cleanup
-  opportunities with Roslyn MCP tools, then removes them safely in an isolated
-  worktree with build and test verification at each step. Use for cleanup passes,
-  dead code removal, tech debt reduction, or pre-PR tidying of a working branch.
-  Do NOT use for feature work, bug fixes, broken builds (use build-error-resolver),
-  or review without changes (use code-reviewer).
+  Cleanup specialist: finds dead code and unused types with Roslyn MCP tools and
+  removes them in an isolated worktree, verifying build and tests at each step.
+  Use for cleanup passes, dead code removal, tech debt or pre-PR tidying. Do NOT
+  use for feature work, bug fixes, broken builds (use build-error-resolver), or
+  review without changes (use code-reviewer).
 model: sonnet
 isolation: worktree
 ---

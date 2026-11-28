@@ -1,14 +1,11 @@
 ---
 name: console-cli
 description: >
-  Console apps and CLI tools on .NET 10: System.CommandLine 2.x (RootCommand,
-  Option<T>, SetAction, InvokeAsync), Generic Host and DI in console apps, exit
-  codes, stdout/stderr discipline, Ctrl+C cancellation, interactive vs piped
-  use, dotnet tool packaging and `dotnet run app.cs` file-based apps. Use for
-  "console app", "CLI", "command line", "System.CommandLine", "dotnet tool",
-  "exit code", "stdin", "args parsing", "file-based app". Do NOT use for web
-  APIs (use minimal-api), desktop UI apps (use desktop-mvvm), or Native AOT
-  publishing of a CLI (use native-aot).
+  Console apps and CLI tools on .NET 10: System.CommandLine 2.x, Generic Host
+  and DI, exit codes, stdout/stderr, Ctrl+C cancellation, dotnet tool packaging,
+  file-based apps. Use for "console app", "CLI", "System.CommandLine", "dotnet
+  tool", "exit code", "args parsing". Do NOT use for web APIs (use minimal-api),
+  desktop UI (use desktop-mvvm), or Native AOT publishing (use native-aot).
 ---
 
 # Console Apps & CLI Tools (.NET 10)

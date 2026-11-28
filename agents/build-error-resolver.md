@@ -1,13 +1,11 @@
 ---
 name: build-error-resolver
 description: >
-  Autonomous .NET build fixer: parses dotnet build errors, categorizes them,
-  applies known fix patterns, and rebuilds in a bounded loop until green. Use when
-  the build is broken, after a large refactor or dependency update, or whenever
-  compiler errors need systematic resolution without hand-holding. Do NOT use for
-  failing tests (use the testing or tdd skills), design or architecture questions,
-  code review (use code-reviewer), or cleanup of a working build (use
-  refactor-cleaner).
+  Autonomous .NET build fixer: parses dotnet build errors, applies known fix
+  patterns and rebuilds in a bounded loop until green. Use for a broken build,
+  compiler errors, or after a large refactor or dependency update. Do NOT use
+  for failing tests (use testing or tdd), architecture questions, code review
+  (use code-reviewer), or cleanup of a working build (use refactor-cleaner).
 model: sonnet
 ---
 

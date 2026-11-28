@@ -3,11 +3,9 @@ name: ci-cd
 description: >
   CI/CD pipelines for .NET: GitHub Actions and Azure DevOps YAML with build,
   test, publish and deploy stages. Use for "CI/CD", "pipeline", "GitHub
-  Actions", "Azure DevOps", "workflow", "deploy", "build pipeline", "publish",
-  "NuGet push", "release", "continuous integration". Do NOT use for Dockerfiles
-  and container images (use docker), running checks locally before a PR (use
-  verify), fixing a broken local build (use build-fix), or test design (use
-  testing).
+  Actions", "Azure DevOps", "deploy", "NuGet push", "release". Do NOT use for
+  Dockerfiles (use docker), local pre-PR checks (use verify), a broken local
+  build (use build-fix), or test design (use testing).
 ---
 
 # CI/CD

@@ -1,16 +1,12 @@
 ---
 name: logging
 description: >
-  Logging and observability glue for .NET 10: ILogger with message templates and
-  [LoggerMessage] source generation as the API, Serilog as the recommended
-  provider and sink library, plus health check endpoints, correlation IDs, and
-  log-level strategy. Use for "logging", "ILogger", "Serilog", "structured
-  logging", "message template", "LoggerMessage", "log enrichment", "Seq",
-  "LogContext", "UseSerilogRequestLogging", "log sink", "rolling file",
-  "correlation ID", "health checks", "liveness", "readiness", "log levels", or
-  "observability setup". Deep Serilog configuration is in references/serilog.md.
-  Do NOT use for distributed traces, metrics, or OTLP SDK setup (use
-  opentelemetry), or for retry and circuit-breaker policies (use resilience).
+  Logging for .NET 10: ILogger message templates, [LoggerMessage] source
+  generation, Serilog (references/serilog.md), health check endpoints,
+  correlation IDs, log levels. Use for "ILogger", "Serilog", "structured
+  logging", "LoggerMessage", "Seq", "correlation ID", "health checks". Do NOT
+  use for traces, metrics or OTLP SDK setup (use opentelemetry) or retry and
+  circuit-breaker policies (use resilience).
 ---
 
 # Logging & Observability

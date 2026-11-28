@@ -1,18 +1,12 @@
 ---
 name: architecture-advisor
 description: >
-  Architecture selection and project structure for new or restructured .NET
-  solutions. Asks about domain complexity, team, lifetime, compliance and
-  integrations, then recommends modular slices (the default for business apps)
-  or single-project vertical slice, Clean Architecture, or DDD, with reference
-  guides for each plus solution layout, Directory.Build.props, central package
-  management, .slnx, editorconfig and tech-stack defaults. Use for "which
-  architecture", "new project", "new solution", "restructure", "clean
-  architecture", "DDD", "aggregate", "value object", "domain event", "vertical
-  slice", "VSA", "project structure", "solution layout", "tech stack". Do NOT
-  use for adding a feature to an existing modular-slices codebase
-  (modular-slices), scaffolding a feature (scaffold), or generating CLAUDE.md
-  (dotnet-init).
+  Architecture selection for new or restructured .NET solutions: asks about
+  domain, team and compliance, then recommends modular slices (default),
+  vertical slice, Clean Architecture or DDD. Use for "which architecture", "new
+  solution", "restructure", "DDD", "project structure", "tech stack". Do NOT use
+  for adding features to a modular-slices codebase (modular-slices), scaffolding
+  (scaffold), or CLAUDE.md (dotnet-init).
 ---
 
 # Architecture Advisor
@@ -30,7 +24,7 @@ Ask first, then recommend. Modular slices (a modular monolith of vertical slices
 2. **Right-size the architecture.** The simplest structure that handles the real complexity wins. CRUD apps do not need DDD; a startup does not need Clean Architecture. Match structure to requirements, not aspirations.
 3. **Architecture is not permanent.** Every option has an evolution path (table below). Start simple, add structure when complexity demands it, and record the decision so the team knows when to move.
 4. **One default, three alternatives.** Modular slices is the default. Single-project VSA, Clean Architecture and DDD stay fully supported. All of them share the kit's conventions: `IEndpoint` per feature, `TypedResults` unions, `DbContext` used directly, no repository over EF Core, no MediatR.
-5. **Package versions are never typed from memory.** Use `dotnet add package <name>` without `--version`.
+5. **Package versions are never typed from memory.** Use `dotnet add package <name>` for third-party packages; pin `Microsoft.*` and EF Core to the newest 10.0.x on net10.0, because an unversioned add now resolves 11.x.
 
 ## The Architecture Questionnaire
 

@@ -1,17 +1,12 @@
 ---
 name: modular-slices
 description: >
-  The kit's default architecture for .NET business applications: a modular
-  monolith built from vertical slices. Two projects per module (implementation
-  + plain Contracts), Features/<VerbPhrase>/ folders with an IEndpoint and an
-  IHandler returning TypedResults unions, IModule discovery, one DbContext and
-  schema per module, a per-module outbox/inbox, ProblemDetails with stable
-  codes, and architecture tests. Use for "modular monolith", "modules",
-  "modular slices", "IModule", "IEndpoint", "IHandler", "contracts project",
-  "module boundaries", "outbox", "integration events", "schema per module", or
-  when adding a feature or module under src/Modules/. Do NOT use for a small
-  single-area API (architecture-advisor, vertical-slice reference), a Clean Architecture or DDD codebase
-  (architecture-advisor, clean-architecture and ddd references), or desktop, console and library projects.
+  Default architecture for .NET business apps: modular monolith of vertical
+  slices with Contracts projects, Features/<VerbPhrase>/ folders (IEndpoint +
+  IHandler), IModule discovery, a DbContext per module. Use for "modular
+  monolith", "IModule", "IHandler", "contracts project", "module boundaries", or
+  adding a feature under src/Modules/. Do NOT use for small single-area APIs,
+  Clean Architecture or DDD codebases (use architecture-advisor).
 ---
 
 # Modular Slices

@@ -1,13 +1,12 @@
 ---
 name: configuration
 description: >
-  Configuration for .NET 10: the Options pattern, IOptions vs IOptionsSnapshot,
-  secrets management and environment-based configuration. Use for
-  "configuration", "appsettings", "Options pattern", "IOptions",
-  "IOptionsSnapshot", "secrets", "user secrets", "environment variables",
-  "connection string", "config binding". Do NOT use for service lifetimes and
-  registration (use dependency-injection), login and JWT setup (use
-  authentication), or AOT-safe config binding (use native-aot).
+  Configuration for .NET 10: Options pattern, IOptions vs IOptionsSnapshot,
+  secrets, environment-based settings. Use for "appsettings", "Options pattern",
+  "IOptions", "user secrets", "environment variables", "connection string",
+  "config binding". Do NOT use for service lifetimes (use dependency-injection),
+  JWT or login setup (use authentication), or AOT-safe config binding (use
+  native-aot).
 ---
 
 # Configuration

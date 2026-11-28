@@ -1,16 +1,12 @@
 ---
 name: testing
 description: >
-  Testing strategy for .NET 10: xUnit v3, WebApplicationFactory integration
-  tests, Testcontainers for real databases, Verify snapshots, bUnit,
-  FakeTimeProvider and the AAA pattern. Use for "test", "xUnit",
-  "WebApplicationFactory", "Testcontainers", "integration test", "unit test",
-  "bUnit", "snapshot test", "Verify", "test coverage", "AAA pattern",
-  "WireMock", "FakeTimeProvider", "property-based",
-  "CsCheck", "FsCheck", "Aspire test", "DistributedApplicationTestingBuilder",
-  "BenchmarkDotNet", "benchmark". Do NOT use for a test-first red-green-refactor
-  workflow (use tdd), looping until failing tests pass (use build-fix), or the
-  full pre-PR gate (use verify).
+  Testing for .NET 10: xUnit v3, WebApplicationFactory, Testcontainers, Verify
+  snapshots, bUnit, FakeTimeProvider, property-based (CsCheck), Aspire test
+  (DistributedApplicationTestingBuilder), BenchmarkDotNet. Use for "xUnit",
+  "integration test", "Testcontainers", "snapshot test", "bUnit". Do NOT use for
+  test-first red-green-refactor (use tdd), looping until tests pass (use
+  build-fix), or the pre-PR gate (use verify).
 ---
 
 # Testing (.NET 10)

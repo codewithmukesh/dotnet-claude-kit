@@ -1,16 +1,11 @@
 ---
 name: migrate
 description: >
-  Guided, safe migration workflow with rollback and verification for three
-  change types: EF Core schema migrations, .NET version upgrades, and NuGet
-  packages (`/migrate packages`: outdated packages, CVEs, commercial-licence
-  traps such as MediatR v13+, AutoMapper v15+, MassTransit v9, FluentAssertions
-  v8+). Keeps Microsoft.* and EF Core on 10.x for net10.0 projects. Invoke
-  when: "add migration", "update database", "schema change", "new table",
-  "rename column", "version upgrade", ".NET upgrade", "outdated packages",
-  "check dependencies", "package audit", "update packages", "CVE",
-  "vulnerable packages", "license check", "nuget audit". Do NOT use for
-  entity or query design (use ef-core) or a full security scan (use
+  Safe migration workflow with rollback for EF Core schema migrations, .NET
+  version upgrades and NuGet packages (`/migrate packages`: outdated, CVEs,
+  licence traps like MediatR v13+). Use for "add migration", "update database",
+  "schema change", ".NET upgrade", "outdated packages", "nuget audit". Do NOT
+  use for entity or query design (use ef-core) or a full security scan (use
   /verify security).
 ---
 

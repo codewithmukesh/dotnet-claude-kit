@@ -1,13 +1,12 @@
 ---
 name: authentication
 description: >
-  Authentication and authorization for ASP.NET Core: JWT bearer tokens, OpenID
-  Connect, ASP.NET Identity, authorization policies, role and claim-based
-  authorization, API keys and cookie auth. Use for "auth", "JWT", "bearer
-  token", "OIDC", "OpenID Connect", "Identity", "claims", "roles", "authorize",
-  "RequireAuthorization", "API key", "cookie auth". Do NOT use for endpoint
-  design and routing (use minimal-api), showing security schemes in API docs
-  (use openapi), or secrets and options binding (use configuration).
+  Authentication and authorization for ASP.NET Core: JWT bearer, OpenID Connect,
+  ASP.NET Identity, policies, role and claim-based authorization, API keys,
+  cookie auth. Use for "JWT", "OIDC", "Identity", "claims", "roles",
+  "RequireAuthorization", "API key". Do NOT use for endpoint design (use
+  minimal-api), security schemes in API docs (use openapi), or secrets and
+  options binding (use configuration).
 ---
 
 # Authentication & Authorization

@@ -1,18 +1,12 @@
 ---
 name: verify
 description: >
-  Verification and assessment workflow for .NET projects. Default mode runs a
-  7-phase pipeline (build, analyzers, antipatterns, tests, security, format,
-  diff review) with PASS/FAIL per phase. Modes: `/verify security` (6-layer
-  security scan, OWASP, secrets, CVEs, auth, CORS), `/verify health` (A-F report
-  card across 8 dimensions), `/verify architecture` (dependency direction, module
-  leaks, layer violations). Use when: "verify", "check everything", "is this
-  ready", "pre-PR check", "quality gate", "security scan", "security audit",
-  "OWASP", "find secrets", "CVE check", "health check", "grade this project",
-  "report card", "arch check", "architecture violations", "layer violations",
-  "module boundaries". Do NOT use for reviewing a diff line by line (use
-  code-review), fixing a broken build (use build-fix), or choosing an
-  architecture (use architecture-advisor).
+  Verification workflow (/verify): 7-phase pipeline (build to diff review).
+  Modes: `/verify security` (OWASP, secrets, CVEs, CORS), `/verify health` (A-F
+  report card), `/verify architecture` (layer and module violations). Use for
+  "verify", "pre-PR check", "quality gate", "security scan", "health check". Do
+  NOT use for line-by-line review (use code-review), a broken build (use
+  build-fix), or choosing architecture (use architecture-advisor).
 ---
 
 # /verify -- Verification Pipeline and Modes

@@ -2,12 +2,11 @@
 name: dependency-injection
 description: >
   Dependency injection for .NET 10: service lifetimes, keyed services,
-  decorators, factories and common DI pitfalls. Use for "DI", "dependency
-  injection", "service registration", "AddScoped", "AddTransient",
-  "AddSingleton", "keyed services", "decorator", "Scrutor",
-  "IServiceCollection", "captive dependency". Do NOT use for binding settings to
-  options classes (use configuration), HttpClient and retry setup (use
-  resilience), or module discovery and auto-registration (use modular-slices).
+  decorators, factories, common pitfalls. Use for "dependency injection",
+  "AddScoped", "AddSingleton", "keyed services", "decorator", "Scrutor",
+  "captive dependency". Do NOT use for binding settings to options (use
+  configuration), HttpClient and retry setup (use resilience), or module
+  auto-registration (use modular-slices).
 ---
 
 # Dependency Injection

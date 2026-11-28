@@ -1,15 +1,12 @@
 ---
 name: openapi
 description: >
-  Built-in OpenAPI support and the Scalar documentation UI for .NET 10: document
-  generation, transformers, TypedResults metadata, security schemes, XML comments,
-  build-time generation, multiple documents. No Swashbuckle. Use for "OpenAPI",
-  "AddOpenApi", "MapOpenApi", "document transformer", "operation transformer",
-  "schema transformer", "OpenAPI 3.1", "API documentation", "Swashbuckle
-  replacement", "WithSummary", "ProblemDetails", "Kiota", "client generation",
-  "Scalar", "MapScalarApiReference", "Swagger UI replacement", "API reference",
-  "Scalar theme", or "Try It". Do NOT use for endpoint design, routing or
-  versioning (use minimal-api) or for authentication setup (use authentication).
+  Built-in OpenAPI and Scalar UI for .NET 10: document generation, transformers,
+  TypedResults metadata, security schemes, XML comments, Kiota clients. No
+  Swashbuckle. Use for "OpenAPI", "AddOpenApi", "MapOpenApi", "document
+  transformer", "Scalar", "Kiota", "Swagger UI replacement". Do NOT use for
+  endpoint design, routing or versioning (use minimal-api) or authentication
+  setup (use authentication).
 ---
 
 # OpenAPI

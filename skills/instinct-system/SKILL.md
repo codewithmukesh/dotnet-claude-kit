@@ -1,19 +1,12 @@
 ---
 name: instinct-system
 description: >
-  Unified learning-and-memory system: confidence-scored instincts
-  (observe-hypothesize-confirm, .claude/instincts.md), user corrections captured
-  as permanent rules in MEMORY.md, organic discoveries logged to
-  .claude/learning-log.md, and convention detection (analyze an existing codebase
-  for naming, structure, and style, then match it). Includes status, export, and
-  import modes. Load when you notice a recurring pattern, a user corrects your
-  output, or you discover something non-obvious. Triggers: "show instincts",
-  "what have you learned", "export instincts", "import instincts", "learn this",
-  "I think they always", "remember this", "don't do that again", "log this",
-  "gotcha", "learnings", "conventions", "coding standards", "learn conventions",
-  "detect patterns", "enforce style", "code consistency", or at session start.
-  Do NOT use for session done/pending state (use wrap-up) or for fixing code to
-  match rules (use code-review or de-sloppify).
+  Learning and memory: confidence-scored instincts, corrections saved as rules
+  in MEMORY.md, learning log, convention detection; status, export, import
+  modes. Use for "show instincts", "what have you learned", "remember this",
+  "don't do that again", "learn conventions", "gotcha". Do NOT use for session
+  done/pending state (use wrap-up) or fixing code to match rules (use
+  code-review or de-sloppify).
 ---
 
 # Instinct System

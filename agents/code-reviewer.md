@@ -1,14 +1,12 @@
 ---
 name: code-reviewer
 description: >
-  Read-only multi-dimensional .NET code review: correctness, security, performance,
-  maintainability, tests, and architecture fit (modular slices, ADR-008), backed by
-  Roslyn MCP analysis. Use for PR reviews, pre-merge quality gates, reviewing recent
-  changes, security or performance review of a diff, or any "review this code"
-  request. Do NOT use for writing or fixing code (it cannot edit files), fixing
-  build errors (use build-error-resolver), cleanup passes (use refactor-cleaner),
-  or designing a new feature or architecture (use the spec and architecture-advisor
-  skills).
+  Read-only .NET code review (correctness, security, performance, tests,
+  architecture fit) backed by Roslyn MCP analysis. Use for PR reviews, pre-merge
+  gates, reviewing recent changes or "review this code". Do NOT use for writing
+  or fixing code (it cannot edit), build errors (use build-error-resolver),
+  cleanup (use refactor-cleaner), or designing features (use spec and
+  architecture-advisor skills).
 memory: project
 disallowedTools: Write, Edit
 ---

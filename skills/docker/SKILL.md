@@ -1,15 +1,12 @@
 ---
 name: docker
 description: >
-  Containerizing .NET 10 apps two ways: a multi-stage Dockerfile, or the
-  Dockerfile-less SDK container publish (`dotnet publish /t:PublishContainer`),
-  with a decision guide for choosing. Covers non-root images, chiseled bases,
-  layer caching, .dockerignore, health probes, Compose for local dev, multi-arch
-  and registry publishing. Use for "Docker", "Dockerfile", "docker-compose",
-  "multi-stage", "non-root", ".dockerignore", "container image", "PublishContainer",
-  "ContainerRepository", "ContainerFamily", "chiseled", "distroless", "SDK
-  container", "no Dockerfile", or "containerize without Docker". Do NOT use for
-  CI pipeline YAML (use ci-cd) or Aspire AppHost orchestration (use aspire).
+  Containerizing .NET 10 apps: multi-stage Dockerfile or Dockerfile-less SDK
+  publish (`dotnet publish /t:PublishContainer`), non-root and chiseled images,
+  layer caching, Compose, multi-arch. Use for "Docker", "Dockerfile",
+  "docker-compose", "multi-stage", "PublishContainer", "chiseled", "container
+  image". Do NOT use for CI pipeline YAML (use ci-cd) or Aspire AppHost
+  orchestration (use aspire).
 ---
 
 # Docker

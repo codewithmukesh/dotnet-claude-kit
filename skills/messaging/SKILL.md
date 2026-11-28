@@ -1,19 +1,12 @@
 ---
 name: messaging
 description: >
-  Asynchronous messaging for .NET applications. The default is a built-in
-  per-module outbox and inbox with a background worker that delivers
-  integration events between modules in one database, plus Hangfire or a
-  BackgroundService for scheduled jobs. For events that leave the process it
-  covers forwarding from the outbox to Azure Service Bus or RabbitMQ with the
-  official clients, or MassTransit (commercial licence from v9).
-  Load this skill when the user mentions "outbox", "inbox", "integration event",
-  "domain event between modules", "publish", "consumer", "background worker",
-  "event delivery", "at-least-once", "idempotent consumer", "Hangfire",
-  "recurring job", "scheduled job", "MassTransit", "Azure Service Bus",
-  "RabbitMQ", "message bus", "queue", "saga", or "pub/sub".
-  Do NOT use it for in-process request handling (handlers are injected directly;
-  see modular-slices) or for HTTP client retries (see resilience).
+  Async messaging for .NET: per-module outbox/inbox for integration events,
+  Hangfire or BackgroundService jobs, forwarding to Azure Service Bus, RabbitMQ
+  or MassTransit. Use for "outbox", "inbox", "integration event", "idempotent
+  consumer", "Hangfire", "scheduled job", "MassTransit", "RabbitMQ". Do NOT use
+  for in-process handlers (use modular-slices) or HTTP client retries (use
+  resilience).
 ---
 
 # Messaging

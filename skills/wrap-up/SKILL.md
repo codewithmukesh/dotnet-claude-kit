@@ -1,15 +1,11 @@
 ---
 name: wrap-up
 description: >
-  Session continuity workflow with three modes: end-of-session wrap-up (done,
-  pending, learned into .claude/handoff.md and MEMORY.md), session start (load
-  the handoff back), and mid-session checkpoint (descriptive git commit plus a
-  brief handoff note, then keep working). Triggers: /wrap-up, "wrap up", "done
-  for today", "that's all", "end session", "signing off", "handoff"; /wrap-up
-  checkpoint, "checkpoint", "save progress", "save state", "pause here", "before
-  a risky change"; at session start: "start session", "load handoff", "pick up
-  where we left off", "what were we working on". Do NOT use for pushing or
-  releasing (never pushes) or for recording a single correction (use
+  Session continuity (/wrap-up): end-of-session handoff (.claude/handoff.md,
+  MEMORY.md), session-start load, and `/wrap-up checkpoint` (commit plus handoff
+  note, keep working). Use for "wrap up", "done for today", "handoff",
+  "checkpoint", "save progress", "pick up where we left off". Do NOT use for
+  pushing or releasing (never pushes) or recording a single correction (use
   instinct-system).
 disable-model-invocation: true
 ---

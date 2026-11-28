@@ -1,16 +1,12 @@
 ---
 name: resilience
 description: >
-  Resilience and HTTP client patterns for .NET 10 with Polly v8 and
-  Microsoft.Extensions.Http.Resilience: standard and custom resilience handlers,
-  retry, circuit breaker, timeout, fallback, hedging, pipelines for non-HTTP
-  calls, rate limiting, plus IHttpClientFactory, typed, named and keyed clients and
-  DelegatingHandlers (references/httpclient-factory.md). Use for "Polly",
-  "resilience", "retry", "circuit breaker", "timeout", "fallback", "hedging",
-  "transient fault", "HttpClient", "IHttpClientFactory", "AddHttpClient", "typed
-  client", "keyed client", "DelegatingHandler", "AddStandardResilienceHandler",
-  "socket exhaustion", or "Refit". Do NOT use for caching (use caching) or for
-  inbound API rate-limit design and endpoint conventions (use minimal-api).
+  Resilience and HTTP clients for .NET 10: Polly v8,
+  Microsoft.Extensions.Http.Resilience, retry, circuit breaker, timeout,
+  hedging, IHttpClientFactory, typed/named/keyed clients, DelegatingHandlers.
+  Use for "Polly", "retry", "circuit breaker", "HttpClient",
+  "IHttpClientFactory", "AddStandardResilienceHandler", "Refit". Do NOT use for
+  caching (use caching) or inbound rate-limit design (use minimal-api).
 ---
 
 # Resilience
