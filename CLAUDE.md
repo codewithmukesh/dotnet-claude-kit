@@ -1,10 +1,10 @@
-# dotnet-claude-kit — Development Instructions
+# dotnet-agent-kit — Development Instructions
 
 > These instructions are for developing THIS repository. For user-facing project templates, see `templates/`.
 
 ## Repository Purpose
 
-dotnet-claude-kit is an opinionated Claude Code companion for .NET developers. It provides skills, agents, templates, knowledge documents, and a Roslyn MCP server that make Claude Code dramatically more effective for .NET development.
+dotnet-agent-kit is an opinionated Claude Code companion for .NET developers. It provides skills, agents, templates, knowledge documents, and a Roslyn MCP server that make Claude Code dramatically more effective for .NET development.
 
 ## Philosophy
 
@@ -168,7 +168,7 @@ dotnet test mcp/CWM.RoslynNavigator/CWM.RoslynNavigator.slnx
 
 ## Workflow Standards
 
-How Claude should work on this repository (and any project using dotnet-claude-kit templates).
+How Claude should work on this repository (and any project using dotnet-agent-kit templates).
 
 ### Plan Before Building
 
@@ -215,7 +215,7 @@ How Claude should work on this repository (and any project using dotnet-claude-k
 
 ## Contribution Workflow
 
-1. Check the spec at `docs/dotnet-claude-kit-SPEC.md` for the full vision
+1. Check the spec at `docs/dotnet-agent-kit-SPEC.md` for the full vision
 2. Follow the skill/agent/template/command/rule structure defined above
 3. Run `dotnet format --verify-no-changes` before committing
 4. Ensure knowledge skills stay under 400 lines, workflow/orchestrator skills under 200, rules under 100

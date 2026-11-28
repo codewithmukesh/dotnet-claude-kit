@@ -1,4 +1,4 @@
-# dotnet-claude-kit Quick Reference
+# dotnet-agent-kit Quick Reference
 
 A compact reference for all components: slash commands, skills, agents, rules, hooks, and MCP tools.
 

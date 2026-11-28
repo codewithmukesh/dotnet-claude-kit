@@ -8,7 +8,7 @@ This directory contains template MCP (Model Context Protocol) server configurati
 
 **Purpose:** Roslyn-powered .NET code intelligence -- symbol lookup, reference finding, diagnostics, dependency graphs, antipattern detection, and more.
 
-**When to use:** Any .NET project. This is the primary MCP server for dotnet-claude-kit and should always be configured.
+**When to use:** Any .NET project. This is the primary MCP server for dotnet-agent-kit and should always be configured.
 
 **Prerequisites:**
 - Install the tool globally: `dotnet tool install -g CWM.RoslynNavigator`
@@ -72,6 +72,6 @@ Add to `.vscode/mcp.json` in your project root using the same format.
 
 ## Customization
 
-- Remove servers you do not need. Only `cwm-roslyn-navigator` is required for dotnet-claude-kit.
+- Remove servers you do not need. Only `cwm-roslyn-navigator` is required for dotnet-agent-kit.
 - Add additional MCP servers (database, cloud provider, monitoring) as needed for your project.
 - The `--solution` argument for `cwm-roslyn-navigator` accepts a path to a specific `.sln`/`.slnx` file if you have multiple solutions.

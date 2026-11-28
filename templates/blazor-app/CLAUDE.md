@@ -120,7 +120,7 @@ internal class OrderService(AppDbContext db, TimeProvider time) : IOrderService
 
 ## Skills
 
-Load these dotnet-claude-kit skills for context:
+Load these dotnet-agent-kit skills for context:
 
 - `modern-csharp` — C# 14 language features and idioms
 - `architecture-advisor` — Architecture guidance for structuring the backend

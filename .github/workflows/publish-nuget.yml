@@ -188,6 +188,6 @@ jobs:
 
             ${{ steps.toolcount.outputs.summary }}
 
-            See the [CHANGELOG](https://github.com/codewithmukesh/dotnet-claude-kit/blob/main/CHANGELOG.md) and [README](https://github.com/codewithmukesh/dotnet-claude-kit/blob/main/mcp/CWM.RoslynNavigator/README.md) for details.
+            See the [CHANGELOG](https://github.com/codewithmukesh/dotnet-agent-kit/blob/main/CHANGELOG.md) and [README](https://github.com/codewithmukesh/dotnet-agent-kit/blob/main/mcp/CWM.RoslynNavigator/README.md) for details.
           generate_release_notes: true
           files: ./nupkg/*

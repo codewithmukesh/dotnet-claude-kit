@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **The kit is now dotnet-agent-kit** (was dotnet-claude-kit). It runs in Claude Code, Kimi Code, Cursor, Codex and OpenCode, so the name no longer ties it to one agent. The GitHub repository, the plugin and marketplace IDs, and the docs all use the new name; old GitHub URLs redirect. **Existing Claude Code installs must reinstall once**, because the plugin ID changed: `/plugin uninstall dotnet-claude-kit@dotnet-claude-kit`, `/plugin marketplace remove dotnet-claude-kit`, `/plugin marketplace add codewithmukesh/dotnet-agent-kit`, `/plugin install dotnet-agent-kit@dotnet-agent-kit`. Skills are now namespaced `dotnet-agent-kit:`. The `CWM.RoslynNavigator` package is unchanged
+
 ### Performance
 Measured on a 39-project, 3,750-document solution (warm workspace, second call):
 
@@ -84,7 +87,7 @@ Measured on a 39-project, 3,750-document solution (warm workspace, second call):
 - **`.github/scripts/test-hooks.sh` reported false passes where `timeout` is absent** — the watchdog fallback backgrounds the hook, and bash gives an asynchronous command `/dev/null` for stdin unless it carries its own redirection. The hook under test read an empty payload, blocked nothing, and every case "passed". On macOS and minimal Linux images the whole pre-bash-guard suite was vacuous
 
 ### Added
-- **Kimi Code plugin** (#39, #40) — `.kimi-plugin/plugin.json` lets Kimi Code install the kit with `/plugins install https://github.com/codewithmukesh/dotnet-claude-kit`. It loads the skills, auto-discovers the agents, and registers the Roslyn MCP server. CI now checks its version and component counts alongside the Claude Code manifests, so it cannot drift on a release
+- **Kimi Code plugin** (#39, #40) — `.kimi-plugin/plugin.json` lets Kimi Code install the kit with `/plugins install https://github.com/codewithmukesh/dotnet-agent-kit`. It loads the skills, auto-discovers the agents, and registers the Roslyn MCP server. CI now checks its version and component counts alongside the Claude Code manifests, so it cannot drift on a release
 - **Real Claude Code A/B for the navigator** (`mcp/CWM.RoslynNavigator/bench/ab/`): runs each question as a fresh headless `claude -p` session with and without the navigator, records time, tokens, cost and tool calls from the session itself, and scores accuracy with a blinded judge. On 55 questions across five open-source solutions (9 to 270 projects): 654 s → 447 s, $1.88 → $1.29, accuracy 61 → 90. The README benchmark section now leads with these measured results instead of the earlier modelled token estimate
 - **3 new MCP tools (23 → 26) and fuzzy search**, the top items from a comparison against ~15 other Roslyn/C# MCP servers:
   - **`get_symbol_at`** — file + line + identifier text (or column) → the resolved symbol, its signature, declared type and nullability, definition, and a stable `SymbolId`. Every tool that takes a symbol name now also accepts a `SymbolId` (`M:`, `T:`, … documentation-comment IDs), so an agent can chain calls without ambiguity
@@ -154,7 +157,7 @@ Roslyn Navigator correctness release. Symbol resolution, response contracts, and
   - **Reloads only on real build-file changes.** csproj comparison was timestamp-only, so a branch switch re-evaluated MSBuild for identical content. Build files now carry a content hash, and `Directory.Build.props` / `Directory.Packages.props` / `Directory.Build.targets` / `global.json` / `nuget.config` are tracked — previously invisible despite governing every project beneath them
   - **Structural file scan moved to the background**, so no tool call pays for a recursive directory walk
   - **Fixed: compilation cache survived a reload**, leaving orphaned `ProjectId` entries pinning whole Roslyn compilations in memory
-- **`hooks/pre-commit-antipattern.sh` rewritten** ([#23](https://github.com/codewithmukesh/dotnet-claude-kit/issues/23)) — the naive whole-file grep is replaced by a comment- and string-aware scanner (`hooks/lib/antipattern-scan.awk`) that mirrors the Roslyn detectors' rule IDs (AP001–AP004), severities, and `SourceKind` exemptions:
+- **`hooks/pre-commit-antipattern.sh` rewritten** ([#23](https://github.com/codewithmukesh/dotnet-agent-kit/issues/23)) — the naive whole-file grep is replaced by a comment- and string-aware scanner (`hooks/lib/antipattern-scan.awk`) that mirrors the Roslyn detectors' rule IDs (AP001–AP004), severities, and `SourceKind` exemptions:
   - Only the lines a commit **adds** are checked — a legacy `DateTime.Now` no longer blocks unrelated edits to the same file
   - Comments, string, verbatim, and raw-string literals are stripped, tracking state across line boundaries
   - Generated files are skipped; test and migration sources are exempted per rule, matching `SourceClassifier`

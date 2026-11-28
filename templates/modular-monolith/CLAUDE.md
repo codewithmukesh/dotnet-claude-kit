@@ -159,7 +159,7 @@ public class OrdersDbContext(DbContextOptions<OrdersDbContext> options) : DbCont
 
 ## Skills
 
-Load these dotnet-claude-kit skills for context:
+Load these dotnet-agent-kit skills for context:
 
 - `modern-csharp` — C# 14 language features and idioms
 - `architecture-advisor` — Choose the internal architecture for each module

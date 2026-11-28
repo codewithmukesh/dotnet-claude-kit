@@ -78,7 +78,7 @@ public sealed partial class OrdersViewModel(IOrderService orders, TimeProvider c
 
 ## Skills
 
-Load these dotnet-claude-kit skills for context:
+Load these dotnet-agent-kit skills for context:
 
 - `modern-csharp` — C# 14 language features and idioms
 - `desktop-mvvm` — CommunityToolkit.Mvvm, Generic Host, threading, navigation, messaging

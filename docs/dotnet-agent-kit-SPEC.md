@@ -1,8 +1,8 @@
-# dotnet-claude-kit — Complete Repository Specification
+# dotnet-agent-kit — Complete Repository Specification
 
 > **Historical** — v0.x launch spec, kept for context. Counts and schemas reflect the original plan (21 skills, 8 agents, 7 MCP tools); see README.md and CLAUDE.md for current state.
 
-> The definitive Claude Code companion for .NET developers.
+> The definitive companion for .NET developers using Claude Code and other AI coding agents.
 > Project-ready templates, intelligent agents, workflow automation, and a Roslyn MCP server for token-efficient codebase navigation.
 
 ---
@@ -11,7 +11,7 @@
 
 | Decision | Choice |
 |---|---|
-| **Repo name** | `dotnet-claude-kit` |
+| **Repo name** | `dotnet-agent-kit` |
 | **Target audience** | Open source for all .NET developers |
 | **Project types** | Framework-agnostic (Web API, Blazor, MAUI, modular monolith, libraries, workers) |
 | **Architecture default** | Advisor-driven — supports VSA, Clean Architecture, DDD, Modular Monolith (ADR-005) |
@@ -29,7 +29,7 @@
 ## Repository Structure
 
 ```
-dotnet-claude-kit/
+dotnet-agent-kit/
 │
 ├── CLAUDE.md                              # Master instructions for THIS repo's development
 ├── AGENTS.md                              # Agent routing & orchestration rules
@@ -399,7 +399,7 @@ Each template is a complete, ready-to-copy CLAUDE.md that:
 [Naming, file organization, patterns this project follows]
 
 ## Skills
-[Which dotnet-claude-kit skills apply — Claude loads these for context]
+[Which dotnet-agent-kit skills apply — Claude loads these for context]
 
 ## MCP Tools
 [How Claude should use CWM.RoslynNavigator for this project]
@@ -576,7 +576,7 @@ Output: { "diagnostics": [{ "id": "CS8602", "severity": "warning", "message": "D
 
 ```bash
 # 1. Install as a Claude Code plugin
-claude plugin add codewithmukesh/dotnet-claude-kit
+claude plugin add codewithmukesh/dotnet-agent-kit
 
 # 2. Copy a CLAUDE.md template into your project
 #    (pick the one that matches your project type)
@@ -591,8 +591,8 @@ cp templates/web-api/CLAUDE.md ./CLAUDE.md
 ### For contributors
 
 ```bash
-git clone https://github.com/codewithmukesh/dotnet-claude-kit.git
-cd dotnet-claude-kit
+git clone https://github.com/codewithmukesh/dotnet-agent-kit.git
+cd dotnet-agent-kit
 
 # Build the Roslyn MCP server
 dotnet build mcp/CWM.RoslynNavigator/
@@ -607,7 +607,7 @@ dotnet test mcp/CWM.RoslynNavigator/tests/
 
 ## What Makes This Different
 
-| Concern | dotnet-artisan | dotnet-skills | **dotnet-claude-kit** |
+| Concern | dotnet-artisan | dotnet-skills | **dotnet-agent-kit** |
 |---|---|---|---|
 | **Philosophy** | Encyclopedia (130 skills, cover everything) | Akka.NET focused (30 skills) | **Guided playbook (21 skills, advisor-driven architecture)** |
 | **Project templates** | None | None | **5 ready-to-copy CLAUDE.md templates** |
@@ -659,7 +659,7 @@ dotnet test mcp/CWM.RoslynNavigator/tests/
 
 ## Open Questions for Future Versions
 
-1. **Claude Code plugin marketplace** — dotnet-claude-kit is now published as a plugin (see `.claude-plugin/`).
+1. **Claude Code plugin marketplace** — dotnet-agent-kit is now published as a plugin (see `.claude-plugin/`).
 2. **Slash commands** — Should v1.1 add `.claude/commands/` for `/scaffold-feature`, `/review-pr`, etc.?
 3. **GitHub Actions integration** — Should v1.1 add a workflow for Claude-powered PR reviews?
 4. **Additional MCP tools** — Should CWM.RoslynNavigator expand to include `RenameSymbol`, `ExtractInterface`, or stay read-only?

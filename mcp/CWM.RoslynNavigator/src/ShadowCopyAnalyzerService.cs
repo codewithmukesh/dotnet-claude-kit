@@ -14,7 +14,7 @@ namespace CWM.RoslynNavigator;
 /// </summary>
 /// <remarks>
 /// Exported at <see cref="ServiceLayer.Host"/>, which outranks the default implementation's
-/// <see cref="ServiceLayer.Default"/> export. Fixes codewithmukesh/dotnet-claude-kit#25.
+/// <see cref="ServiceLayer.Default"/> export. Fixes codewithmukesh/dotnet-agent-kit#25.
 /// </remarks>
 [ExportWorkspaceService(typeof(IAnalyzerService), ServiceLayer.Host)]
 [Shared]

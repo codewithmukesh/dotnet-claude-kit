@@ -1,6 +1,6 @@
-# dotnet-claude-kit Deep Dive Guide
+# dotnet-agent-kit Deep Dive Guide
 
-A comprehensive guide covering setup, workflows, optimization, and troubleshooting for dotnet-claude-kit.
+A comprehensive guide covering setup, workflows, optimization, and troubleshooting for dotnet-agent-kit.
 
 ---
 
@@ -20,17 +20,17 @@ A comprehensive guide covering setup, workflows, optimization, and troubleshooti
 dotnet tool install -g CWM.RoslynNavigator
 ```
 
-2. **Add dotnet-claude-kit as a Claude Code plugin** (inside a Claude Code session):
+2. **Add dotnet-agent-kit as a Claude Code plugin** (inside a Claude Code session):
 ```
-/plugin marketplace add codewithmukesh/dotnet-claude-kit
-/plugin install dotnet-claude-kit
+/plugin marketplace add codewithmukesh/dotnet-agent-kit
+/plugin install dotnet-agent-kit
 ```
-For local development/testing, load directly from disk instead: `claude --plugin-dir /path/to/dotnet-claude-kit`
+For local development/testing, load directly from disk instead: `claude --plugin-dir /path/to/dotnet-agent-kit`
 
 3. **Configure MCP servers:**
 Copy or merge `mcp-configs/mcp-servers.json` into your project's `.mcp.json`:
 ```bash
-cp /path/to/dotnet-claude-kit/mcp-configs/mcp-servers.json .mcp.json
+cp /path/to/dotnet-agent-kit/mcp-configs/mcp-servers.json .mcp.json
 ```
 Update `${workspaceFolder}` to your project root path.
 
@@ -92,7 +92,7 @@ Use subagents to keep the main context window clean:
 
 ## Autonomous Workflows
 
-dotnet-claude-kit supports several autonomous feedback loops that run without user intervention.
+dotnet-agent-kit supports several autonomous feedback loops that run without user intervention.
 
 ### Build-Fix Loop (`/build-fix`)
 

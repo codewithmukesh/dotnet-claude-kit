@@ -128,4 +128,4 @@ tier 1 is correct by design.
   hook is a gate, never the audit.
 - `hooks/README.md` carries the tier table for users who never read ADRs.
 
-[issue #23]: https://github.com/codewithmukesh/dotnet-claude-kit/issues/23
+[issue #23]: https://github.com/codewithmukesh/dotnet-agent-kit/issues/23

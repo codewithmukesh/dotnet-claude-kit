@@ -1,11 +1,11 @@
-# Contributing to dotnet-claude-kit
+# Contributing to dotnet-agent-kit
 
 Thank you for your interest in contributing! This guide covers how to add skills, knowledge documents, templates, and MCP improvements.
 
 ## Getting Started
 
 1. Fork and clone the repository
-2. Read the spec in `docs/dotnet-claude-kit-SPEC.md`
+2. Read the spec in `docs/dotnet-agent-kit-SPEC.md`
 3. Read `CLAUDE.md` for repo development conventions
 4. Check open issues for areas where help is needed
 
@@ -13,7 +13,7 @@ Thank you for your interest in contributing! This guide covers how to add skills
 
 ### Skills
 
-Skills are the core of dotnet-claude-kit. Each skill lives at `skills/<skill-name>/SKILL.md`.
+Skills are the core of dotnet-agent-kit. Each skill lives at `skills/<skill-name>/SKILL.md`.
 
 **Before creating a new skill:**
 - Check the [existing skills](README.md#knowledge-skills-31) to avoid overlap

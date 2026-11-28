@@ -1,6 +1,6 @@
 # OpenCode Configuration
 
-This project uses [dotnet-claude-kit](https://github.com/codewithmukesh/dotnet-claude-kit) for .NET development intelligence.
+This project uses [dotnet-agent-kit](https://github.com/codewithmukesh/dotnet-agent-kit) for .NET development intelligence.
 
 OpenCode reads the root `AGENTS.md` natively. This file is loaded via the `instructions` array in `opencode.json` and surfaces the kit's agents, skills, MCP tools, and rules so OpenCode can route work the same way Claude Code does.
 
@@ -28,7 +28,7 @@ The `cwm-roslyn-navigator` MCP server is registered in `opencode.json` under the
 
 Always prefer MCP tools over reading full source files to conserve context window.
 
-> Install the server first so the `cwm-roslyn-navigator` command resolves on PATH — see the [main README](https://github.com/codewithmukesh/dotnet-claude-kit#installation).
+> Install the server first so the `cwm-roslyn-navigator` command resolves on PATH — see the [main README](https://github.com/codewithmukesh/dotnet-agent-kit#installation).
 
 ## Specialist Agents
 

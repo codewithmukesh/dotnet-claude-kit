@@ -167,4 +167,4 @@ without the second test is the defect this ADR exists to prevent.
 - Where the parse is uncertain the guard blocks rather than allows, keeping the
   direction [#11] chose: over-block, never under-block.
 
-[#11]: https://github.com/codewithmukesh/dotnet-claude-kit/pull/11
+[#11]: https://github.com/codewithmukesh/dotnet-agent-kit/pull/11

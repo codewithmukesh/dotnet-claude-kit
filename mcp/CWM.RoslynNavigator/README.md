@@ -16,7 +16,7 @@ We asked Claude Code (Sonnet 5.5) the same 11 everyday questions on five open-so
 | OrchardCore | 257 | 179 s → 133 s | 48 → 91 | 44.4 s → 2.8–3.6 s |
 | ABP Framework | 270 | 186 s → 116 s | 49 → 86 | 47.2 s → 2.4–2.5 s |
 
-Cost dropped 12% overall: less on the small solutions, slightly more on the two largest, where answers are now complete instead of stopping at 50–100 entries. The method and caveats are in the [root README](https://github.com/codewithmukesh/dotnet-claude-kit#benchmarks). Every question and answer is in the [A/B report](https://github.com/codewithmukesh/dotnet-claude-kit/blob/main/mcp/CWM.RoslynNavigator/bench/results/2026-11-04-ab-v2/report.md), and per-tool latency and memory are in the [server benchmark](https://github.com/codewithmukesh/dotnet-claude-kit/blob/main/mcp/CWM.RoslynNavigator/bench/results/2026-11-04-final/report.md).
+Cost dropped 12% overall: less on the small solutions, slightly more on the two largest, where answers are now complete instead of stopping at 50–100 entries. The method and caveats are in the [root README](https://github.com/codewithmukesh/dotnet-agent-kit#benchmarks). Every question and answer is in the [A/B report](https://github.com/codewithmukesh/dotnet-agent-kit/blob/main/mcp/CWM.RoslynNavigator/bench/results/2026-11-04-ab-v2/report.md), and per-tool latency and memory are in the [server benchmark](https://github.com/codewithmukesh/dotnet-agent-kit/blob/main/mcp/CWM.RoslynNavigator/bench/results/2026-11-04-final/report.md).
 
 ## Prerequisites
 
@@ -844,8 +844,8 @@ the first package with them.
 - **`stats calibrate`** — derives the bytes-per-token divisor from exact `count_tokens`
   results. Manual and offline-by-default; the server never calls it.
 - The repository join reads `cwd` from transcript line content rather than decoding the
-  directory name, which is lossy — `dotnet-claude-kit` cannot be recovered from
-  `C--Users-...-dotnet-claude-kit`. This was the design's flagged fragile point.
+  directory name, which is lossy — `dotnet-agent-kit` cannot be recovered from
+  `C--Users-...-dotnet-agent-kit`. This was the design's flagged fragile point.
 - Reports distinguish "no data" from "data exists and the server was never invoked".
 
 ### 0.11.0
@@ -979,8 +979,8 @@ verified genuine. `find_dead_code` went from 89 to 3. See [Signal Quality](#sign
 
 ### 0.7.1
 
-- **Fixed: logs corrupted the MCP stdio stream** ([#10](https://github.com/codewithmukesh/dotnet-claude-kit/issues/10)) — All console logging now goes to stderr. The MCP stdio transport reserves stdout for JSON-RPC; log lines on stdout caused clients to drop the connection with "JSON Parse error".
-- **Fixed: "No .NET SDKs were found" on macOS/Linux** ([#9](https://github.com/codewithmukesh/dotnet-claude-kit/issues/9)) — When `MSBuildLocator.RegisterDefaults()` fails (wrapper-script `dotnet` on PATH with `DOTNET_ROOT` unset), the server falls back to resolving the SDK via `dotnet --list-sdks` and registers it with `RegisterMSBuildPath`.
+- **Fixed: logs corrupted the MCP stdio stream** ([#10](https://github.com/codewithmukesh/dotnet-agent-kit/issues/10)) — All console logging now goes to stderr. The MCP stdio transport reserves stdout for JSON-RPC; log lines on stdout caused clients to drop the connection with "JSON Parse error".
+- **Fixed: "No .NET SDKs were found" on macOS/Linux** ([#9](https://github.com/codewithmukesh/dotnet-agent-kit/issues/9)) — When `MSBuildLocator.RegisterDefaults()` fails (wrapper-script `dotnet` on PATH with `DOTNET_ROOT` unset), the server falls back to resolving the SDK via `dotnet --list-sdks` and registers it with `RegisterMSBuildPath`.
 
 ### 0.7.0
 

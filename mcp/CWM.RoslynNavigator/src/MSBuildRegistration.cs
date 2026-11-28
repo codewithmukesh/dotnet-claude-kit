@@ -28,7 +28,7 @@ internal static class MSBuildRegistration
                 Console.Error.WriteLine(
                     "Failed to locate the .NET SDK. Set DOTNET_ROOT to your .NET installation root " +
                     "(the directory containing 'sdk/' and 'host/'), e.g. /usr/local/share/dotnet. " +
-                    "See https://github.com/codewithmukesh/dotnet-claude-kit/issues/9 for details.");
+                    "See https://github.com/codewithmukesh/dotnet-agent-kit/issues/9 for details.");
                 throw;
             }
 

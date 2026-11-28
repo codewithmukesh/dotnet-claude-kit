@@ -1,5 +1,5 @@
 name: New Skill Proposal
-description: Propose a new skill for dotnet-claude-kit
+description: Propose a new skill for dotnet-agent-kit
 title: "[Skill] "
 labels: ["skill", "enhancement"]
 body:
@@ -84,6 +84,6 @@ body:
       options:
         - label: This skill doesn't overlap significantly with an existing skill
           required: true
-        - label: I've checked the spec (`docs/dotnet-claude-kit-SPEC.md`) for alignment
+        - label: I've checked the spec (`docs/dotnet-agent-kit-SPEC.md`) for alignment
           required: true
         - label: I'm willing to contribute the implementation (optional)

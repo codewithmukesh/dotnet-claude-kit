@@ -91,7 +91,7 @@ public async Task Import_MissingFile_ReturnsParseError()
 
 ## Skills
 
-Load these dotnet-claude-kit skills for context:
+Load these dotnet-agent-kit skills for context:
 
 - `modern-csharp` — C# 14 language features and idioms
 - `console-cli` — System.CommandLine 2.x, exit codes, stdio discipline, dotnet tools, file-based apps

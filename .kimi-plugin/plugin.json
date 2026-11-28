@@ -1,12 +1,12 @@
 {
-  "name": "dotnet-claude-kit",
+  "name": "dotnet-agent-kit",
   "version": "0.14.0",
-  "description": "The definitive Claude Code companion for .NET developers. 52 skills (including 17 slash-command workflows), 11 agents, 10 rules, 7 templates, 26 MCP tools, and automation hooks for modern .NET 10 / C# 14.",
+  "description": "The definitive companion for .NET developers using Claude Code and other AI coding agents. 52 skills (including 17 slash-command workflows), 11 agents, 10 rules, 7 templates, 26 MCP tools, and automation hooks for modern .NET 10 / C# 14.",
   "author": {
     "name": "Mukesh Murugan",
     "url": "https://codewithmukesh.com"
   },
-  "homepage": "https://github.com/codewithmukesh/dotnet-claude-kit",
+  "homepage": "https://github.com/codewithmukesh/dotnet-agent-kit",
   "license": "MIT",
   "keywords": [
     "dotnet",
@@ -21,7 +21,7 @@
     "code-review"
   ],
   "interface": {
-    "displayName": "dotnet Claude Kit",
+    "displayName": "dotnet Agent Kit",
     "shortDescription": "Skills, agents, and a Roslyn MCP server for modern .NET 10 / C# 14",
     "developerName": "Mukesh Murugan",
     "websiteURL": "https://codewithmukesh.com"

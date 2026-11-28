@@ -1,7 +1,7 @@
 <p align="center">
-  <h1 align="center">dotnet-claude-kit</h1>
+  <h1 align="center">dotnet-agent-kit</h1>
   <p align="center">
-    <strong>Make Claude Code an expert .NET developer.</strong>
+    <strong>Make Claude Code and other AI coding agents expert .NET developers.</strong>
     <br />
     52 skills &bull; 11 specialist agents &bull; 17 slash commands &bull; 10 rules &bull; 7 project templates &bull; 26 MCP tools &bull; automation hooks
     <br />
@@ -10,13 +10,13 @@
 </p>
 
 <p align="center">
-  <a href="https://codewithmukesh.com/blog/dotnet-claude-kit-guide/">
-    <img src="https://img.shields.io/badge/%F0%9F%93%96%20Read%20the%20Complete%20Guide-codewithmukesh.com-512BD4?style=for-the-badge&logoColor=white" alt="Read the complete dotnet-claude-kit guide" />
+  <a href="https://codewithmukesh.com/blog/dotnet-agent-kit-guide/">
+    <img src="https://img.shields.io/badge/%F0%9F%93%96%20Read%20the%20Complete%20Guide-codewithmukesh.com-512BD4?style=for-the-badge&logoColor=white" alt="Read the complete dotnet-agent-kit guide" />
   </a>
 </p>
 
 <p align="center">
-  <a href="https://codewithmukesh.com/blog/dotnet-claude-kit-guide/"><strong>📖 Full Guide</strong></a> &bull;
+  <a href="https://codewithmukesh.com/blog/dotnet-agent-kit-guide/"><strong>📖 Full Guide</strong></a> &bull;
   <a href="#installation">Installation</a> &bull;
   <a href="#per-project-setup">Quick Start</a> &bull;
   <a href="#what-makes-this-10x">10x Features</a> &bull;
@@ -33,7 +33,7 @@
 
 > ### 📖 New here? Start with the guide
 >
-> **[How I Use dotnet-claude-kit: Making Claude Code Write Senior-Level .NET →](https://codewithmukesh.com/blog/dotnet-claude-kit-guide/)**
+> **[How I Use dotnet-agent-kit: Making Claude Code Write Senior-Level .NET →](https://codewithmukesh.com/blog/dotnet-agent-kit-guide/)**
 >
 > The complete walkthrough: install and update the plugin, what happens in your first session, the everyday feature workflow, how the Roslyn MCP server cuts token usage, which commands keep a codebase healthy, plus FAQ and troubleshooting.
 >
@@ -43,7 +43,7 @@
 
 Claude Code is powerful, but out of the box it doesn't know **your** .NET conventions. It generates `DateTime.Now` instead of `TimeProvider`. It wraps EF Core in repository abstractions. It picks an architecture without asking about your domain. It reads entire source files when a Roslyn query would cost 10x fewer tokens.
 
-**dotnet-claude-kit fixes all of that.**
+**dotnet-agent-kit fixes all of that.**
 
 ## What This Is
 
@@ -79,7 +79,7 @@ An **action layer** on top of the knowledge layer — Claude doesn't just know t
 | **Active Hooks** | Automated quality scripts — format on edit, destructive-command guard, restore on .csproj change — tested on Windows and Linux in CI. |
 | **Always Current** | Every package recommendation verified against NuGet with licensing-trap warnings, and a .NET 11 preview watch so guidance never rots. |
 
-## Why dotnet-claude-kit?
+## Why dotnet-agent-kit?
 
 | Metric | Without Kit | With Kit | Impact |
 |--------|-------------|----------|--------|
@@ -94,7 +94,7 @@ An **action layer** on top of the knowledge layer — Claude doesn't just know t
 
 ## Installation
 
-> Prefer a narrated walkthrough with screenshots and troubleshooting? Read **[the complete installation and usage guide](https://codewithmukesh.com/blog/dotnet-claude-kit-guide/)**.
+> Prefer a narrated walkthrough with screenshots and troubleshooting? Read **[the complete installation and usage guide](https://codewithmukesh.com/blog/dotnet-agent-kit-guide/)**.
 
 ### Plugin Install (Recommended)
 
@@ -111,25 +111,36 @@ Then inside a Claude Code session:
 
 ```
 # Add the marketplace and install the plugin
-/plugin marketplace add codewithmukesh/dotnet-claude-kit
-/plugin install dotnet-claude-kit
+/plugin marketplace add codewithmukesh/dotnet-agent-kit
+/plugin install dotnet-agent-kit
 ```
+
+> **Upgrading from dotnet-claude-kit?** The kit was renamed to dotnet-agent-kit, and the plugin ID changed with it, so an install made under the old name no longer receives updates. Reinstall it once:
+>
+> ```
+> /plugin uninstall dotnet-claude-kit@dotnet-claude-kit
+> /plugin marketplace remove dotnet-claude-kit
+> /plugin marketplace add codewithmukesh/dotnet-agent-kit
+> /plugin install dotnet-agent-kit@dotnet-agent-kit
+> ```
+>
+> Skills are now namespaced `dotnet-agent-kit:` (for example `/dotnet-agent-kit:verify`). The Roslyn MCP server (`CWM.RoslynNavigator`) is unchanged.
 
 **For local development/testing** (loads directly from disk, no install needed):
 
 ```bash
-claude --plugin-dir /path/to/dotnet-claude-kit
+claude --plugin-dir /path/to/dotnet-agent-kit
 ```
 
 **Using [APM](https://github.com/microsoft/apm) (Agent Package Manager)?** The repo installs as-is, with skills, agents, hooks, and the MCP server config:
 
 ```bash
-apm install codewithmukesh/dotnet-claude-kit --target claude    # or --target copilot
+apm install codewithmukesh/dotnet-agent-kit --target claude    # or --target copilot
 ```
 
-Pin a tag or commit SHA (`codewithmukesh/dotnet-claude-kit#<tag-or-sha>`) to keep installs reproducible. For the Copilot target, APM renames agents to `*.agent.md` itself.
+Pin a tag or commit SHA (`codewithmukesh/dotnet-agent-kit#<tag-or-sha>`) to keep installs reproducible. For the Copilot target, APM renames agents to `*.agent.md` itself.
 
-> **Windows: "Failed to finalize marketplace cache" (EPERM)?** That's a Claude Code installer issue ([anthropics/claude-code#12174](https://github.com/anthropics/claude-code/issues/12174)). Close every Claude Code session, delete `%USERPROFILE%\.claude\plugins\marketplaces\*dotnet-claude-kit*`, pause OneDrive sync if `.claude` lives under it, and run the marketplace add again.
+> **Windows: "Failed to finalize marketplace cache" (EPERM)?** That's a Claude Code installer issue ([anthropics/claude-code#12174](https://github.com/anthropics/claude-code/issues/12174)). Close every Claude Code session, delete `%USERPROFILE%\.claude\plugins\marketplaces\*dotnet-agent-kit*`, pause OneDrive sync if `.claude` lives under it, and run the marketplace add again.
 
 ### Per-Project Setup
 
@@ -183,17 +194,17 @@ dotnet tool install -g CWM.RoslynNavigator
 claude mcp add --scope user cwm-roslyn-navigator -- cwm-roslyn-navigator --solution ${workspaceFolder}
 
 # 3. Clone the kit
-git clone https://github.com/codewithmukesh/dotnet-claude-kit.git
+git clone https://github.com/codewithmukesh/dotnet-agent-kit.git
 
 # 4. Load as a local plugin (or copy a template manually)
-claude --plugin-dir ./dotnet-claude-kit
+claude --plugin-dir ./dotnet-agent-kit
 ```
 
 </details>
 
 ## What You Get
 
-### Before dotnet-claude-kit
+### Before dotnet-agent-kit
 
 ```csharp
 // Claude generates this
@@ -212,7 +223,7 @@ public class OrderService
 }
 ```
 
-### After dotnet-claude-kit
+### After dotnet-agent-kit
 
 ```csharp
 // Claude generates this
@@ -487,7 +498,7 @@ Every default is documented with an ADR explaining **why**:
 ## Repository Structure
 
 ```
-dotnet-claude-kit/
+dotnet-agent-kit/
 ├── CLAUDE.md                    # Instructions for developing THIS repo
 ├── AGENTS.md                    # Agent routing & orchestration
 ├── agents/                      # 11 specialist agents
@@ -511,7 +522,7 @@ dotnet-claude-kit/
 
 ## Multi-Platform Support
 
-dotnet-claude-kit works with multiple AI coding tools:
+dotnet-agent-kit works with multiple AI coding tools:
 
 | Platform | Config File | What It Provides |
 |----------|------------|-----------------|
@@ -519,14 +530,14 @@ dotnet-claude-kit works with multiple AI coding tools:
 | **Cursor** | `.cursor/rules/dotnet-rules.md` | Consolidated .NET rules for Cursor IDE |
 | **Codex CLI** | `.codex/AGENTS.md` | Agent configuration pointing to skills and agents |
 | **OpenCode** | `opencode.json` + `.opencode/AGENTS.md` | Roslyn MCP server, consolidated rules, and agent/skill catalog |
-| **Kimi Code** | `.kimi-plugin/plugin.json` | Skills, agents, and the Roslyn MCP server. Install with `/plugins install https://github.com/codewithmukesh/dotnet-claude-kit` |
-| **APM** (Claude, Copilot, Cursor, Codex) | Repo layout as-is | `apm install codewithmukesh/dotnet-claude-kit --target <tool>` deploys skills, agents, hooks, and the MCP server |
+| **Kimi Code** | `.kimi-plugin/plugin.json` | Skills, agents, and the Roslyn MCP server. Install with `/plugins install https://github.com/codewithmukesh/dotnet-agent-kit` |
+| **APM** (Claude, Copilot, Cursor, Codex) | Repo layout as-is | `apm install codewithmukesh/dotnet-agent-kit --target <tool>` deploys skills, agents, hooks, and the MCP server |
 
 ## Documentation
 
 | Guide | For | Content |
 |-------|-----|---------|
-| **[📖 How I Use dotnet-claude-kit](https://codewithmukesh.com/blog/dotnet-claude-kit-guide/)** | **Start here** | **Install, update, first session, everyday feature workflow, Roslyn MCP token savings, health commands, FAQ, troubleshooting** |
+| **[📖 How I Use dotnet-agent-kit](https://codewithmukesh.com/blog/dotnet-agent-kit-guide/)** | **Start here** | **Install, update, first session, everyday feature workflow, Roslyn MCP token savings, health commands, FAQ, troubleshooting** |
 | [Shorthand Guide](docs/shorthand-guide.md) | Quick reference | All commands, skills, agents, hooks, MCP tools with cross-reference matrix |
 | [Longform Guide](docs/longform-guide.md) | Deep dive | Workflows, token optimization, autonomous patterns, troubleshooting |
 
@@ -541,7 +552,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for how to add skills, agents, commands, 
 ---
 
 <p align="center">
-  <strong>📖 Read the complete guide: <a href="https://codewithmukesh.com/blog/dotnet-claude-kit-guide/">How I Use dotnet-claude-kit</a></strong>
+  <strong>📖 Read the complete guide: <a href="https://codewithmukesh.com/blog/dotnet-agent-kit-guide/">How I Use dotnet-agent-kit</a></strong>
 </p>
 
 <p align="center">
