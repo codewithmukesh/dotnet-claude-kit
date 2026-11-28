@@ -9,7 +9,7 @@ Solution layout, build configuration and the kit's stack defaults for a new .NET
 3. **`.slnx` for solutions.** The XML solution format is readable and merge-friendly. The .NET 10 SDK creates it by default.
 4. **`src/` and `tests/` are separate trees.** Nothing under `src/` references a test project.
 5. **Strict from day one.** Warnings as errors and analyzers on at the start; loosening a rule later is easy, tightening it is not.
-6. **Never type package versions from memory.** Run `dotnet add package <name>` without `--version` and let NuGet pick the current stable release.
+6. **Never type package versions from memory.** Run `dotnet add package <name>` and let NuGet pick the current stable release, except `Microsoft.*` and EF Core on net10.0: look up the newest 10.0.x (`dotnet package search <id> --exact-match`) and pass it with `--version`, since an unversioned add now resolves 11.x.
 
 ## Patterns
 
@@ -71,9 +71,9 @@ Tests: `tests/MyApp.Api.Tests/` (integration, through HTTP), plus `MyApp.Archite
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- x.y.z is a placeholder. Run `dotnet add package <name>` (no --version) and
-         let NuGet write the current stable version here. Microsoft.* and EF Core
-         stay on the 10.x line while you target net10.0. -->
+    <!-- x.y.z is a placeholder. `dotnet add package <name>` writes the current
+         stable version here. Microsoft.* and EF Core must stay on 10.0.x while
+         you target net10.0, so pin the newest 10.0.x for those. -->
     <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="x.y.z" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="x.y.z" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="x.y.z" />
@@ -277,7 +277,7 @@ Initialization and CLAUDE.md generation belong to `dotnet-init`, codebase gradin
 | Scenario | Recommendation |
 |----------|---------------|
 | New solution | `.slnx`, `Directory.Build.props`, `Directory.Packages.props`, `global.json`, `.editorconfig` |
-| Package versions | Central; `dotnet add package` without `--version` |
+| Package versions | Central; `dotnet add package`, with `--version <newest 10.0.x>` for Microsoft.* and EF Core on net10.0 |
 | Shared build settings | `Directory.Build.props`, warnings as errors |
 | SDK pinning | `global.json` with `rollForward: latestFeature` |
 | Common usings | `<Using Include="..." />` items in `Directory.Build.props` or a `GlobalUsings.cs` per project |

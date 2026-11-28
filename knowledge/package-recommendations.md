@@ -8,7 +8,8 @@ Curated packages that dotnet-agent-kit recommends by default. Every entry includ
 
 **Never rely on version numbers from training data or memory.** They are likely outdated. When adding a package:
 
-1. **Preferred:** Run `dotnet add package <name>` without `--version` — NuGet resolves the latest stable automatically
+1. **Third-party packages:** Run `dotnet add package <name>` without `--version`; NuGet resolves the latest stable automatically
+   **Microsoft.* and EF Core on net10.0:** pass `--version` with the newest 10.0.x. An unversioned add now resolves 11.x, which needs net11.0 and fails restore
 2. **If specifying version:** Verify against NuGet.org or `dotnet package search <name>` first
 3. **Microsoft packages for .NET 10:** Always use 10.x (e.g., `Microsoft.EntityFrameworkCore` 10.x, not 9.x)
 4. **Third-party packages:** Use the latest stable release that targets .NET 10 / netstandard2.0+

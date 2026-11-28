@@ -448,7 +448,7 @@ public static class ModuleDbContextExtensions
 }
 ```
 
-`UseSnakeCaseNamingConvention()` comes from `EFCore.NamingConventions`. Tenant wiring (setting `Tenant` from a scoped `ITenantContext`) is left out above; set it in the `AddDbContext` factory or through an `IDbContextFactory`, never from a static.
+`UseSnakeCaseNamingConvention()` comes from `EFCore.NamingConventions`; on net10.0 pin its 10.0.x release, since 11.x installs only on net11.0. Tenant wiring (setting `Tenant` from a scoped `ITenantContext`) is left out above; set it in the `AddDbContext` factory or through an `IDbContextFactory`, never from a static.
 
 ## A module class
 
