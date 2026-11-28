@@ -449,6 +449,28 @@ if ! grep -q 'swallowed exception' "$WORKDIR/se"; then
 fi
 
 echo ""
+echo "=== session-start.sh ==="
+
+mkdir -p "$WORKDIR/ss-net/src/App" "$WORKDIR/ss-none/docs" "$WORKDIR/ss-deep/a/b/c/d"
+touch "$WORKDIR/ss-net/src/App/App.csproj" "$WORKDIR/ss-deep/a/b/c/d/Deep.csproj"
+
+out=$(CLAUDE_PROJECT_DIR="$WORKDIR/ss-net" bash hooks/session-start.sh)
+if printf '%s' "$out" | python3 -c 'import json,sys; d=json.load(sys.stdin)["hookSpecificOutput"]; assert d["hookEventName"]=="SessionStart" and "dotnet-agent-kit" in d["additionalContext"]' 2>/dev/null; then
+  pass "session-start adds the kit context in a .NET repository"
+else
+  fail "session-start did not print valid SessionStart JSON in a .NET repository"
+fi
+[ -z "$(CLAUDE_PROJECT_DIR="$WORKDIR/ss-none" bash hooks/session-start.sh)" ] &&
+  pass "session-start prints nothing outside a .NET repository" ||
+  fail "session-start printed context outside a .NET repository"
+[ -z "$(CLAUDE_PROJECT_DIR="$WORKDIR/ss-deep" bash hooks/session-start.sh)" ] &&
+  pass "session-start ignores project files deeper than three levels" ||
+  fail "session-start matched a project file deeper than three levels"
+[ -z "$(CWM_SESSION_CONTEXT=off CLAUDE_PROJECT_DIR="$WORKDIR/ss-net" bash hooks/session-start.sh)" ] &&
+  pass "CWM_SESSION_CONTEXT=off disables session-start" ||
+  fail "CWM_SESSION_CONTEXT=off did not disable session-start"
+
+echo ""
 if [ "$FAILURES" -gt 0 ]; then
   echo "$FAILURES hook test(s) failed"
   exit 1

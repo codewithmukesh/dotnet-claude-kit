@@ -10,6 +10,7 @@ Claude works:
 
 | Script | Event | Purpose |
 |---|---|---|
+| `session-start.sh` | SessionStart (startup, clear, compact) | In a .NET repo (a `.csproj`, `.fsproj`, `.sln` or `.slnx` within three levels), adds the skill index and a digest of the 8 rules from `session-context.json` (about 1.3k tokens). Prints nothing elsewhere. `CWM_SESSION_CONTEXT=off` disables it. Regenerate the context with `python3 .github/scripts/generate_session_context.py` |
 | `pre-bash-guard.sh` | PreToolUse (Bash) | Blocks destructive commands (force push, `git reset --hard`, unsafe `rm -rf`, unscoped process kills, shared-cache deletes) — see [below](#why-does-the-bash-guard-parse-commands-instead-of-grepping-them) |
 | `post-edit-format.sh` | PostToolUse (Edit\|Write) | Formats edited `.cs` files with `dotnet format`, or with CSharpier when the repository uses it — see [below](#which-formatter-does-the-post-edit-hook-run) |
 | `post-scaffold-restore.sh` | PostToolUse (Edit\|Write) | Runs `dotnet restore` after `.csproj` changes |

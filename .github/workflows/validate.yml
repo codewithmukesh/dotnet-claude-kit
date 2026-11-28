@@ -39,6 +39,10 @@ jobs:
         # .cursor/rules/dotnet-rules.md is generated from .claude/rules/; regenerate
         # with: python3 .github/scripts/generate_cursor_rules.py
         run: python3 .github/scripts/generate_cursor_rules.py --check
+      - name: Check session context is up to date
+        # hooks/session-context.json is generated from docs/router-snippet.md and
+        # .claude/rules/; regenerate with: python3 .github/scripts/generate_session_context.py
+        run: python3 .github/scripts/generate_session_context.py --check
 
       - name: Check SKILL.md structure and line budgets
         run: |
