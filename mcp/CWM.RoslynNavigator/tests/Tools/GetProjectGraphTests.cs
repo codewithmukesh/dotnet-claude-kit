@@ -164,7 +164,10 @@ public class GetProjectGraphTests(TestSolutionFixture fixture)
         try
         {
             await workspace.LoadSolutionAsync(solutionPath, TestContext.Current.CancellationToken);
-            Assert.Equal(2, workspace.GetSolution()!.Projects.Single(p => p.Name == "App").ProjectReferences.Count());
+            // SDKs before 10.0.4xx hand Roslyn App → Core as well; 10.0.4xx passes only the
+            // direct reference. Either way the graph must match the csproj, so the test only
+            // requires that the direct reference loaded.
+            Assert.InRange(workspace.GetSolution()!.Projects.Single(p => p.Name == "App").ProjectReferences.Count(), 1, 2);
 
             // Act
             var json = await GetProjectGraphTool.ExecuteAsync(workspace, ct: TestContext.Current.CancellationToken);
