@@ -407,6 +407,8 @@ slop_case 2 "slop-guard blocks Skip = on a split attribute in a test file" tests
   '    Skip = "broken on CI",'
 slop_case 0 "slop-guard allows Skip = in non-test code (pagination)" src/Page.cs "$BASE_CS" \
   'var q = new PageQuery { Skip = 20, Take = 10 };'
+slop_case 0 "slop-guard allows Skip = in test code that pages results" tests/FooTests.cs "$BASE_CS" \
+  'var q = new PageQuery { Skip = 20, Take = 10 };'
 slop_case 2 "slop-guard blocks Assert.True(true)" tests/FooTests.cs "$BASE_CS" \
   'public void T() { Assert.True(true); }'
 slop_case 2 "slop-guard blocks Assert.Pass" tests/FooTests.cs "$BASE_CS" \

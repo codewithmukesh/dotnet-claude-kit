@@ -104,7 +104,9 @@ fi
 
 add_finding "skipped test (fix or delete it, do not skip it)" '\[(Fact|Theory)[[:space:]]*\([^]]*Skip'
 if [[ "$IS_TEST" == 1 ]]; then
-    add_finding "skipped test via Skip = (fix or delete it)" '\bSkip[[:space:]]*=[[:space:]]*[^=[:space:]]'
+    # xUnit's Skip always takes a string reason; requiring the quote keeps
+    # paging code such as `new PageRequest { Skip = 20 }` out of it.
+    add_finding "skipped test via Skip = (fix or delete it)" '\bSkip[[:space:]]*=[[:space:]]*"'
 fi
 add_finding "vacuous assertion (assert the behavior under test)" 'Assert\.True\([[:space:]]*true[[:space:]]*\)|Assert\.Pass\b'
 add_finding "swallowed exception (handle it, log it, or let it propagate)" \
