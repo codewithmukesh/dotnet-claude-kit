@@ -1,12 +1,13 @@
 ---
 name: dotnet-init
 description: >
-  Interactive project initialization. Detects project type (web API, Blazor,
-  worker, console, CLI tool, desktop, library), asks the right questions, and
-  generates a customized CLAUDE.md — no manual template copying.
-  Use when: "init project", "setup project", "initialize", "new project setup",
-  "generate CLAUDE.md", "configure for dotnet-agent-kit", or starting Claude
-  Code on a fresh or existing .NET codebase.
+  Interactive project initialization. Detects the project type (web API, Blazor,
+  worker, console, CLI, desktop, library), asks the right questions and
+  generates a customized CLAUDE.md. Use for "init project", "setup project",
+  "initialize", "new project setup", "generate CLAUDE.md", "configure for
+  dotnet-agent-kit", or starting Claude Code on a fresh or existing .NET
+  codebase. Do NOT use for choosing an architecture (use architecture-advisor),
+  generating features (use scaffold), or writing a spec (use spec).
 ---
 
 # /dotnet-init

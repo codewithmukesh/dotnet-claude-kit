@@ -1,13 +1,14 @@
 ---
 name: ef-core
 description: >
-  Entity Framework Core patterns for .NET 10. Covers DbContext configuration,
-  migrations workflow, interceptors, compiled queries, ExecuteUpdateAsync,
-  ExecuteDeleteAsync, value converters, and query optimization.
-  Load this skill when working with databases, writing queries, managing schema
-  changes, or when the user mentions "EF Core", "Entity Framework", "DbContext",
-  "migration", "LINQ query", "database", "SQL", "N+1", "Include", "split query",
-  "value converter", "interceptor", or "compiled query".
+  Entity Framework Core for .NET 10: DbContext configuration, interceptors,
+  compiled queries, ExecuteUpdateAsync, ExecuteDeleteAsync, value converters,
+  query optimization and how migrations are structured. Use for "EF Core",
+  "Entity Framework", "DbContext", "LINQ query", "database", "SQL", "N+1",
+  "Include", "split query", "value converter", "interceptor", "compiled query".
+  Do NOT use for adding or applying a migration, or upgrading .NET or packages (use migrate), caching query
+  results (use caching), or the per-module DbContext layout (use
+  modular-slices).
 ---
 
 # EF Core (.NET 10)

@@ -1,12 +1,14 @@
 ---
 name: native-aot
 description: >
-  Native AOT, trimming, and single-file publishing for .NET 10: PublishAot,
+  Native AOT, trimming and single-file publishing for .NET 10: PublishAot,
   IsAotCompatible analyzers, source-generated JSON/regex/logging/config binding,
-  fixing IL2xxx/IL3xxx trim and AOT warnings, per-RID publishing, and when NOT
-  to use AOT. Load when the user mentions "Native AOT", "PublishAot", "trimming",
-  "PublishTrimmed", "single-file", "IL2026", "IL3050", "trim warning",
-  "startup time", "self-contained", or "JsonSerializerContext".
+  fixing IL2xxx/IL3xxx warnings, per-RID publishing, and when not to use AOT.
+  Use for "Native AOT", "PublishAot", "trimming", "PublishTrimmed",
+  "single-file", "IL2026", "IL3050", "trim warning", "startup time",
+  "self-contained", "JsonSerializerContext". Do NOT use for container images
+  (use docker), CLI app structure (use console-cli), or general configuration
+  binding (use configuration).
 ---
 
 # Native AOT, Trimming & Single-File (.NET 10)
@@ -216,5 +218,5 @@ private static partial Regex Sku { get; }
 | MVC controllers, SignalR-heavy, Blazor Server | Not AOT targets; use minimal APIs if AOT is required |
 | Plugins / `Assembly.LoadFrom` / `Reflection.Emit` | Not possible under AOT; use JIT |
 | One-exe download, AOT-incompatible deps | `PublishSingleFile` + `SelfContained` (JIT) |
-| Library meant for AOT consumers | `IsAotCompatible` + zero warnings, multi-target `net8.0`+ |
+| Library meant for AOT consumers | `IsAotCompatible` + zero warnings, targeting `net10.0` (add `net11.0` for its APIs) |
 | Dependency emits trim warnings | Replace it, or isolate behind `[RequiresUnreferencedCode]`; don't blanket-suppress |

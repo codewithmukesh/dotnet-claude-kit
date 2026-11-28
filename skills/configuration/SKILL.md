@@ -1,13 +1,13 @@
 ---
 name: configuration
 description: >
-  Configuration patterns for .NET 10 applications. Covers the Options pattern,
-  IOptionsSnapshot vs IOptions, secrets management, and environment-based
-  configuration.
-  Load this skill when setting up application configuration, managing secrets,
-  binding configuration sections, or when the user mentions "configuration",
-  "appsettings", "Options pattern", "IOptions", "IOptionsSnapshot", "secrets",
-  "user secrets", "environment variables", "connection string", or "config binding".
+  Configuration for .NET 10: the Options pattern, IOptions vs IOptionsSnapshot,
+  secrets management and environment-based configuration. Use for
+  "configuration", "appsettings", "Options pattern", "IOptions",
+  "IOptionsSnapshot", "secrets", "user secrets", "environment variables",
+  "connection string", "config binding". Do NOT use for service lifetimes and
+  registration (use dependency-injection), login and JWT setup (use
+  authentication), or AOT-safe config binding (use native-aot).
 ---
 
 # Configuration

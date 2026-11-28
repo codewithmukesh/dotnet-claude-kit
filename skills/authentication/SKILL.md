@@ -1,13 +1,13 @@
 ---
 name: authentication
 description: >
-  Authentication and authorization for ASP.NET Core. Covers JWT bearer tokens,
-  OpenID Connect, ASP.NET Identity, authorization policies, role and claim-based
-  authorization, and API key authentication.
-  Load this skill when implementing login, protecting endpoints, designing
-  authorization rules, or when the user mentions "auth", "JWT", "bearer token",
-  "OIDC", "OpenID Connect", "Identity", "claims", "roles", "authorize",
-  "RequireAuthorization", "API key", or "cookie auth".
+  Authentication and authorization for ASP.NET Core: JWT bearer tokens, OpenID
+  Connect, ASP.NET Identity, authorization policies, role and claim-based
+  authorization, API keys and cookie auth. Use for "auth", "JWT", "bearer
+  token", "OIDC", "OpenID Connect", "Identity", "claims", "roles", "authorize",
+  "RequireAuthorization", "API key", "cookie auth". Do NOT use for endpoint
+  design and routing (use minimal-api), showing security schemes in API docs
+  (use openapi), or secrets and options binding (use configuration).
 ---
 
 # Authentication & Authorization

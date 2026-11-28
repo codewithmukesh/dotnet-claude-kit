@@ -1,11 +1,13 @@
 ---
 name: tdd
 description: >
-  Guided test-driven development workflow for .NET 10 using xUnit v3,
-  WebApplicationFactory, Testcontainers, and Verify snapshots. Follows the
-  strict red-green-refactor cycle. Use when: "TDD", "test-driven", "let's TDD
-  this", "red green refactor", "write the test first", or when building a
-  feature with clear acceptance criteria.
+  Guided test-driven development for .NET 10 with xUnit v3,
+  WebApplicationFactory, Testcontainers and Verify snapshots, following a strict
+  red-green-refactor cycle. Use for "TDD", "test-driven", "let's TDD this", "red
+  green refactor", "write the test first", or when building a feature with clear
+  acceptance criteria. Do NOT use for adding tests to existing code or designing
+  test infrastructure and fixtures (use testing), or for fixing a build that
+  does not compile (use build-fix).
 ---
 
 # /tdd -- Red-Green-Refactor for .NET

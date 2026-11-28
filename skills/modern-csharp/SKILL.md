@@ -1,13 +1,14 @@
 ---
 name: modern-csharp
 description: >
-  Modern C# language features for .NET 10 and C# 14. Covers primary constructors,
+  Modern C# language features for .NET 10 and C# 14: primary constructors,
   collection expressions, the field keyword, extension members, records, pattern
-  matching, spans, and raw string literals, plus C# 15 (net11.0 only) unions.
-  Load this skill when writing any new C# code, reviewing existing code for
-  modernization, using "modern C#", "C# 14", "primary constructor", "collection
-  expression", "records", "pattern matching", "span", "field keyword", or
-  "extension members". Always loaded as the baseline for all agents.
+  matching, spans and raw string literals, plus C# 15 (net11.0 only) unions. Use
+  for any new C# code, "modern C#", "C# 14", "primary constructor", "collection
+  expression", "records", "pattern matching", "span", "field keyword",
+  "extension members", or modernizing older code. Always loaded as the baseline.
+  Do NOT use for DI registration (use dependency-injection), error-handling
+  strategy (use error-handling), or bulk cleanup passes (use de-sloppify).
 ---
 
 # Modern C# (C# 14 / .NET 10)

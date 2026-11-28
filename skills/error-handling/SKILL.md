@@ -1,16 +1,15 @@
 ---
 name: error-handling
 description: >
-  Error handling strategy for .NET 10 applications. Default: HTTP handlers
-  return TypedResults unions (Results<Ok<T>, ProblemHttpResult>), every error is
+  Error handling strategy for .NET 10. Default: HTTP handlers return
+  TypedResults unions (Results<Ok<T>, ProblemHttpResult>), every error is
   ProblemDetails (RFC 9457) with a stable "code" (<module>.<reason>), one
-  FluentValidation endpoint filter, and one IExceptionHandler at the boundary.
-  Also covers the Result<T> pattern as the alternative for non-HTTP and domain
-  code. Load this skill when implementing error handling, validation, or API
-  error contracts, or when the user mentions "error handling", "TypedResults",
-  "Results<", "ProblemDetails", "error code", "Result pattern", "Result<T>",
-  "exception", "validation", "FluentValidation", "error response",
-  "global exception handler", "IExceptionHandler", or "RFC 9457".
+  FluentValidation endpoint filter and one IExceptionHandler at the boundary.
+  Also covers Result<T> for non-HTTP and domain code. Use for "error handling",
+  "TypedResults", "Results<", "ProblemDetails", "error code", "Result<T>",
+  "exception", "global exception handler", "error response", "validation", "FluentValidation", "IExceptionHandler", "RFC
+  9457". Do NOT use for route and endpoint design (use minimal-api), retries and
+  circuit breakers (use resilience), or log output (use logging).
 ---
 
 # Error Handling
