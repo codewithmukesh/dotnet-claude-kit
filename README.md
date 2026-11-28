@@ -3,7 +3,7 @@
   <p align="center">
     <strong>Make Claude Code and other AI coding agents expert .NET developers.</strong>
     <br />
-    52 skills &bull; 11 specialist agents &bull; 17 slash commands &bull; 10 rules &bull; 7 project templates &bull; 26 MCP tools &bull; automation hooks
+    52 skills &bull; 11 specialist agents &bull; 17 slash commands &bull; 10 rules &bull; 7 project templates &bull; 24 MCP tools &bull; automation hooks
     <br />
     Built for .NET 10 / C# 14. Architecture-aware. Token-efficient.
   </p>
@@ -66,7 +66,7 @@ An **action layer** on top of the knowledge layer — Claude doesn't just know t
 
 | Capability | What It Does |
 |-----------|-------------|
-| **Surgical Code Analysis** | 26 Roslyn-powered MCP tools with guaranteed bounded responses. `get_symbol_source` reads ONE method body instead of the whole file. `get_file_outline` shows what's in a file before reading it. `resolve_stack_trace` turns an exception into file:line in your own code. `analyze_change_impact` answers "what breaks if I change this?" in one call. Every list-returning tool reports `Truncated` — no tool can blow your context window. In real Claude Code sessions on five open-source solutions, answers came back **32% faster** with **less than half the tool calls**, and were far more accurate (**92 vs 61** out of 100) than with the default Grep + Read ([benchmarks](#benchmarks)). |
+| **Surgical Code Analysis** | 24 Roslyn-powered MCP tools with guaranteed bounded responses. `get_symbol_source` reads ONE method body instead of the whole file. `get_file_outline` shows what's in a file before reading it. `resolve_stack_trace` turns an exception into file:line in your own code. `analyze_change_impact` answers "what breaks if I change this?" in one call. Every list-returning tool reports `Truncated` — no tool can blow your context window. In real Claude Code sessions on five open-source solutions, answers came back **32% faster** with **less than half the tool calls**, and were far more accurate (**92 vs 61** out of 100) than with the default Grep + Read ([benchmarks](#benchmarks)). |
 | **Architecture Enforcement** | `/arch-check` verifies the code still matches its declared architecture (VSA, Clean, DDD, Modular Monolith): dependency direction, layer violations, module leaks, cycles — with file:line evidence and fixes. |
 | **Dependency Health** | `/outdated` reports stale packages, CVEs, and commercial-license traps (MediatR 13+, MassTransit 9+, FluentAssertions 8+, AutoMapper 15+) before an innocent update-all changes your legal position. |
 | **Security Mapping** | `get_endpoint_map` inventories every route with its auth posture (`authorized`/`anonymous`/`unmarked`) in one token-cheap call — `/security-scan` starts every auth audit there. |
@@ -177,7 +177,7 @@ Replace `[ProjectName]`, update tech stack, choose your architecture.
 
 </details>
 
-Start Claude Code — 52 skills, 11 agents, and 26 MCP tools activate automatically. Copy the 10 rules into your project's `.claude/rules/` to make them always-loaded.
+Start Claude Code — 52 skills, 11 agents, and 24 MCP tools activate automatically. Copy the 10 rules into your project's `.claude/rules/` to make them always-loaded.
 
 That's it. Claude now writes .NET code the way a senior .NET engineer would.
 
@@ -287,7 +287,7 @@ Shortcut workflows that orchestrate skills and agents. Type the command and Clau
 | `/wrap-up` | Session handoff lifecycle: end-of-session ritual + session-start loading | instinct-system skill |
 | `/outdated` | Dependency health: outdated packages, CVEs, and commercial-license traps | get_nuget_packages MCP tool |
 | `/arch-check` | Architecture conformance: dependency direction, layer violations, module leaks | get_project_graph MCP tool |
-| `/token-report` | Measured token savings, tool leaderboard, and adoption rate | get_token_savings MCP tool + Stats CLI |
+| `/token-report` | Measured token savings, tool leaderboard, and adoption rate | Stats CLI |
 
 Instinct operations (status, export, import) are modes of the [instinct-system](skills/instinct-system/SKILL.md) skill — say "show instincts", "export instincts", or "import instincts".
 
@@ -373,7 +373,7 @@ Token-efficient codebase navigation via Roslyn semantic analysis. Instead of Cla
 | `get_type_hierarchy` | Inheritance chain + interfaces | Reading multiple files |
 | `get_project_graph` | Solution dependency tree | Parsing .csproj files manually |
 | `get_public_api` | Public API without full file | Reading entire source files |
-| `get_symbol_detail` | Full signature, params, XML docs | Reading entire source files |
+| `get_symbol_detail` | Full signature, params, declared type, XML docs, by name, SymbolId, or file position | Reading entire source files, or the file around a line number |
 | `get_diagnostics` | Compiler warnings/errors | Running `dotnet build` and parsing |
 | `detect_antipatterns` | 10 .NET anti-pattern rules | Manual code review |
 | `find_dead_code` | Unused types, methods, properties | Manual inspection of all files |
@@ -387,8 +387,6 @@ Token-efficient codebase navigation via Roslyn semantic analysis. Instead of Cla
 | `get_di_registrations` | DI map: lifetimes, duplicates, captive risks (MS.DI, Prism, Autofac) | Reading Program.cs and extensions |
 | `resolve_stack_trace` | Maps an exception's frames to file:line in your own code | Reading the trace and hunting for each method |
 | `analyze_change_impact` | "What breaks if I change this?" — callers, implementers, affected tests | Chaining several reference searches |
-| `get_token_savings` | Measured tokens saved in this repo, per-tool leaderboard (opt-in, local only) | Guessing whether the tools pay off |
-| `get_symbol_at` | The symbol at a file position: kind, signature, definition, declared types | Reading the file around a line number |
 | `preview_rename` | What a semantic rename would change, without writing anything | Grepping the name and guessing which hits are real |
 | `get_workspace_status` | What is loaded, warm-up progress, and any project that loaded incompletely | Wondering why a search came back empty |
 
@@ -506,7 +504,7 @@ dotnet-agent-kit/
 ├── .claude/rules/               # 10 always-loaded rules
 ├── templates/                   # 7 drop-in CLAUDE.md templates
 ├── knowledge/                   # Living reference documents + ADRs
-├── mcp/CWM.RoslynNavigator/     # Roslyn MCP server (26 tools)
+├── mcp/CWM.RoslynNavigator/     # Roslyn MCP server (24 tools)
 ├── mcp-configs/                 # MCP server config templates
 ├── hooks/                       # Claude Code hooks + git hooks + utilities
 ├── docs/                        # Shorthand + longform guides

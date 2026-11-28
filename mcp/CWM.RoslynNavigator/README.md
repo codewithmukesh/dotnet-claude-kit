@@ -37,7 +37,7 @@ Cost dropped 12% overall: less on the small solutions, slightly more on the two 
 | `find_dead_code` | Unused types, methods, and properties |
 | `get_type_hierarchy` | Inheritance chain, interfaces, and derived types |
 | `get_public_api` | Public members of a type without reading the full file |
-| `get_symbol_detail` | Full signature, parameters, return type, and XML docs |
+| `get_symbol_detail` | One symbol in full: kind, signature, parameters, declared type and nullability, accessibility, XML doc summary, definition, `SymbolId`. Pass a name or `SymbolId`, **or** a position (`file` + `line`, plus the identifier `text` or a `column`) to resolve what the identifier there binds to — a position lookup also reports the expression type and flow-state nullability |
 | `get_project_graph` | Solution project dependency graph: one entry per csproj (solution-relative path, target frameworks, direct project references); when that is too large for one response, one `Project -> Ref1, Ref2` line per project (see [Result caps](#result-caps-paging-and-the-response-budget)). `summary: true` returns counts, frameworks, folders, dependency layers, and the most-referenced projects; `project: "Name"` returns the matches with `ReferencedBy`. With several solutions loaded, also which solution(s) each project belongs to |
 | `get_dependency_graph` | Call dependency graph for a method |
 | `get_diagnostics` | Compiler and analyzer warnings/errors |
@@ -51,8 +51,6 @@ Cost dropped 12% overall: less on the small solutions, slightly more on the two 
 | `get_di_registrations` | DI registration map with duplicate detection and captive-dependency (singleton→scoped) risk flags |
 | `resolve_stack_trace` | Map an exception stack trace onto the solution — undoes async/lambda/local-function rewrites, marks which frames are yours. Each frame's `Line` is the line executing in it: the trace's own line when present, else the call to the next frame down (`LineSource`: `trace` / `call` / `declaration`; `CallSites` when the method makes that call more than once) |
 | `analyze_change_impact` | Blast radius of changing one symbol: references by project and file (for a member: calls to it and through the interface/base member it implements, not calls to sibling implementations), implementations and overrides that must move with it, transitive callers (interface/base dispatch included, counted in `IndirectCallers`; the walk is bounded and sets `Truncated` if it stops early), risk rating |
-| `get_token_savings` | Tokens this server has saved in this repository, with a per-tool leaderboard. Opt-in — see [Token savings](#token-savings) |
-| `get_symbol_at` | The symbol at a file position — pass the identifier `text` (or a `column`) on a `line`. Kind, signature, containing type, definition, `SymbolId`, and declared/expression types with nullability |
 | `preview_rename` | What a semantic rename **would** change — per-line old/new text across implementations, overrides and call sites, plus compiler errors it would introduce. Never writes to disk or the workspace — see [Rename preview](#rename-preview) |
 | `get_workspace_status` | What is loaded and how completely: solutions, project/document counts, warm-up progress, snapshot version, and every project that loaded or compiled incompletely — see [Workspace health](#workspace-health) |
 
@@ -69,7 +67,7 @@ MyApp.Orders.OrderService.CreateOrderAsync    # fully qualified
 ```
 
 A fourth form names one symbol exactly, overload included — a **SymbolId**, the
-documentation-comment ID that `find_symbol`, `get_symbol_at`, and `AmbiguousMatch`
+documentation-comment ID that `find_symbol`, `get_symbol_detail`, and `AmbiguousMatch`
 candidates return:
 
 ```
@@ -267,8 +265,9 @@ identifier (`@` escapes a keyword); `renameOverloads`, `renameInStrings`, and
 ## Token savings
 
 This server exists on the premise that a structured symbol query costs far fewer tokens
-than reading and grepping source. `get_token_savings` measures that premise rather than
-asserting it.
+than reading and grepping source. The `stats` CLI measures that premise rather than
+asserting it. It is a command-line tool, not an MCP tool, so reports never spend model
+context.
 
 **Off by default.** Set `CWM_ROSLYN_TELEMETRY=on` and restart the server to collect.
 
@@ -313,8 +312,8 @@ The result understates savings, which is the correct direction of error for a pu
 
 ### Aggregating across repositories
 
-`get_token_savings` answers for the repository in front of you. The `stats` CLI aggregates
-every repository and adds what telemetry alone cannot see — real measured spend and
+The `stats` CLI reports per repository (`--repo`) or aggregated across all of them, and adds
+what telemetry alone cannot see — real measured spend and
 adoption rate, both read from Claude Code transcripts:
 
 ```bash
@@ -344,7 +343,7 @@ actionable finding: it means a tool description is not attracting the work it sh
 
 `bytesPerToken` is currently **3.5, an uncalibrated estimate**. C# is denser than prose, so
 it sits below the ~4 commonly cited for English, but that value has not been derived from
-measured token counts. Every report says so, and `get_token_savings` returns
+measured token counts. Every report says so, and the `--json` output carries
 `DivisorCalibrated: false` until it has been.
 
 Calibrating means sampling real `.cs` files, getting exact counts from the Anthropic
@@ -641,7 +640,7 @@ WorkspaceInitializer.cs → BackgroundService triggers workspace load on startup
 SolutionDiscovery.cs    → Auto-detect .sln/.slnx from args or working directory
 SolutionFileReader.cs   → List a solution's projects (multi-solution dedupe and membership)
 SymbolResolver.cs       → Cross-project symbol resolution with disambiguation
-Tools/                  → MCP tool implementations (26 read-only tools)
+Tools/                  → MCP tool implementations (24 read-only tools)
 Responses/              → Token-optimized JSON response DTOs
 Telemetry/              → Opt-in local measurement, behind one call-tool filter
 

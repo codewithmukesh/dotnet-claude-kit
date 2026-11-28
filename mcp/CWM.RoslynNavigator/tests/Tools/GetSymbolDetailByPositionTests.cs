@@ -6,14 +6,14 @@ using CWM.RoslynNavigator.Tools;
 namespace CWM.RoslynNavigator.Tests.Tools;
 
 [Collection(SampleSolutionCollection.Name)]
-public class GetSymbolAtTests(TestSolutionFixture fixture)
+public class GetSymbolDetailByPositionTests(TestSolutionFixture fixture)
 {
     private const string OrderService = "SampleApi/OrderService.cs";
     private const string GetByIdAsyncId =
         "M:SampleDomain.IOrderRepository.GetByIdAsync(System.Guid,System.Threading.CancellationToken)";
 
     [Fact]
-    public async Task GetSymbolAt_ByText_ResolvesTheCalledMethod()
+    public async Task GetSymbolDetail_ByText_ResolvesTheCalledMethod()
     {
         var result = await GetAsync(OrderService, 19, text: "GetByIdAsync");
 
@@ -22,24 +22,24 @@ public class GetSymbolAtTests(TestSolutionFixture fixture)
         Assert.Equal("SampleDomain.IOrderRepository", result.ContainingType);
         // Roslyn appends "~ReturnType" to method declaration IDs; the prefix is the C# doc ID.
         Assert.StartsWith(GetByIdAsyncId, result.SymbolId);
-        Assert.Equal("SampleDomain/IOrderRepository.cs", result.DefinitionFile);
+        Assert.Equal("SampleDomain/IOrderRepository.cs", result.File);
         Assert.False(result.IsDeclaration);
         Assert.Equal("System.Threading.Tasks.Task<SampleDomain.Order?>", result.DeclaredType);
     }
 
     [Fact]
-    public async Task GetSymbolAt_ByColumn_MatchesByText()
+    public async Task GetSymbolDetail_ByColumn_MatchesByText()
     {
         var column = "        return await _repository.GetByIdAsync(id, ct);".IndexOf("GetByIdAsync", StringComparison.Ordinal) + 1;
 
         var result = await GetAsync(OrderService, 19, column: column);
 
         Assert.StartsWith(GetByIdAsyncId, result.SymbolId);
-        Assert.Equal(column, result.Column);
+        Assert.Equal(column, result.TokenColumn);
     }
 
     [Fact]
-    public async Task GetSymbolAt_LocalAfterNullCheck_ReportsDeclaredAndFlowNullability()
+    public async Task GetSymbolDetail_LocalAfterNullCheck_ReportsDeclaredAndFlowNullability()
     {
         // var order = await ... ?? throw ...;  order.Cancel();
         var result = await GetAsync(OrderService, 33, text: "order");
@@ -49,11 +49,11 @@ public class GetSymbolAtTests(TestSolutionFixture fixture)
         Assert.Equal("SampleDomain.Order?", result.DeclaredType);
         Assert.Equal("nullable", result.DeclaredNullability);
         Assert.Equal("not-null", result.ExpressionNullability);
-        Assert.Equal(31, result.DefinitionLine);
+        Assert.Equal(31, result.Line);
     }
 
     [Fact]
-    public async Task GetSymbolAt_ParameterDeclaration_IsDeclaration()
+    public async Task GetSymbolDetail_ParameterDeclaration_IsDeclaration()
     {
         var result = await GetAsync(OrderService, 17, text: "id");
 
@@ -63,7 +63,7 @@ public class GetSymbolAtTests(TestSolutionFixture fixture)
     }
 
     [Fact]
-    public async Task GetSymbolAt_NoTextOrColumn_UsesFirstBoundIdentifier()
+    public async Task GetSymbolDetail_NoTextOrColumn_UsesFirstBoundIdentifier()
     {
         var result = await GetAsync(OrderService, 33);
 
@@ -71,11 +71,11 @@ public class GetSymbolAtTests(TestSolutionFixture fixture)
     }
 
     [Fact]
-    public async Task GetSymbolAt_MetadataSymbol_ReportsAssembly()
+    public async Task GetSymbolDetail_MetadataSymbol_ReportsAssembly()
     {
         var result = await GetAsync(OrderService, 17, text: "Guid");
 
-        Assert.Equal("metadata", result.DefinitionFile);
+        Assert.Equal("metadata", result.File);
         Assert.Equal("T:System.Guid", result.SymbolId);
         Assert.NotNull(result.Assembly);
     }
@@ -84,10 +84,10 @@ public class GetSymbolAtTests(TestSolutionFixture fixture)
     [InlineData("SampleApi/NoSuchFile.cs", 1, "x", ErrorCodes.FileNotFound)]
     [InlineData(OrderService, 9999, "x", ErrorCodes.InvalidArgument)]
     [InlineData(OrderService, 19, "NotOnThisLine", ErrorCodes.SymbolNotFound)]
-    public async Task GetSymbolAt_BadInput_ReturnsStructuredError(string file, int line, string text, string code)
+    public async Task GetSymbolDetail_BadInput_ReturnsStructuredError(string file, int line, string text, string code)
     {
-        var json = await GetSymbolAtTool.ExecuteAsync(
-            fixture.WorkspaceManager, file, line, text, ct: TestContext.Current.CancellationToken);
+        var json = await GetSymbolDetailTool.ExecuteAsync(
+            fixture.WorkspaceManager, file: file, line: line, text: text, ct: TestContext.Current.CancellationToken);
 
         Assert.Equal(code, JsonSerializer.Deserialize<ErrorResponse>(json)!.Error);
     }
@@ -97,7 +97,7 @@ public class GetSymbolAtTests(TestSolutionFixture fixture)
 
     [Theory]
     [MemberData(nameof(SymbolTools))]
-    public async Task SymbolId_FromGetSymbolAt_ResolvesInSymbolTools(string tool)
+    public async Task SymbolId_FromGetSymbolDetail_ResolvesInSymbolTools(string tool)
     {
         var ct = TestContext.Current.CancellationToken;
         var id = (await GetAsync(OrderService, 19, text: "GetByIdAsync")).SymbolId!;
@@ -165,11 +165,51 @@ public class GetSymbolAtTests(TestSolutionFixture fixture)
         Assert.All(error.Candidates!, c => Assert.StartsWith("M:", c.SymbolId));
     }
 
-    private async Task<SymbolAtResult> GetAsync(string file, int line, string? text = null, int? column = null)
+    [Fact]
+    public async Task GetSymbolDetail_ByPosition_ReportsParametersAndXmlDocLikeByName()
     {
-        var json = await GetSymbolAtTool.ExecuteAsync(
-            fixture.WorkspaceManager, file, line, text, column, ct: TestContext.Current.CancellationToken);
+        var byPosition = await GetAsync(OrderService, 19, text: "GetByIdAsync");
+        var byName = JsonSerializer.Deserialize<SymbolDetail>(await GetSymbolDetailTool.ExecuteAsync(
+            fixture.WorkspaceManager, byPosition.SymbolId!, ct: TestContext.Current.CancellationToken))!;
+
+        Assert.Equal(byName.Signature, byPosition.Signature);
+        Assert.Equal(byName.DeclaredType, byPosition.DeclaredType);
+        Assert.Equal(byName.Parameters!.Select(p => p.Name), byPosition.Parameters!.Select(p => p.Name));
+        Assert.Equal(byName.XmlDoc, byPosition.XmlDoc);
+        Assert.Null(byName.Token);
+        Assert.NotNull(byPosition.Token);
+    }
+
+    [Fact]
+    public async Task GetSymbolDetail_ByName_ReportsSymbolIdThatRoundTrips()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var byName = JsonSerializer.Deserialize<SymbolDetail>(await GetSymbolDetailTool.ExecuteAsync(
+            fixture.WorkspaceManager, "Create", containingType: "Order", ct: ct))!;
+
+        var again = JsonSerializer.Deserialize<SymbolDetail>(await GetSymbolDetailTool.ExecuteAsync(
+            fixture.WorkspaceManager, byName.SymbolId!, ct: ct))!;
+
+        Assert.Equal(byName.Signature, again.Signature);
+    }
+
+    [Theory]
+    [InlineData(null, null, null)]
+    [InlineData("Order", OrderService, 19)]
+    [InlineData(null, OrderService, null)]
+    public async Task GetSymbolDetail_BadArgumentCombination_ReturnsInvalidArgument(string? name, string? file, int? line)
+    {
+        var json = await GetSymbolDetailTool.ExecuteAsync(
+            fixture.WorkspaceManager, name, file: file, line: line, ct: TestContext.Current.CancellationToken);
+
+        Assert.Equal(ErrorCodes.InvalidArgument, JsonSerializer.Deserialize<ErrorResponse>(json)!.Error);
+    }
+
+    private async Task<SymbolDetail> GetAsync(string file, int line, string? text = null, int? column = null)
+    {
+        var json = await GetSymbolDetailTool.ExecuteAsync(
+            fixture.WorkspaceManager, file: file, line: line, text: text, column: column, ct: TestContext.Current.CancellationToken);
         Assert.DoesNotContain("\"Error\"", json);
-        return JsonSerializer.Deserialize<SymbolAtResult>(json)!;
+        return JsonSerializer.Deserialize<SymbolDetail>(json)!;
     }
 }

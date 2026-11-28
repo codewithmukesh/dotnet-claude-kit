@@ -10,7 +10,7 @@ namespace CWM.RoslynNavigator.Tests.Caching;
 public sealed class LoadCacheEquivalenceTests : IDisposable
 {
     /// <summary>Tools whose answer describes the load itself rather than the code.</summary>
-    private static readonly HashSet<string> LoadDescribingTools = ["get_workspace_status", "get_token_savings"];
+    private static readonly HashSet<string> LoadDescribingTools = ["get_workspace_status"];
 
     private readonly LoadCacheTestbed _bed = new();
 

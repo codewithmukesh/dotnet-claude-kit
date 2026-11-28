@@ -19,6 +19,12 @@ public sealed class McpServerFixture : IAsyncLifetime
     private TestDataCopy _copy = null!;
     private string _telemetryRoot = null!;
 
+    /// <summary>The solution the server was started on.</summary>
+    public string SolutionPath => _copy.SampleSolutionPath;
+
+    /// <summary>The folder the server was told to treat as its local application data.</summary>
+    public string TelemetryRoot => _telemetryRoot;
+
     public McpClient Client { get; private set; } = null!;
 
     /// <summary>The first tools/call answer, sent before waiting for the workspace.</summary>

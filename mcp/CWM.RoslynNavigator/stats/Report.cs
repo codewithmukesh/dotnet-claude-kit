@@ -71,8 +71,7 @@ internal static class ReportBuilder
         "get_symbol_detail", "get_project_graph", "get_dependency_graph", "get_diagnostics",
         "get_test_coverage_map", "detect_antipatterns", "detect_circular_dependencies",
         "get_symbol_source", "get_file_outline", "get_nuget_packages", "get_endpoint_map",
-        "get_di_registrations", "resolve_stack_trace", "analyze_change_impact",
-        "get_token_savings"
+        "get_di_registrations", "resolve_stack_trace", "analyze_change_impact"
     ];
 
     public static Report Build(

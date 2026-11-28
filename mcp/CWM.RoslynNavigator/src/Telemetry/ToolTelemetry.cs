@@ -25,13 +25,6 @@ internal sealed class ToolTelemetry
     /// </summary>
     private const int QueueCapacity = 1024;
 
-    /// <summary>
-    /// The reporting tool is excluded from its own numbers. It answers from recorded data
-    /// rather than from source, so it saves nothing, and counting it would inflate both the
-    /// call count and the zero-result rate it reports.
-    /// </summary>
-    private const string ReportingTool = "get_token_savings";
-
     private readonly TelemetryOptions _options;
     private readonly WorkspaceManager _workspace;
     private readonly TelemetryStore _store;
@@ -87,7 +80,7 @@ internal sealed class ToolTelemetry
     /// </summary>
     public void Record(string tool, string? responseJson, bool transportError, long elapsedMs)
     {
-        if (!_options.Enabled || tool == ReportingTool) return;
+        if (!_options.Enabled) return;
 
         _pending.Writer.TryWrite(new PendingCall(tool, responseJson, transportError, elapsedMs, _clock.GetUtcNow()));
     }

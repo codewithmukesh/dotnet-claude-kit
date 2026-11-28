@@ -31,11 +31,9 @@ public static class ToolArguments
         ["get_nuget_packages"] = new(),
         ["get_project_graph"] = new(),
         ["get_public_api"] = new() { ["typeName"] = "Order" },
-        ["get_symbol_at"] = new() { ["file"] = "SampleApi/OrderService.cs", ["line"] = 8, ["text"] = "OrderService" },
         ["get_symbol_detail"] = new() { ["symbolName"] = "CreateOrderAsync", ["containingType"] = "OrderService" },
         ["get_symbol_source"] = new() { ["symbolName"] = "Order.Cancel" },
         ["get_test_coverage_map"] = new() { ["projectFilter"] = "SampleDomain" },
-        ["get_token_savings"] = new(),
         ["get_type_hierarchy"] = new() { ["typeName"] = "BaseEntity" },
         ["get_workspace_status"] = new(),
         ["preview_rename"] = new() { ["symbolName"] = "Order.Ship", ["newName"] = "Dispatch" },
@@ -65,11 +63,9 @@ public static class ToolArguments
         ["get_nuget_packages"] = new() { ["projectFilter"] = "NoSuchProject12345" },
         ["get_project_graph"] = new() { ["project"] = "NoSuchProject12345" },
         ["get_public_api"] = new() { ["typeName"] = "NoSuchType12345" },
-        ["get_symbol_at"] = new() { ["file"] = "NoSuchFile12345.cs", ["line"] = 1 },
         ["get_symbol_detail"] = new() { ["symbolName"] = "NoSuchSymbol12345" },
         ["get_symbol_source"] = new() { ["symbolName"] = "NoSuchSymbol12345" },
         ["get_test_coverage_map"] = new() { ["projectFilter"] = "NoSuchProject12345" },
-        ["get_token_savings"] = null,
         ["get_type_hierarchy"] = new() { ["typeName"] = "NoSuchType12345" },
         ["get_workspace_status"] = null,
         ["preview_rename"] = new() { ["symbolName"] = "Order.Ship", ["newName"] = "not a valid identifier" },
@@ -91,8 +87,7 @@ public static class ToolArguments
     public static IEnumerable<string> InvalidTableTools => InvalidArgs.Keys;
 
     /// <summary>
-    /// Tools that take an argument whose value can be wrong. The rest (get_token_savings,
-    /// get_workspace_status) take only maxResults, which is clamped.
+    /// Tools that take an argument whose value can be wrong. The rest (get_workspace_status) take only maxResults, which is clamped.
     /// </summary>
     public static TheoryData<string> ToolsWithInvalidArguments =>
         [.. InvalidArgs.Where(entry => entry.Value is not null).Select(entry => entry.Key).Order(StringComparer.Ordinal)];

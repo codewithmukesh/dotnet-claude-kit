@@ -132,8 +132,7 @@ Memory is measured on Windows and Linux. Other platforms report n/a.
 ### Per-tool latency
 
 Each of the 22 tools is called with arguments built from the corpus targets (see
-`Measurement/ToolCatalog.cs`). `get_token_savings` is excluded because it reports on
-telemetry, and the bench turns telemetry off (`CWM_ROSLYN_TELEMETRY=off`).
+`Measurement/ToolCatalog.cs`). The bench turns telemetry off (`CWM_ROSLYN_TELEMETRY=off`).
 
 - **Cold** is the first call to the tool in a session, made after warm-up has been awaited.
 - **Warm** is the median and p95 of five more calls. p95 uses nearest rank, so with five samples it is the slowest call.

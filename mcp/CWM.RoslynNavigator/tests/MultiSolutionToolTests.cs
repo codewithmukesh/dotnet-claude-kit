@@ -45,16 +45,16 @@ public sealed class MultiSolutionToolTests(MultiSolutionFixture fixture) : IClas
     }
 
     [Fact]
-    public async Task GetSymbolAt_CallInSecondSolution_ResolvesToDefinitionInSharedProject()
+    public async Task GetSymbolDetail_CallInSecondSolution_ResolvesToDefinitionInSharedProject()
     {
         // Act
-        var json = await GetSymbolAtTool.ExecuteAsync(Workspace, Dispatcher, line: 12, text: "GetByIdAsync", ct: Ct);
+        var json = await GetSymbolDetailTool.ExecuteAsync(Workspace, file: Dispatcher, line: 12, text: "GetByIdAsync", ct: Ct);
 
         // Assert
-        var result = JsonSerializer.Deserialize<SymbolAtResult>(json)!;
+        var result = JsonSerializer.Deserialize<SymbolDetail>(json)!;
         Assert.Equal("GetByIdAsync", result.Name);
         Assert.False(result.IsDeclaration);
-        Assert.Equal("SampleSolution/SampleDomain/IOrderRepository.cs", result.DefinitionFile);
+        Assert.Equal("SampleSolution/SampleDomain/IOrderRepository.cs", result.File);
     }
 
     [Fact]

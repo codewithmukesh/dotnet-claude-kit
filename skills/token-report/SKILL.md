@@ -13,12 +13,13 @@ description: >
 ## What
 
 Reports what the Roslyn MCP server has actually saved, measured rather than asserted.
-Two surfaces:
+One surface, the `CWM.RoslynNavigator.Stats` CLI (there is no MCP tool for this, so a
+report never spends model context):
 
-| Scope | Surface | Use when |
+| Scope | Command | Use when |
 |---|---|---|
-| This repository, mid-session | `get_token_savings` MCP tool | "how are we doing here?" |
-| All repositories, aggregate | `CWM.RoslynNavigator.Stats` CLI | producing a public number |
+| This repository | `--repo <name>` | "how are we doing here?" |
+| All repositories, aggregate | no `--repo` | producing a public number |
 
 ## When
 
@@ -43,31 +44,30 @@ even when telemetry was never enabled.
 
 ## How
 
-**1 — This repository, mid-session.** Call the `get_token_savings` MCP tool. Returns
-totals, a per-tool leaderboard, separate zero-result / not-ready / error counts, and the
-methodology. If it reports `Enabled: false`, telemetry was never turned on — say so rather
+**1 — Run the CLI.** It returns totals, a per-tool leaderboard, separate zero-result /
+not-ready / error counts, adoption, and the methodology. Records written while the server
+runs are on disk immediately, so a mid-session run works. If it finds no telemetry, the
+collection was never turned on (or the server has not been called yet) — say so rather
 than reporting zero as if it were a measurement.
-
-**2 — All repositories.**
 
 ```bash
 cd mcp/CWM.RoslynNavigator
 dotnet run --project stats/CWM.RoslynNavigator.Stats.csproj            # table
 dotnet run --project stats/CWM.RoslynNavigator.Stats.csproj -- --markdown
 dotnet run --project stats/CWM.RoslynNavigator.Stats.csproj -- --json
-dotnet run --project stats/CWM.RoslynNavigator.Stats.csproj -- --repo myapp
+dotnet run --project stats/CWM.RoslynNavigator.Stats.csproj -- --repo myapp   # one repository
 ```
 
-**3 — Interpret it honestly.** Three things must be said whenever a number is quoted:
+**2 — Interpret it honestly.** Three things must be said whenever a number is quoted:
 
 - **The divisor is uncalibrated.** 3.5 bytes/token is an estimate, and it scales every
-  figure linearly. If `DivisorCalibrated` is false, the number is indicative, not precise.
+  figure linearly. If `DivisorCalibrated` is false (JSON) or the table says UNCALIBRATED, the number is indicative, not precise.
 - **The baseline understates.** It counts only the files an answer came from, ignoring the
   wrong files a text search would have opened first.
 - **Adoption is biased upward.** Its denominator counts only Read/Grep/Glob calls that
   demonstrably targeted C#; ambiguous searches are excluded.
 
-**4 — Act on the leaderboard.** A tool with no calls is the actionable finding. Low
+**3 — Act on the leaderboard.** A tool with no calls is the actionable finding. Low
 adoption in a configured repository usually means a tool description is not attracting the
 work it should — more useful than the savings figure itself.
 
