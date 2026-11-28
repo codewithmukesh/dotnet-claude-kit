@@ -104,7 +104,7 @@ With central management on, `dotnet add package` writes the version into this fi
 
 ### global.json
 
-Pins the SDK and opts `dotnet test` into Microsoft.Testing.Platform mode, which xUnit v3 supports natively (it also runs under VSTest, so the `test` block is optional):
+Pins the SDK and opts `dotnet test` into Microsoft.Testing.Platform mode. Keep the `test` block for xUnit v3: on the .NET 10 SDK, `dotnet test` refuses to run Testing Platform test projects without it:
 
 ```json
 {
@@ -174,6 +174,9 @@ Built-in .NET analyzers are on through `AnalysisLevel` and `AnalysisMode`. Add `
 ### Test project baseline
 
 ```csharp
+using Testcontainers.PostgreSql;
+using Xunit;
+
 public sealed class DatabaseFixture : IAsyncLifetime
 {
     private readonly PostgreSqlContainer container = new PostgreSqlBuilder("postgres:17").Build();

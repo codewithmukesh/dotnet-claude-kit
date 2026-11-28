@@ -118,7 +118,7 @@ endpoints.MapGet("/", (int page, int? pageSize, string? status) => ...);
 public sealed record ListOrdersQuery(int Page = 1, int PageSize = 20, string? Status = null);
 endpoints.MapGet("/", ([AsParameters] ListOrdersQuery query, ListOrdersHandler handler, CancellationToken ct) => ...);
 
-// Header binding
+// Header binding (FromHeader needs using Microsoft.AspNetCore.Mvc;)
 endpoints.MapGet("/", ([FromHeader(Name = "X-Correlation-Id")] string? correlationId) => ...);
 
 // DI services (including handlers) are resolved without an attribute

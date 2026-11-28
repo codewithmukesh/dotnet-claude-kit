@@ -14,6 +14,8 @@ Verified against Avalonia 12.1.x. Avalonia 12 requires .NET 8+ (.NET 10 recommen
 
 ## Patterns
 
+Samples assume these namespaces: `Avalonia`, `Avalonia.Controls`, `Avalonia.Controls.ApplicationLifetimes`, `Avalonia.Controls.Metadata`, `Avalonia.Controls.Primitives`, `Avalonia.Controls.Templates`, `Avalonia.Markup.Xaml`, `Avalonia.Media`, `Avalonia.Platform.Storage`, `CommunityToolkit.Mvvm.ComponentModel`.
+
 ### Startup with Generic Host
 
 ```csharp

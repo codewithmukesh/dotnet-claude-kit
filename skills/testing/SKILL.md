@@ -1,16 +1,21 @@
 ---
 name: testing
 description: >
-  Testing strategy for .NET 10 applications. Covers xUnit v3, WebApplicationFactory
-  for integration tests, Testcontainers for real database testing, Verify for
-  snapshot testing, and the AAA pattern.
-  Load this skill when writing tests, setting up test infrastructure, reviewing
-  test coverage, or when the user mentions "test", "xUnit", "WebApplicationFactory",
-  "Testcontainers", "integration test", "unit test", "bUnit", "snapshot test",
-  "Verify", "test coverage", "AAA pattern", "WireMock", or "FakeTimeProvider".
+  Testing strategy for .NET 10: xUnit v3, WebApplicationFactory integration
+  tests, Testcontainers for real databases, Verify snapshots, bUnit,
+  FakeTimeProvider and the AAA pattern. Use for "test", "xUnit",
+  "WebApplicationFactory", "Testcontainers", "integration test", "unit test",
+  "bUnit", "snapshot test", "Verify", "test coverage", "AAA pattern",
+  "WireMock", "FakeTimeProvider", "property-based",
+  "CsCheck", "FsCheck", "Aspire test", "DistributedApplicationTestingBuilder",
+  "BenchmarkDotNet", "benchmark". Do NOT use for a test-first red-green-refactor
+  workflow (use tdd), looping until failing tests pass (use build-fix), or the
+  full pre-PR gate (use verify).
 ---
 
 # Testing (.NET 10)
+
+Property-based testing (CsCheck, FsCheck), Aspire end-to-end tests with `DistributedApplicationTestingBuilder`, and BenchmarkDotNet live in `references/advanced-testing.md`.
 
 ## Core Principles
 
@@ -327,3 +332,6 @@ public async Task CreateOrder_PersistsOrderToDatabase()
 | Parameterized test cases | `[Theory]` with `[InlineData]` or `[MemberData]` |
 | Test data setup | Builder pattern |
 | Shared expensive fixture | `IClassFixture<T>` with `IAsyncLifetime` |
+| Parsers, serializers, money or date math, invariants | Property-based test with CsCheck (`references/advanced-testing.md`) |
+| Smoke test across services in an Aspire AppHost | `DistributedApplicationTestingBuilder` (`references/advanced-testing.md`) |
+| "Is this faster?" | BenchmarkDotNet in its own project, Release build, never in the test run |

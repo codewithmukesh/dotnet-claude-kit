@@ -48,15 +48,15 @@ If consumers require strong-named assemblies, add to your `.csproj`:
 
 ### Multi-targeting
 
-To support multiple .NET versions, replace the single `TargetFramework` with:
+Target only supported frameworks. .NET 8 and .NET 9 reached end of support on 10 November 2026, so `net10.0` (LTS) is the floor. Add `net11.0` when you want its APIs, and `netstandard2.0` only if .NET Framework consumers still need the package:
 
 ```xml
 <PropertyGroup>
-  <TargetFrameworks>net10.0;net8.0</TargetFrameworks>
+  <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
 </PropertyGroup>
 ```
 
-Use `#if NET10_0_OR_GREATER` preprocessor directives for APIs only available in newer frameworks.
+Use `#if NET11_0_OR_GREATER` for code that needs .NET 11 APIs.
 
 ### Adding Benchmarks
 

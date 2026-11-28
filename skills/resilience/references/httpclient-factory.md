@@ -42,8 +42,8 @@ builder.Services.AddHttpClient("payments", client =>
 {
     client.BaseAddress = new Uri("https://api.payments.example.com/");
 })
-.AddStandardResilienceHandler()
-.AddAsKeyed();   // keyed scoped service; AddAsKeyed(ServiceLifetime.Singleton) for singletons
+.AddAsKeyed()   // keyed scoped service; AddAsKeyed(ServiceLifetime.Singleton) for singletons
+.AddStandardResilienceHandler();   // after AddAsKeyed: the resilience builder is not an IHttpClientBuilder
 
 internal sealed class ChargeHandler([FromKeyedServices("payments")] HttpClient http) : IHandler
 {

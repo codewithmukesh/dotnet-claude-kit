@@ -12,6 +12,8 @@ Versioning for minimal APIs with the `Asp.Versioning` library. Install with `dot
 ## Setup
 
 ```csharp
+using Asp.Versioning;
+
 builder.Services.AddApiVersioning(options =>
 {
     options.DefaultApiVersion = new ApiVersion(1, 0);

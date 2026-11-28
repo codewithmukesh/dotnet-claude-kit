@@ -59,6 +59,10 @@ internal sealed class PlaceOrderEndpoint : IEndpoint
 ### Bearer Token Security Scheme
 
 ```csharp
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.OpenApi;
+using Microsoft.OpenApi;
+
 builder.Services.AddOpenApi(options =>
 {
     options.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
@@ -86,7 +90,7 @@ internal sealed class BearerSecuritySchemeTransformer(
             }
         };
 
-        foreach (var operation in document.Paths.Values.SelectMany(p => p.Operations))
+        foreach (var operation in document.Paths.Values.SelectMany(p => p.Operations ?? []))
         {
             operation.Value.Security ??= [];
             operation.Value.Security.Add(new OpenApiSecurityRequirement
@@ -203,6 +207,8 @@ app.MapOpenApi("/openapi/{documentName}.yaml");
 Scalar is the default documentation UI. Install with `dotnet add package Scalar.AspNetCore`, serve it only in development, and let it read the document from `MapOpenApi()`:
 
 ```csharp
+using Scalar.AspNetCore;
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -290,7 +296,7 @@ schema.Example = JsonValue.Create("2025-01-01");
 | Response documentation | `TypedResults` with union return types |
 | XML doc integration | `<GenerateDocumentationFile>true</GenerateDocumentationFile>` |
 | Multiple API versions | Multiple `AddOpenApi("v1")` calls + `WithGroupName()`; see `minimal-api` `references/api-versioning.md` |
-| Scalar in production / sensitive API | `.RequireAuthorization()` on both maps, `.WithProxy(null)` |
+| Scalar in production / sensitive API | `.RequireAuthorization()` on both maps, no `WithProxy` |
 | Client code generation | Kiota (Microsoft recommended) or NSwag |
 | Build-time spec | `Microsoft.Extensions.ApiDescription.Server` package |
 | OpenAPI version | 3.1 (default in .NET 10), force 3.0 if consumers require it |

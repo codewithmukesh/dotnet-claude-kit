@@ -26,6 +26,8 @@ description: >
 
 ## Patterns
 
+Samples assume these namespaces: `System.Net`, `Polly`, `Polly.Retry`, `Polly.CircuitBreaker`, `Polly.Fallback`, `Polly.Telemetry`, `Microsoft.Extensions.Http.Resilience`, `Microsoft.AspNetCore.RateLimiting`, `Microsoft.AspNetCore.Mvc` (`ProblemDetails`) and `OpenTelemetry.Metrics`.
+
 ### HTTP Client Resilience (Recommended Default)
 
 ```csharp

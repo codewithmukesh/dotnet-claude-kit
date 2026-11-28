@@ -158,6 +158,8 @@ public readonly record struct OrderNumber(string Value);
 Map them in EF Core with converters and map value objects as complex properties:
 
 ```csharp
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
 internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
 {
     public void Configure(EntityTypeBuilder<Order> builder)
@@ -185,6 +187,8 @@ The aggregate records events; a `SaveChanges` interceptor dispatches them to in-
 
 ```csharp
 // Domain/Common/AggregateRoot.cs
+using Microsoft.EntityFrameworkCore.Diagnostics;
+
 public abstract class AggregateRoot : Entity
 {
     private readonly List<IDomainEvent> _events = [];

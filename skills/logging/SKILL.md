@@ -83,6 +83,8 @@ Why: the generated method checks `IsEnabled` first, so a disabled level costs on
 ### Correlation IDs
 
 ```csharp
+using Serilog.Context;
+
 internal sealed class CorrelationIdMiddleware(RequestDelegate next)
 {
     private const string Header = "X-Correlation-Id";
@@ -110,6 +112,8 @@ Why middleware: the property is pushed once and attaches to every event in the r
 ### Health Checks
 
 ```csharp
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+
 builder.Services.AddHealthChecks()
     .AddNpgSql(builder.Configuration.GetConnectionString("Default")!,
         name: "database", tags: ["ready"])

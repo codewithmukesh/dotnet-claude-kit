@@ -5,8 +5,8 @@ Scalar is the kit's default API documentation UI (replaces Swagger UI). Install 
 ## Rules
 
 1. **Development only by default.** Docs expose your API surface. If partners need them in production, add `.RequireAuthorization("ApiDocs")` to both `MapOpenApi()` and `MapScalarApiReference()`.
-2. **Disable the proxy for sensitive APIs.** "Try It" can route through `proxy.scalar.com`; `.WithProxy(null)` keeps requests and auth headers in the browser.
-3. **Security schemes come from the OpenAPI document.** `WithPreferredScheme` and the auth prefill do nothing unless a document transformer registered the scheme (see the Bearer transformer in `SKILL.md`).
+2. **Leave the proxy off for sensitive APIs.** Scalar.AspNetCore 3.x sends "Try It" requests straight from the browser. `WithProxy(url)` routes them, auth headers included, through that server, so never set it for a sensitive API.
+3. **Security schemes come from the OpenAPI document.** `AddPreferredSecuritySchemes` and the auth prefill do nothing unless a document transformer registered the scheme (see the Bearer transformer in `SKILL.md`).
 4. **Never prefill real credentials.** Prefill values are visible in the browser. Use dev-only test tokens, inside an `IsDevelopment()` block.
 
 ## Basic Setup
@@ -34,9 +34,7 @@ app.MapScalarApiReference(options =>
         .WithTitle("Checkout API")
         .WithTheme(ScalarTheme.Mars)
         .WithDefaultHttpClient(ScalarTarget.CSharp, ScalarClient.HttpClient)
-        .WithPreferredScheme("Bearer")
-        .WithProxy(null)
-        .WithSidebar(true);
+        .AddPreferredSecuritySchemes("Bearer");
 });
 ```
 
@@ -50,17 +48,17 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference(options =>
     {
         options
-            .WithPreferredScheme("Bearer")
+            .AddPreferredSecuritySchemes("Bearer")
             .AddHttpAuthentication("Bearer", auth => auth.Token = "dev-only-test-token");
 
-        // API key
-        options.WithApiKeyAuthentication(apiKey => apiKey.Token = "dev-api-key");
+        // API key (scheme name = the name registered in the OpenAPI document)
+        options.AddApiKeyAuthentication("ApiKey", apiKey => apiKey.Value = "dev-api-key");
 
-        // OAuth2
-        options.WithOAuth2Authentication(oauth =>
+        // OAuth2 authorization code flow
+        options.AddAuthorizationCodeFlow("OAuth2", flow =>
         {
-            oauth.ClientId = "your-client-id";
-            oauth.Scopes = ["openid", "profile"];
+            flow.ClientId = "your-client-id";
+            flow.SelectedScopes = ["openid", "profile"];
         });
     });
 }
@@ -120,23 +118,23 @@ options.AddHttpAuthentication("Bearer", auth => auth.Token = "dev-only-test-toke
 ### Preferred Scheme Without a Security Scheme in the Document
 
 ```csharp
-// BAD: the document has no security schemes, so WithPreferredScheme does nothing
+// BAD: the document has no security schemes, so AddPreferredSecuritySchemes does nothing
 builder.Services.AddOpenApi();
-app.MapScalarApiReference(o => o.WithPreferredScheme("Bearer"));
+app.MapScalarApiReference(o => o.AddPreferredSecuritySchemes("Bearer"));
 
 // GOOD: register the transformer first
 builder.Services.AddOpenApi(o => o.AddDocumentTransformer<BearerSecuritySchemeTransformer>());
-app.MapScalarApiReference(o => o.WithPreferredScheme("Bearer"));
+app.MapScalarApiReference(o => o.AddPreferredSecuritySchemes("Bearer"));
 ```
 
-### Leaving the Proxy On for Sensitive APIs
+### Routing Try It Through a Proxy for Sensitive APIs
 
 ```csharp
-// BAD: auth headers can flow through proxy.scalar.com
-app.MapScalarApiReference();
+// BAD: auth headers flow through a third-party server
+app.MapScalarApiReference(o => o.WithProxy("https://proxy.scalar.com"));
 
-// GOOD
-app.MapScalarApiReference(o => o.WithProxy(null));
+// GOOD: no proxy (the default), requests go straight from the browser
+app.MapScalarApiReference();
 ```
 
 ## Decision Guide
@@ -147,6 +145,6 @@ app.MapScalarApiReference(o => o.WithProxy(null));
 | Production docs for partners | `.RequireAuthorization("ApiDocs")` on both maps |
 | Auth testing in dev | `AddHttpAuthentication()` with test tokens |
 | Several API versions | One `AddOpenApi("<name>")` per version; Scalar lists them |
-| Sensitive API | `.WithProxy(null)` |
+| Sensitive API | Leave the proxy unset (the default) |
 | Swagger-like look / dark mode | `.WithClassicLayout()` / `.ForceDarkMode()` |
 | Custom route | `MapScalarApiReference("/api-docs")` |

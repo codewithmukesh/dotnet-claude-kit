@@ -153,6 +153,8 @@ internal sealed class GetProductHandler(AppDbContext db) : IHandler
 Teams that want pipeline behaviors (logging, transactions around every command) can use the source-generated Mediator library (`Mediator.Abstractions` + `Mediator.SourceGenerator`, MIT; add both with `dotnet add package`, no `--version`). Keep the TypedResults union as the response type so OpenAPI still sees the outcomes:
 
 ```csharp
+using Mediator;
+
 public sealed record CreateProductCommand(string Name, decimal Price)
     : IRequest<Results<Created<ProductResponse>, ProblemHttpResult>>;
 

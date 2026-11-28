@@ -97,6 +97,8 @@ Console and file sinks write to the container's stdout or a disk. In containers,
 `UseSerilogRequestLogging()` replaces the several per-request events ASP.NET Core emits with one summary event. Place it after `UseExceptionHandler()` and before endpoints, so it sees the final status code.
 
 ```csharp
+using System.Security.Claims;
+
 app.UseSerilogRequestLogging(options =>
 {
     options.MessageTemplate =
@@ -156,6 +158,8 @@ Requires `.Enrich.FromLogContext()`. Dispose the scope; it is async-flow aware, 
 Exports log events straight to any OTLP backend without the OpenTelemetry SDK:
 
 ```csharp
+using Serilog.Sinks.OpenTelemetry;
+
 .WriteTo.OpenTelemetry(options =>
 {
     options.Endpoint = "http://localhost:4317";
@@ -204,6 +208,7 @@ Expression strings can also live in appsettings through `Filter` with `ByExcludi
 .WriteTo.Elasticsearch("http://localhost:9200")
 
 // GOOD: same method name from the official Elastic.Serilog.Sinks package
+// (using Elastic.Serilog.Sinks; using Elastic.Ingest.Elasticsearch.DataStreams;)
 .WriteTo.Elasticsearch([new Uri("https://elastic.example.com:9200")], opts =>
     opts.DataStream = new DataStreamName("logs", "myapp"))
 ```
