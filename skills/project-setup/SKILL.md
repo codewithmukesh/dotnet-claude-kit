@@ -23,8 +23,8 @@ This skill owns one thing: the kit's recommended tech-stack defaults and why. Th
 
 1. **Recommend a default, explain the why, let the user choose** — Every dimension has a kit default, but defaults are starting points, not mandates. State the trade-off in one line so the choice is informed.
 2. **Prefer built-in .NET over third-party** — `HybridCache` over Redis-client wrappers, built-in rate limiting over packages, built-in OpenAPI over Swashbuckle. Fewer dependencies means fewer licensing surprises and upgrade breaks.
-3. **License-aware picks** — MediatR (v13+), MassTransit (v9+), and FluentAssertions (v8+) went commercial. The kit defaults to MIT alternatives: Mediator, Wolverine, plain xUnit asserts.
-4. **Add messaging later, not never** — Most projects don't need a message bus on day one. Default to "None (add later)" and reach for Wolverine when async workflows actually appear.
+3. **License-aware picks** — MediatR (v13+), MassTransit (v9+), and FluentAssertions (v8+) went commercial. The kit avoids them: direct handler injection instead of a mediator, a built-in outbox instead of a message bus library, plain xUnit asserts.
+4. **No broker on day one** — Module-to-module events go through the built-in per-module outbox, which needs nothing but the database. Add a broker (Azure Service Bus or RabbitMQ client, or MassTransit if licensed) only when events must leave the process.
 
 ## Patterns
 
@@ -35,7 +35,7 @@ This skill owns one thing: the kit's recommended tech-stack defaults and why. Th
 | Database | PostgreSQL, SQL Server, SQLite | PostgreSQL | Open source, best EF Core provider outside SQL Server, first-class Testcontainers support |
 | Auth | JWT Bearer, OIDC (Keycloak/Auth0), None | JWT Bearer | Simplest secure default for APIs; move to OIDC when an external IdP exists |
 | Caching | HybridCache, Redis, None | HybridCache | Built-in, stampede protection, L1+L2 — add Redis only as its L2 backend |
-| Messaging | Wolverine (RabbitMQ), MassTransit, None | None (add later) | Premature messaging adds ops burden; Wolverine (MIT) when needed |
+| Messaging | Built-in outbox/inbox, Azure Service Bus/RabbitMQ client, MassTransit | Built-in outbox/inbox | Transactional events with no broker or library; add a broker only when events leave the process |
 | Observability | Serilog + OpenTelemetry, Basic logging | Serilog + OTEL | Structured logs + traces from day one are cheap; retrofitting is not |
 | Resilience | Polly v8 pipelines, Basic retry | Polly v8 | `AddStandardResilienceHandler()` is one line for production-grade defaults |
 | API docs | Built-in OpenAPI + Scalar | OpenAPI + Scalar | Framework-maintained spec generation; Scalar replaces Swagger UI |
@@ -49,8 +49,8 @@ Once dimensions are chosen, `dotnet-init` bakes them into the generated CLAUDE.m
 
 ```
 # BAD — assuming the kit defaults apply everywhere
-"You should use PostgreSQL and Wolverine."
-# The team runs SQL Server enterprise-wide and has zero async workflows.
+"You should use PostgreSQL and RabbitMQ."
+# The team runs SQL Server enterprise-wide and has zero cross-service events.
 
 # GOOD — default + trade-off + question
 "Kit default is PostgreSQL (best OSS EF provider). Any organizational

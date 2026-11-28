@@ -10,9 +10,9 @@ This is a .NET 10 Worker Service that runs long-lived background tasks. It may p
 
 - **.NET 10** / C# 14
 - **BackgroundService / IHostedService** — hosting model for background workers
-- **Wolverine** (or MassTransit) — message consumption from RabbitMQ or Azure Service Bus
+- **Azure Service Bus / RabbitMQ .NET clients** (optional) — message consumption from an external broker; MassTransit only if you need sagas and hold a v9+ licence
 - **Serilog** — structured logging with console and sink targets
-- **Hangfire** (optional) — recurring/scheduled job processing
+- **Hangfire** with PostgreSQL storage (optional) — recurring/scheduled job processing
 - **Entity Framework Core** (optional) — data access with PostgreSQL/SQL Server
 - **Polly** — resilience and retry policies for transient failures
 - **xUnit v3** + **Testcontainers** — testing
@@ -23,7 +23,7 @@ This is a .NET 10 Worker Service that runs long-lived background tasks. It may p
 src/
   [ProjectName].Worker/
     Consumers/
-      [Message]Consumer.cs          # Wolverine/MassTransit message consumers
+      [Message]Consumer.cs          # broker message consumers
     Jobs/
       [JobName]Job.cs               # Scheduled/recurring job logic
     Workers/
@@ -85,23 +85,52 @@ public sealed class OrderProcessingWorker(
 
 ### Message Consumer Convention
 
-Each consumer lives in its own file under `Consumers/`. Wolverine uses convention-based handlers (no interface); MassTransit uses `IConsumer<T>`:
+If this worker is the Worker host of a modular-slices solution, it does not consume a broker at all: it adds the same modules as the API and calls `builder.Services.AddOutboxWorker()`, which delivers each module's outbox to `IEventConsumer<T>` implementations (see the `modular-slices` skill, `references/outbox.md`).
+
+For an external broker, each consumer lives in its own file under `Consumers/`, is registered as a hosted service, and creates a scope per message:
 
 ```csharp
-// Wolverine — convention-based, no interface needed
-public static class OrderCreatedHandler
+public sealed class OrderCreatedConsumer(
+    ServiceBusClient client,
+    IServiceScopeFactory scopeFactory,
+    ILogger<OrderCreatedConsumer> logger) : BackgroundService
 {
-    public static async Task Handle(
-        OrderCreated message,
-        IOrderService orderService,
-        ILogger logger,
-        CancellationToken ct)
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        logger.LogInformation("Processing OrderCreated {OrderId}", message.OrderId);
-        await orderService.HandleOrderCreatedAsync(message, ct);
+        await using var processor = client.CreateProcessor("order-created", new ServiceBusProcessorOptions
+        {
+            AutoCompleteMessages = false,
+            MaxConcurrentCalls = 4,
+        });
+
+        processor.ProcessMessageAsync += async args =>
+        {
+            var message = args.Message.Body.ToObjectFromJson<OrderCreated>()!;
+            using var scope = scopeFactory.CreateScope();
+            var service = scope.ServiceProvider.GetRequiredService<IOrderService>();
+            await service.HandleOrderCreatedAsync(message, args.CancellationToken);
+            await args.CompleteMessageAsync(args.Message, args.CancellationToken);
+        };
+        processor.ProcessErrorAsync += args =>
+        {
+            logger.LogError(args.Exception, "Service Bus error on {EntityPath}", args.EntityPath);
+            return Task.CompletedTask;
+        };
+
+        await processor.StartProcessingAsync(stoppingToken);
+        try
+        {
+            await Task.Delay(Timeout.Infinite, stoppingToken);
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            await processor.StopProcessingAsync(CancellationToken.None);
+        }
     }
 }
 ```
+
+Handlers must be idempotent: brokers deliver at least once.
 
 ## Coding Standards
 
@@ -120,7 +149,7 @@ Load these dotnet-agent-kit skills for context:
 
 - `modern-csharp` — C# 14 language features and idioms
 - `architecture-advisor` — Architecture guidance for structuring worker internals
-- `messaging` — Wolverine/MassTransit consumers, outbox, saga patterns, broker configuration
+- `messaging` — built-in outbox/inbox, Hangfire jobs, broker consumers (Azure Service Bus, RabbitMQ, MassTransit)
 - `logging` — Serilog, structured logging, OpenTelemetry
 - `docker` — Multi-stage Dockerfile, health checks, Docker Compose
 - `configuration` — Options pattern, secrets management, environment-specific config
