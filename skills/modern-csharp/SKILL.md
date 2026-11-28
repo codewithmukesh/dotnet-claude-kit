@@ -3,7 +3,7 @@ name: modern-csharp
 description: >
   Modern C# language features for .NET 10 and C# 14. Covers primary constructors,
   collection expressions, the field keyword, extension members, records, pattern
-  matching, spans, and raw string literals.
+  matching, spans, and raw string literals, plus C# 15 (net11.0 only) unions.
   Load this skill when writing any new C# code, reviewing existing code for
   modernization, using "modern C#", "C# 14", "primary constructor", "collection
   expression", "records", "pattern matching", "span", "field keyword", or
@@ -136,6 +136,64 @@ if (order.IsHighValue) { /* ... */ }
 
 Classic `this`-parameter extension methods still work and coexist — use extension blocks when you need properties or several members on the same receiver.
 
+### C# 15 (requires net11.0)
+
+> **Requires `net11.0` / C# 15.** Do not generate these in `net10.0` projects; they will not compile. C# 14 stays the baseline. Move to net11.0 only when you need unions or runtime async (see `knowledge/dotnet-whats-new.md`).
+
+#### Union types
+
+A `union` declares a closed set of case types with implicit conversions and exhaustive `switch`.
+
+```csharp
+// BAD (net11.0) — open hierarchy, switch needs a default arm that hides new cases
+public abstract record Pet;
+public sealed record Cat(string Name) : Pet;
+public sealed record Dog(string Name) : Pet;
+string Describe(Pet p) => p switch { Cat c => c.Name, Dog d => d.Name, _ => "?" };
+
+// GOOD (net11.0) — union; compiler checks the switch is exhaustive
+public union Pet(Cat, Dog, Bird);
+string Describe(Pet p) => p switch { Cat c => c.Name, Dog d => d.Name, Bird b => b.Name };
+```
+
+System.Text.Json supports C# unions in .NET 11. For expected failures, prefer a union over exceptions (see the error-handling rules).
+
+#### `closed` hierarchies
+
+Use `closed` when cases need shared members or state that a union cannot carry. Direct descendants are fixed at compile time, so switches need no default arm.
+
+```csharp
+// GOOD (net11.0)
+public closed abstract record PaymentResult;
+public sealed record Paid(string Receipt) : PaymentResult;
+public sealed record Declined(string Reason) : PaymentResult;
+```
+
+#### Extension indexers
+
+```csharp
+// GOOD (net11.0) — indexer in an extension block
+public static class QueueExtensions
+{
+    extension<T>(IReadOnlyList<T> list)
+    {
+        public T this[Index i] => list[i.GetOffset(list.Count)];
+    }
+}
+```
+
+#### Collection expression arguments
+
+```csharp
+// BAD — must fall back to a constructor to set capacity or comparer
+var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "a", "b" };
+
+// GOOD (net11.0) — arguments go inside the collection expression
+HashSet<string> names = [with(StringComparer.OrdinalIgnoreCase), "a", "b"];
+```
+
+C# 15 also adds labeled `break` / `continue` for leaving an outer loop without flag variables.
+
 ## Anti-patterns
 
 ### Don't Use Obsolete Patterns When Modern Alternatives Exist
@@ -194,3 +252,4 @@ var orders = new List<Order>();
 | Type checking + extraction | Pattern matching with `is` / `switch` |
 | Enforced initialization | `required` modifier |
 | Adding methods to external types | Extension members |
+| Closed set of cases (net11.0 only) | C# 15 `union` or `closed` hierarchy |

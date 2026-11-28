@@ -48,7 +48,7 @@ Problems with this pattern:
 
 ### The HybridCache solution
 
-`HybridCache` (introduced in .NET 9 preview, GA in .NET 10) is Microsoft's answer to all of these problems. It provides:
+`HybridCache` (`Microsoft.Extensions.Caching.Hybrid`) is Microsoft's answer to all of these problems. It provides:
 
 - **Stampede protection** via internal locking/deduplication
 - **Automatic L1 (in-memory) + L2 (distributed) layering**
@@ -137,7 +137,7 @@ await cache.RemoveByTagAsync("orders", ct);
 
 ### Negative
 
-- **.NET 10+ only.** HybridCache is GA in .NET 10. Applications on .NET 8 LTS cannot use it without a preview package. (dotnet-agent-kit targets .NET 10, so this is acceptable.)
+- **Extra package.** HybridCache ships as the `Microsoft.Extensions.Caching.Hybrid` NuGet package, not in the shared framework. Add it with `dotnet add package`. (dotnet-agent-kit targets .NET 10, so this is acceptable.)
 - **Less granular control.** For exotic caching scenarios (custom eviction policies, per-entry size limits), the abstraction may not expose the knobs you need.
 - **Dependency on Microsoft's implementation.** If a bug exists in HybridCache, you are dependent on Microsoft for a fix, whereas a hand-rolled cache-aside pattern is fully within your control.
 - **Learning curve.** Developers familiar with `IDistributedCache` must learn the new API (though it is simpler, not more complex).

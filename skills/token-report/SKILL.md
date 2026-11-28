@@ -32,7 +32,7 @@ Two surfaces:
 started with it enabled:
 
 ```bash
-CWM_ROSLYN_TELEMETRY=on cwm-roslyn-navigator --solution MySolution.sln
+CWM_ROSLYN_TELEMETRY=on cwm-roslyn-navigator --solution MySolution.slnx
 ```
 
 Nothing is transmitted. Records are written under `%LOCALAPPDATA%/cwm-roslyn-navigator/`

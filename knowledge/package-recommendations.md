@@ -46,9 +46,9 @@ The version ranges below (e.g., "13.x") indicate the **minimum recommended major
 
 ### MediatR (Commercial License)
 
-- **Package:** `MediatR` (14.x)
-- **License:** Lucky Penny Software dual license since v13: RPL-1.5 (copyleft, free if you accept reciprocal obligations) or paid commercial. **Most commercial teams need a paid license** (activated via `MEDIATR_LICENSE_KEY` / `LUCKYPENNY_LICENSE_KEY`). Versions ≤12.x remain MIT but are unsupported.
-- **Rationale:** The most widely adopted mediator in .NET with the largest community. v14 adds .NET 10 support. Excellent pipeline behavior support. Consider only if your organization already has a MediatR commercial license.
+- **Package:** `MediatR`
+- **License:** Lucky Penny Software dual license since v13: RPL-1.5 (copyleft, free if you accept reciprocal obligations) or paid commercial. **Most commercial teams need a paid license** (free community tier for companies under $5M revenue) (activated via `MEDIATR_LICENSE_KEY` / `LUCKYPENNY_LICENSE_KEY`). Versions ≤12.x remain MIT but are unsupported.
+- **Rationale:** Widely adopted, but no longer free for most commercial use. Prefer the source-generated Mediator library above, or plain hand-written handlers (no mediator at all) for new projects. Use MediatR only if your organization already holds a licence.
 - **When NOT to use:** For new projects — use `Mediator` (source-generated, MIT, faster) or Wolverine instead. The commercial license adds cost without technical advantage over the MIT alternatives.
 
 ---
@@ -153,9 +153,9 @@ The version ranges below (e.g., "13.x") indicate the **minimum recommended major
 
 ## Caching
 
-### HybridCache (built-in)
+### HybridCache
 
-- **Package:** `Microsoft.Extensions.Caching.Hybrid` (ships with .NET 10, GA)
+- **Package:** `Microsoft.Extensions.Caching.Hybrid` (NuGet package, stable)
 - **Rationale:** Unified L1 (in-memory) + L2 (distributed) cache with stampede protection, tag-based invalidation, and automatic serialization. Replaces manual `IDistributedCache` patterns that are error-prone. See ADR-004.
 - **When NOT to use:** If you only need simple in-memory caching with `IMemoryCache` and have no distributed cache. If you need fine-grained control over cache behavior that HybridCache does not expose.
 
@@ -199,11 +199,11 @@ The version ranges below (e.g., "13.x") indicate the **minimum recommended major
 
 ## Aspire
 
-### Aspire (13.x)
+### Aspire (17.x)
 
 - **Package:** `Aspire.Hosting.AppHost` (the AppHost orchestrator), plus integration packages (e.g., `Aspire.Npgsql.EntityFrameworkCore.PostgreSQL`). ServiceDefaults is a project template that Aspire tooling generates, not a NuGet package.
 - **Rationale:** Orchestration, service discovery, health checks, and telemetry for cloud-native apps. Dashboard for local development. Simplifies configuration of databases, caches, and message brokers.
-- **Aspire 13 changes:** Rebranded from ".NET Aspire" to polyglot **Aspire** ([aspire.dev](https://aspire.dev)) with first-class Python and JavaScript/TypeScript support alongside .NET. The `aspire` CLI is now the primary interface (purpose-built for AI coding agents: detached mode, structured output, health-check blocking). Single-file AppHosts are supported — no project file needed, package references via `#:package` directives.
+- **Aspire 17 (2026-11-17):** Requires .NET 10. The product is just **Aspire** ([aspire.dev](https://aspire.dev)), formerly ".NET Aspire", and is polyglot with first-class Python and JavaScript/TypeScript support alongside .NET. The `aspire` CLI is now the primary interface (purpose-built for AI coding agents: detached mode, structured output, health-check blocking). Single-file AppHosts are supported — no project file needed, package references via `#:package` directives. `AddCSharpApp` and `Aspire.AppHost.Sdk` are obsolete in 17.0; check the release notes before using either.
 - **When NOT to use:** For single-project applications with no external dependencies. If your deployment target does not support container orchestration. If you are deploying to a platform with its own service mesh and discovery (and Aspire adds duplication).
 
 ---

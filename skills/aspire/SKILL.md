@@ -1,7 +1,7 @@
 ---
 name: aspire
 description: >
-  .NET Aspire for cloud-native orchestration. Covers AppHost configuration,
+  Aspire (17.x, requires .NET 10) for cloud-native orchestration. Covers AppHost configuration,
   service defaults, resource configuration, service discovery, and the Aspire
   dashboard.
   Load this skill when setting up local development orchestration, service
@@ -10,7 +10,9 @@ description: >
   "Aspire dashboard", "AddProject", "WithReference", or "cloud-native .NET".
 ---
 
-# .NET Aspire
+# Aspire
+
+Verified against Aspire 17.0.0 (2026-11-17), which requires .NET 10. The product is called just "Aspire" (not ".NET Aspire"); the `aspire` CLI is the primary entry point.
 
 ## Core Principles
 
@@ -159,6 +161,18 @@ builder.Services.AddHealthChecks()...
 
 // GOOD — use shared service defaults
 builder.AddServiceDefaults();
+```
+
+### Don't Use APIs Obsoleted in Aspire 17
+
+```csharp
+// BAD — AddCSharpApp and the Aspire.AppHost.Sdk package are obsolete in 17.0
+// <Project Sdk="Aspire.AppHost.Sdk/...">
+var app = builder.AddCSharpApp("api", "../MyApp.Api");
+
+// GOOD — AddProject<T> for project resources; check the Aspire 17 release
+// notes for the current AppHost project setup before scaffolding a new one
+var api = builder.AddProject<Projects.MyApp_Api>("api");
 ```
 
 ## Decision Guide

@@ -69,9 +69,7 @@ The highest-value test pattern. Tests the full HTTP pipeline.
 // Fixtures/ApiFixture.cs
 public class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("postgres:18")
-        .Build();
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:18").Build();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -148,19 +146,13 @@ public class CreateOrderTests(ApiFixture fixture) : IClassFixture<ApiFixture>
 
 ```csharp
 // For SQL Server
-private readonly MsSqlContainer _mssql = new MsSqlBuilder()
-    .WithImage("mcr.microsoft.com/mssql/server:2022-latest")
-    .Build();
+private readonly MsSqlContainer _mssql = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
 
 // For PostgreSQL
-private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-    .WithImage("postgres:18")
-    .Build();
+private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:18").Build();
 
 // For Redis
-private readonly RedisContainer _redis = new RedisBuilder()
-    .WithImage("redis:7")
-    .Build();
+private readonly RedisContainer _redis = new RedisBuilder("redis:7").Build();
 ```
 
 ### Verify Snapshot Testing
@@ -224,7 +216,7 @@ var order = new OrderBuilder()
 
 ### Testing Time-Dependent Code
 
-Use `TimeProvider` (built into .NET 8+) and `FakeTimeProvider` from `Microsoft.Extensions.TimeProvider.Testing`.
+Use `TimeProvider` (built in) and `FakeTimeProvider` from `Microsoft.Extensions.TimeProvider.Testing`.
 
 ```csharp
 [Fact]
