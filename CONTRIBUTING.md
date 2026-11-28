@@ -103,13 +103,25 @@ dotnet test mcp/CWM.RoslynNavigator/CWM.RoslynNavigator.slnx
 
 **Releasing the MCP server:** bump `<Version>` in `mcp/CWM.RoslynNavigator/src/CWM.RoslynNavigator.csproj` and merge to `main`. The `Publish to NuGet` workflow publishes any csproj version NuGet.org does not have yet and tags it `roslyn-navigator-v<version>` (plain `v*` tags are kit releases). It signs in to NuGet.org through Trusted Publishing, so there is no API key to rotate; the policy on nuget.org names this repository, `publish-nuget.yml`, and the `nuget` environment, so renaming any of them breaks publishing. Bump it in the same PR as the change you want shipped, so NuGet never falls behind the source.
 
+## Releasing the Kit
+
+Version numbers live in three manifests and the changelog; `bump_version.py` updates all four so they cannot drift:
+
+```bash
+python3 .github/scripts/bump_version.py 0.15.0 --dry-run   # print the diff, write nothing
+python3 .github/scripts/bump_version.py 0.15.0             # apply it
+```
+
+It sets the version in `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` (`plugins[0].version`) and `.kimi-plugin/plugin.json`, then moves everything under `## [Unreleased]` in `CHANGELOG.md` beneath a new `## [x.y.z] — YYYY-MM-DD` heading and leaves `[Unreleased]` empty. It refuses an empty Unreleased section or a version that already has a heading. It does not touch the MCP server csproj, which has its own release flow (above).
+
 ## Development Workflow
 
 1. Create a feature branch from `main`
 2. Make your changes following the conventions in `CLAUDE.md`
 3. Ensure all validations pass:
    - Skill frontmatter is valid
-   - Skill files are under 400 lines
+   - Skill files are under 400 lines (and size budgets hold: `python3 .github/scripts/check_budgets.py`)
+   - The router snippet is current: `python3 .github/scripts/generate_router_snippet.py` after adding or renaming a skill
    - MCP server builds: `dotnet build mcp/CWM.RoslynNavigator/CWM.RoslynNavigator.slnx`
    - MCP tests pass: `dotnet test mcp/CWM.RoslynNavigator/tests/CWM.RoslynNavigator.Tests.csproj`
    - Code formatting: `dotnet format --verify-no-changes`
