@@ -92,7 +92,7 @@ Load these dotnet-agent-kit skills for context:
 
 ## MCP Tools
 
-> **Setup:** Install once globally with `dotnet tool install -g CWM.RoslynNavigator` and register with `claude mcp add --scope user cwm-roslyn-navigator -- cwm-roslyn-navigator --solution ${workspaceFolder}`.
+> **Setup:** With the dotnet-agent-kit plugin installed there is nothing to set up: the plugin starts the server through `dotnet dnx` (.NET 10 SDK). Without the plugin, register it once with `claude mcp add --scope user cwm-roslyn-navigator -- dotnet dnx CWM.RoslynNavigator --yes`.
 
 - **Before modifying a view model** — `find_symbol` / `get_file_outline` (generated members come from the MVVM source generator)
 - **To audit lifetimes** — `get_di_registrations` (singleton vs transient view models)

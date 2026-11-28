@@ -8,6 +8,8 @@ Updates:
   .claude-plugin/marketplace.json   plugins[0].version
   .kimi-plugin/plugin.json          "version"
   mcp/CWM.RoslynNavigator/src/CWM.RoslynNavigator.csproj   <Version>
+  .mcp.json, .kimi-plugin/plugin.json, opencode.json,
+  mcp-configs/mcp-servers.json      CWM.RoslynNavigator@x.y.z (dnx pin)
   CHANGELOG.md                      inserts "## [x.y.z] — <date>" under
                                     "## [Unreleased]", moving the unreleased
                                     entries beneath it and leaving Unreleased empty
@@ -64,6 +66,18 @@ def bump_csproj(new: str) -> str:
     return out
 
 
+PIN_FILES = [".mcp.json", ".kimi-plugin/plugin.json", "opencode.json", "mcp-configs/mcp-servers.json"]
+PIN = re.compile(r"CWM\.RoslynNavigator@\d+\.\d+\.\d+")
+
+
+def bump_pin(path: str, new: str, text: str | None = None) -> str:
+    text = read(path) if text is None else text
+    out, n = PIN.subn(f"CWM.RoslynNavigator@{new}", text)
+    if n == 0:
+        raise SystemExit(f"{path}: no CWM.RoslynNavigator@x.y.z pin found")
+    return out
+
+
 def bump_changelog(new: str, date: str) -> str:
     text = read("CHANGELOG.md")
     eol = "\r\n" if "\r\n" in text else "\n"
@@ -96,6 +110,7 @@ def main() -> int:
         return 2
     date = args.date or datetime.date.today().isoformat()
 
+    kimi = bump_json(".kimi-plugin/plugin.json", args.version, False)
     changes = {
         ".claude-plugin/plugin.json": bump_json(
             ".claude-plugin/plugin.json", args.version, False
@@ -103,10 +118,11 @@ def main() -> int:
         ".claude-plugin/marketplace.json": bump_json(
             ".claude-plugin/marketplace.json", args.version, True
         ),
-        ".kimi-plugin/plugin.json": bump_json(
-            ".kimi-plugin/plugin.json", args.version, False
-        ),
         CSPROJ: bump_csproj(args.version),
+        **{
+            f: bump_pin(f, args.version, kimi if f == ".kimi-plugin/plugin.json" else None)
+            for f in PIN_FILES
+        },
         "CHANGELOG.md": bump_changelog(args.version, date),
     }
 

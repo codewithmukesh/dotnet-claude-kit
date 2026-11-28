@@ -29,7 +29,8 @@
   "skills": "./skills/",
   "mcpServers": {
     "cwm-roslyn-navigator": {
-      "command": "cwm-roslyn-navigator"
+      "command": "dotnet",
+      "args": ["dnx", "CWM.RoslynNavigator@0.13.0", "--yes"]
     }
   }
 }

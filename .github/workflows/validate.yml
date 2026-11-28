@@ -358,6 +358,16 @@ jobs:
           # The navigator joined the kit's version line at 0.15.0; before that
           # release the two still differ (kit 0.14.0, navigator 0.13.0).
           ver = tuple(int(x) for x in plugin.split("."))
+          # dnx launch configs pin the navigator package; they must match the csproj.
+          pins = {}
+          for f in [".mcp.json", ".kimi-plugin/plugin.json", "opencode.json", "mcp-configs/mcp-servers.json"]:
+              found = set(re.findall(r"CWM\.RoslynNavigator@(\d+\.\d+\.\d+)", open(f, encoding="utf-8").read()))
+              pins[f] = found.pop() if len(found) == 1 else f"bad pin {sorted(found)}"
+          for f, pin in pins.items():
+              print(f"{f:31}: {pin}")
+          if any(pin != navigator for pin in pins.values()):
+              print("ERROR: a dnx pin in the MCP launch configs does not match the navigator csproj")
+              sys.exit(1)
           if ver < (0, 15, 0):
               navigator = plugin
           if not (plugin == marketplace == kimi == navigator == changelog):

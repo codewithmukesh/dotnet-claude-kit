@@ -11,7 +11,7 @@ This directory contains template MCP (Model Context Protocol) server configurati
 **When to use:** Any .NET project. This is the primary MCP server for dotnet-agent-kit and should always be configured.
 
 **Prerequisites:**
-- Install the tool globally: `dotnet tool install -g CWM.RoslynNavigator`
+- The .NET 10 SDK. Nothing else to install: the configs start the server with `dotnet dnx CWM.RoslynNavigator@<version> --yes`, which downloads the pinned version on first start and runs it from the NuGet cache after that. A global install (`dotnet tool install -g CWM.RoslynNavigator`, then `"command": "cwm-roslyn-navigator"`) still works if you prefer it.
 - Ensure a `.sln` or `.slnx` file exists in your workspace root (or within 3 levels of nesting)
 
 ### github
@@ -37,7 +37,7 @@ This directory contains template MCP (Model Context Protocol) server configurati
 
 ### Claude Code
 
-**Preferred pattern:** the kit's root `.mcp.json` registers `cwm-roslyn-navigator` with no arguments — the server auto-discovers the `.sln`/`.slnx` in your workspace (searching up to 3 levels deep). Use that unless you need to pin a specific solution:
+**Preferred pattern:** the kit's root `.mcp.json` registers `cwm-roslyn-navigator` through `dotnet dnx` with no server arguments — the server auto-discovers the `.sln`/`.slnx` in your workspace (searching up to 3 levels deep). Use that unless you need to pin a specific solution:
 
 ```json
 {
