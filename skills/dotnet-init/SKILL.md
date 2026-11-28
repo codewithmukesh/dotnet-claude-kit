@@ -1,13 +1,12 @@
 ---
 name: dotnet-init
 description: >
-  Interactive project initialization. Detects the project type (web API, Blazor,
-  worker, console, CLI, desktop, library), asks the right questions and
-  generates a customized CLAUDE.md. Use for "init project", "setup project",
-  "initialize", "new project setup", "generate CLAUDE.md", "configure for
-  dotnet-agent-kit", or starting Claude Code on a fresh or existing .NET
-  codebase. Do NOT use for choosing an architecture (use architecture-advisor),
-  generating features (use scaffold), or writing a spec (use spec).
+  Interactive project initialization (/dotnet-init): detects project type, asks
+  architecture questions, generates a customized CLAUDE.md and copies the kit
+  rules into .claude/rules/. Use for "init project", "setup project", "generate
+  CLAUDE.md", "install rules", or starting Claude Code on a .NET codebase. Do
+  NOT use for choosing an architecture (use architecture-advisor), generating
+  features (use scaffold), or specs (use spec).
 ---
 
 # /dotnet-init
@@ -68,7 +67,7 @@ Analyze the current directory to determine if this is an existing or greenfield 
 - Distribution: dotnet tool (`PackAsTool`), Native AOT binary per OS (`native-aot`), or file-based script?
 - Needs DI/config/HTTP? → Generic Host inside the command action
 
-**Desktop** — skip web architecture questions; load `desktop-mvvm` (+ `avalonia` for Avalonia):
+**Desktop** — skip web architecture questions; load `desktop-mvvm` (its `references/avalonia.md` for Avalonia):
 - Target OSes? (Windows-only → WPF is fine; macOS/Linux → Avalonia)
 - Native AOT / trimming wanted? (Avalonia only — WPF/WinForms don't support trimming)
 
@@ -82,7 +81,7 @@ Analyze the current directory to determine if this is an existing or greenfield 
 
 ### Step 4: Generate CLAUDE.md
 
-Load the appropriate template from `templates/` as a base, then customize:
+Load the matching template as a base (`templates/<name>/CLAUDE.md` in the plugin, two levels up from this skill's base directory), then customize:
 
 - Replace `[ProjectName]`, set the chosen architecture (or app type), configure the tech stack
 - Existing projects: add conventions detected in Step 2; greenfield: recommended conventions
@@ -106,10 +105,22 @@ Load the appropriate template from `templates/` as a base, then customize:
     Never discard user content without a .bak backup.
 ```
 
-### Step 5: Verify Setup
+### Step 5: Install the Rules
+
+Plugins cannot ship always-loaded rules. The kit's session hook adds a short digest in .NET repos, but the full rules (with examples) load only from the project. Ask: "Copy the kit's 8 rules into .claude/rules/? (recommended)"
 
 ```
-→ Confirm .mcp.json exists or create it (for Roslyn MCP server)
+→ Source: .claude/rules/*.md in the plugin (two levels up from this skill's base directory)
+→ Target: ./.claude/rules/ (create it if missing)
+→ A file that already exists and differs: never overwrite silently; show the diff and ask
+→ Report which rules were copied, skipped or left as they were
+```
+
+### Step 6: Verify Setup
+
+```
+→ The plugin already registers the Roslyn MCP server (dotnet dnx, no install).
+  Don't add a project .mcp.json for it; just check `dotnet --version` is 10 or later
 → For existing projects:
   - Verify the solution file is discoverable
   - Run a quick health check to establish baseline
@@ -140,8 +151,9 @@ Claude: Detected:
   2. Team size? [Solo / Small / Large]
   > Small
 
-  Recommendation: Vertical Slice Architecture
-  Generated: ./CLAUDE.md (MyApp + VSA + PostgreSQL + JWT)
+  Recommendation: modular slices (one module per business area)
+  Generated: ./CLAUDE.md (MyApp + modular slices + PostgreSQL + JWT)
+  Copy the kit's 8 rules into .claude/rules/? > Yes → 8 copied
   Run /verify health to see your baseline.
 ```
 
@@ -171,26 +183,6 @@ Claude: No .sln or .csproj found. Let's set up a new project.
   → Generated: ./CLAUDE.md (OrderService + VSA + scaffold-ready)
 
   Run /scaffold to add your first feature.
-```
-
-## Example — Existing Project With a CLAUDE.md
-
-```
-User: /dotnet-init
-
-Claude: Detected:
-  - Solution: MyApp.slnx (3 projects) → Web API
-  - Found an existing CLAUDE.md (custom "Deployment" and "Team conventions" sections)
-
-  You already have a CLAUDE.md. How should I proceed?
-  [Merge (recommended) / Overwrite / Keep]
-  > Merge
-
-  → Backed up original to ./CLAUDE.md.bak
-  → Kept your Deployment + Team conventions sections
-  → Refreshed architecture (VSA), tech-stack (PostgreSQL + JWT), and convention sections
-  Generated: ./CLAUDE.md
-  Run /verify health to see your baseline.
 ```
 
 ## Related
