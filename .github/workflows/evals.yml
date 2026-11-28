@@ -1,0 +1,62 @@
+name: Evals
+
+# Runs the plugin eval suite (evals/). Manual only: every run calls the model
+# and costs money, so it never runs on push or pull request. Needs an
+# ANTHROPIC_API_KEY repository secret.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Only cases with this tag (quality, routing), empty for all'
+        required: false
+        default: ''
+      threshold:
+        description: 'Fail when a case scores below this (0..1)'
+        required: false
+        default: '0.7'
+
+permissions:
+  contents: read
+
+jobs:
+  evals:
+    name: Plugin evals
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check for the API key
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::error::Add an ANTHROPIC_API_KEY repository secret to run evals."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Run evals
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          TAG: ${{ inputs.tag }}
+          THRESHOLD: ${{ inputs.threshold }}
+        run: |
+          args=(--scaffold --no-publish --trust-plugin --model sonnet -j 3 --max-cost-usd 15 --threshold "$THRESHOLD" --json evals-result.json)
+          if [ -n "$TAG" ]; then args+=(--tag "$TAG"); fi
+          claude plugin eval . "${args[@]}"
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-results
+          path: |
+            evals-result.json
+            evals/results/
