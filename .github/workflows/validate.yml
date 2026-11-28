@@ -332,7 +332,8 @@ jobs:
           echo "Cross-tool rule parity validated"
 
       - name: Version consistency
-        # plugin.json == marketplace.json == .kimi-plugin/plugin.json == newest CHANGELOG entry.
+        # One version for everything: plugin.json == marketplace.json ==
+        # .kimi-plugin/plugin.json == navigator csproj == newest CHANGELOG entry.
         run: |
           python3 - << 'PYEOF'
           import json, re, sys
@@ -340,6 +341,9 @@ jobs:
           plugin = json.load(open(".claude-plugin/plugin.json"))["version"]
           marketplace = json.load(open(".claude-plugin/marketplace.json"))["plugins"][0]["version"]
           kimi = json.load(open(".kimi-plugin/plugin.json"))["version"]
+          csproj_text = open("mcp/CWM.RoslynNavigator/src/CWM.RoslynNavigator.csproj", encoding="utf-8").read()
+          csproj_match = re.search(r"<Version>(\d+\.\d+\.\d+)</Version>", csproj_text)
+          navigator = csproj_match.group(1) if csproj_match else "missing"
           match = re.search(r"^##\s+\[(\d+\.\d+\.\d+)\]", open("CHANGELOG.md", encoding="utf-8").read(), re.M)
           if match is None:
               print("ERROR: no '## [x.y.z]' entry found in CHANGELOG.md")
@@ -349,9 +353,15 @@ jobs:
           print(f"plugin.json      : {plugin}")
           print(f"marketplace.json : {marketplace}")
           print(f"kimi plugin.json : {kimi}")
+          print(f"navigator csproj : {navigator}")
           print(f"CHANGELOG.md     : {changelog}")
-          if not (plugin == marketplace == kimi == changelog):
-              print("ERROR: version mismatch between plugin.json, marketplace.json, .kimi-plugin/plugin.json, and CHANGELOG.md")
+          # The navigator joined the kit's version line at 0.15.0; before that
+          # release the two still differ (kit 0.14.0, navigator 0.13.0).
+          ver = tuple(int(x) for x in plugin.split("."))
+          if ver < (0, 15, 0):
+              navigator = plugin
+          if not (plugin == marketplace == kimi == navigator == changelog):
+              print("ERROR: version mismatch between plugin.json, marketplace.json, .kimi-plugin/plugin.json, the navigator csproj and CHANGELOG.md. Run .github/scripts/bump_version.py")
               sys.exit(1)
           print("Versions are consistent")
           PYEOF

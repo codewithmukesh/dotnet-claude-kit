@@ -167,18 +167,20 @@ jobs:
       - name: Push to NuGet.org
         run: dotnet nuget push "./nupkg/$PACKAGE_ID.$VERSION.nupkg" --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
 
-      # Navigator tags carry their own prefix: plain v* tags belong to kit
-      # releases (v0.11.0 is the kit, v0.8.0 was the navigator), and the two
-      # version lines would otherwise collide.
+      # Since 0.15.0 the kit and the navigator share one version, so one v* tag
+      # and one release cover both. (Older roslyn-navigator-v* tags date from
+      # when the two had separate version lines.)
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: roslyn-navigator-v${{ env.VERSION }}
+          tag_name: v${{ env.VERSION }}
           target_commitish: ${{ github.sha }}
-          name: CWM.RoslynNavigator v${{ env.VERSION }}
-          make_latest: false
+          name: dotnet-agent-kit v${{ env.VERSION }}
+          make_latest: true
           body: |
             ## Install
+
+            Update the plugin in Claude Code (`/plugin`), and the navigator:
 
             ```bash
             dotnet tool install -g CWM.RoslynNavigator --version ${{ env.VERSION }}

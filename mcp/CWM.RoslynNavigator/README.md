@@ -849,6 +849,15 @@ dotnet run --project mcp/CWM.RoslynNavigator/src/CWM.RoslynNavigator.csproj -- -
 
 ## Changelog
 
+### 0.15.0 (unreleased)
+
+The navigator will share its version with dotnet-agent-kit, so it skips 0.14.0.
+
+- **`get_symbol_at` merged into `get_symbol_detail`** (26 → 24 tools). `get_symbol_detail` takes
+  `symbolName`, or `file` + `line` with `text`, `column` or `occurrence` to pick the symbol at a position.
+- **`get_token_savings` removed.** Token savings are reported by the stats CLI; see
+  [Measuring token savings](#measuring-token-savings).
+
 ### 0.13.0
 
 Everything since 0.12.0; the full list is under `[Unreleased]` in the repository

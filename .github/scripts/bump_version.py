@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bump the kit version across every manifest and cut a CHANGELOG release.
+"""Bump the single dotnet-agent-kit version everywhere and cut a CHANGELOG release.
 
 Usage: bump_version.py <x.y.z> [--dry-run] [--date YYYY-MM-DD]
 
@@ -7,12 +7,15 @@ Updates:
   .claude-plugin/plugin.json        "version"
   .claude-plugin/marketplace.json   plugins[0].version
   .kimi-plugin/plugin.json          "version"
+  mcp/CWM.RoslynNavigator/src/CWM.RoslynNavigator.csproj   <Version>
   CHANGELOG.md                      inserts "## [x.y.z] — <date>" under
                                     "## [Unreleased]", moving the unreleased
                                     entries beneath it and leaving Unreleased empty
 
-Does NOT touch the MCP server csproj: CWM.RoslynNavigator has its own release
-flow (see CONTRIBUTING.md). --dry-run prints a unified diff and writes nothing.
+The kit and the CWM.RoslynNavigator MCP server share one version. Merging the
+bumped csproj to main publishes the navigator to NuGet (publish-nuget.yml), so
+run this only for a real release. --dry-run prints a unified diff and writes
+nothing.
 Edits are textual, so existing JSON formatting is preserved.
 """
 
@@ -47,6 +50,17 @@ def bump_json(path: str, new: str, in_plugins: bool) -> str:
     check = got["plugins"][0]["version"] if in_plugins else got["version"]
     if check != new:
         raise SystemExit(f"{path}: version edit did not take effect")
+    return out
+
+
+CSPROJ = "mcp/CWM.RoslynNavigator/src/CWM.RoslynNavigator.csproj"
+
+
+def bump_csproj(new: str) -> str:
+    text = read(CSPROJ)
+    out, n = re.subn(r"<Version>\d+\.\d+\.\d+</Version>", f"<Version>{new}</Version>", text, count=1)
+    if n != 1:
+        raise SystemExit(f"{CSPROJ}: no <Version>x.y.z</Version> found")
     return out
 
 
@@ -92,6 +106,7 @@ def main() -> int:
         ".kimi-plugin/plugin.json": bump_json(
             ".kimi-plugin/plugin.json", args.version, False
         ),
+        CSPROJ: bump_csproj(args.version),
         "CHANGELOG.md": bump_changelog(args.version, date),
     }
 
@@ -111,7 +126,7 @@ def main() -> int:
                 f.write(new_text)
     print(
         f"\n{'dry run: would bump' if args.dry_run else 'bumped'} to {args.version} "
-        f"({date}); MCP csproj untouched"
+        f"({date}), kit and navigator together"
     )
     return 0
 
