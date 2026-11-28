@@ -122,16 +122,19 @@ internal sealed record ConsumerRegistration(
     Type EventType, Type ConsumerType, Type ContextType,
     Func<IServiceProvider, object, CancellationToken, Task> Invoke);
 
-public static IServiceCollection AddEventConsumer<TEvent, TConsumer, TContext>(this IServiceCollection services)
-    where TEvent : class
-    where TConsumer : class, IEventConsumer<TEvent>
-    where TContext : ModuleDbContext
+public static class EventConsumerExtensions
 {
-    services.TryAddScoped<TConsumer>();
-    services.AddSingleton(new ConsumerRegistration(
-        typeof(TEvent), typeof(TConsumer), typeof(TContext),
-        (provider, message, ct) => provider.GetRequiredService<TConsumer>().ConsumeAsync((TEvent)message, ct)));
-    return services;
+    public static IServiceCollection AddEventConsumer<TEvent, TConsumer, TContext>(this IServiceCollection services)
+        where TEvent : class
+        where TConsumer : class, IEventConsumer<TEvent>
+        where TContext : ModuleDbContext
+    {
+        services.TryAddScoped<TConsumer>();
+        services.AddSingleton(new ConsumerRegistration(
+            typeof(TEvent), typeof(TConsumer), typeof(TContext),
+            (provider, message, ct) => provider.GetRequiredService<TConsumer>().ConsumeAsync((TEvent)message, ct)));
+        return services;
+    }
 }
 ```
 

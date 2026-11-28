@@ -23,7 +23,8 @@ description: >
 
 A modular monolith built from vertical slices. This is the kit's default for business applications (ADR-008). Each business area is a module with its own projects, schema and public contracts; each operation inside a module is a slice in its own folder. Full code to copy lives in `references/`:
 
-- `references/building-blocks.md`: `IModule`, `IEndpoint`, `IHandler`, discovery, validation filter, `Problems`, permissions, `ModuleDbContext`, hosts, `Directory.Build.props`
+- `references/building-blocks.md`: `IModule`, `IEndpoint`, `IHandler`, discovery, validation filter, `Problems`, permissions, `ModuleDbContext`, a full feature
+- `references/hosts-and-projects.md`: Api, Worker, Migrator and AppHost programs, project files, `Directory.Build.props`
 - `references/outbox.md`: per-module outbox and inbox, consumers, the worker, scheduled jobs
 - `references/architecture-tests.md`: boundary rules with proofs
 - `references/testing.md`: fixture, test auth, the four tests every feature gets

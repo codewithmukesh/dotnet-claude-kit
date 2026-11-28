@@ -83,8 +83,8 @@ public sealed class ApiFactory(string connectionString) : WebApplicationFactory<
         builder.UseSetting("ConnectionStrings:app", connectionString);
         builder.ConfigureTestServices(services =>
         {
-            services.AddAuthentication(TestAuth.Scheme)
-                .AddScheme<AuthenticationSchemeOptions, TestAuth>(TestAuth.Scheme, _ => { });
+            services.AddAuthentication(TestAuth.SchemeName)
+                .AddScheme<AuthenticationSchemeOptions, TestAuth>(TestAuth.SchemeName, _ => { });
             services.AddSingleton<TimeProvider>(new FakeTimeProvider(new DateTimeOffset(2026, 1, 15, 9, 0, 0, TimeSpan.Zero)));
         });
     }
@@ -114,7 +114,7 @@ public sealed class ApiFactory(string connectionString) : WebApplicationFactory<
 internal sealed class TestAuth(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
     : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
-    public const string Scheme = "Test";
+    public const string SchemeName = "Test";
     public const string TenantHeader = "X-Test-Tenant";
     public const string PermissionsHeader = "X-Test-Permissions";
 
@@ -131,8 +131,8 @@ internal sealed class TestAuth(IOptionsMonitor<AuthenticationSchemeOptions> opti
                 .Split(',', StringSplitOptions.RemoveEmptyEntries)
                 .Select(p => new Claim(PermissionExtensions.ClaimType, p)),
         ];
-        var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, Scheme));
-        return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(principal, Scheme)));
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, SchemeName));
+        return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(principal, SchemeName)));
     }
 }
 ```
@@ -165,7 +165,7 @@ public sealed class PlaceOrderTests(ApiFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task PlaceOrder_ProductExists_ReturnsCreatedOrder()
     {
-        using var client = fixture.Factory.ClientWith(Tenant, OrdersPermissions.Manage, CatalogPermissions.Manage);
+        using var client = fixture.Factory.ClientWith(Tenant, OrdersPermissions.Manage, CatalogApi.Manage);
         var product = await CatalogApi.AddProductAsync(client, "Desk lamp", 40m);
 
         using var response = await client.PostAsJsonAsync(OrdersApi.Orders, new PlaceOrderRequest(product.Id, 2), Ct);
@@ -201,7 +201,7 @@ public sealed class PlaceOrderTests(ApiFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task GetOrder_FromAnotherTenant_ReturnsNotFound()
     {
-        using var owner = fixture.Factory.ClientWith(Tenant, OrdersPermissions.Manage, CatalogPermissions.Manage);
+        using var owner = fixture.Factory.ClientWith(Tenant, OrdersPermissions.Manage, CatalogApi.Manage);
         using var stranger = fixture.Factory.ClientWith(Guid.CreateVersion7(), OrdersPermissions.View);
         var order = await OrdersApi.PlaceAsync(owner);
 
@@ -225,7 +225,7 @@ public sealed class PlaceOrderTests(ApiFixture fixture) : IAsyncLifetime
 
 ## Module API helpers
 
-Each test project has one static class with the module's routes and helpers that perform common setup through the API, so tests read as behaviour and setup never reaches into another module's tables:
+Each test project has one static class with the module's routes and helpers that perform common setup through the API, so tests read as behaviour and setup never reaches into another module's tables. A module's permission constants are `internal`, so another module's tests write the permission string in their helper (`CatalogApi.Manage = "catalog.manage"`) instead of referencing it:
 
 ```csharp
 internal static class OrdersApi
@@ -251,6 +251,14 @@ internal static class OrdersApi
 ## Events and the worker
 
 Tests never start the `OutboxWorker`. After the action, call `IOutboxDispatcher.DispatchPendingAsync` from the factory's services and assert the consumer's effect through the consuming module's API. See `outbox.md`.
+
+## Running the tests
+
+On the .NET 10 SDK, `dotnet test` runs xUnit v3 projects through Microsoft.Testing.Platform, and the SDK requires an opt-in in `global.json`. Without it the build stops with "Testing with VSTest target is no longer supported". Test projects need only the `xunit.v3` package (no `Microsoft.NET.Test.Sdk`):
+
+```json
+{ "test": { "runner": "Microsoft.Testing.Platform" } }
+```
 
 ## What not to do
 

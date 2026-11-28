@@ -13,6 +13,10 @@ Module boundaries hold only if a test fails when someone crosses them. These tes
 ## Model
 
 ```csharp
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Xml.Linq;
+
 namespace MyApp.Architecture.Tests;
 
 public enum ModulePart { Implementation, Contracts }
@@ -39,14 +43,20 @@ internal static class Solution
             .Select(Read)
             .ToList();
 
-    /// <summary>Every module assembly, loaded through the test project's references to the hosts.</summary>
-    public static IReadOnlyList<ModuleAssembly> Assemblies() =>
-        AppDomain.CurrentDomain.GetAssemblies()
-            .Concat(typeof(Program).Assembly.GetReferencedAssemblies().Select(Assembly.Load))
-            .Where(a => a.GetName().Name!.StartsWith(ModulesPrefix, StringComparison.Ordinal))
-            .DistinctBy(a => a.GetName().Name)
-            .Select(Describe)
-            .ToList();
+    /// <summary>Every module assembly, found by walking the Api host's references (contracts are only reachable through their module).</summary>
+    public static IReadOnlyList<ModuleAssembly> Assemblies()
+    {
+        var found = new Dictionary<string, Assembly>(StringComparer.Ordinal);
+        var queue = new Queue<Assembly>([typeof(Program).Assembly]);   // Api: public partial class Program
+
+        while (queue.TryDequeue(out var assembly))
+            foreach (var reference in assembly.GetReferencedAssemblies()
+                         .Where(r => r.Name!.StartsWith(ModulesPrefix, StringComparison.Ordinal)))
+                if (!found.ContainsKey(reference.Name!))
+                    queue.Enqueue(found[reference.Name!] = Assembly.Load(reference));
+
+        return [.. found.Values.Select(Describe)];
+    }
 
     private static ModuleProject Read(string path)
     {
@@ -94,7 +104,7 @@ internal static class Solution
 }
 ```
 
-The test project references the Api and Worker hosts, which reference every module, so all module assemblies are loadable. Reading project files and assemblies both matters: the project check catches a bad reference before anything compiles against it, the assembly check catches what the project check misses (a transitive reference that is actually used).
+The test project references the Api host, which references every module, so all module assemblies are reachable. Do not also reference the Worker: both define a `Program`, and `typeof(Program)` becomes ambiguous. Reading project files and assemblies both matters: the project check catches a bad reference before anything compiles against it, the assembly check catches what the project check misses (a transitive reference that is actually used).
 
 ## Rules
 
@@ -282,8 +292,10 @@ public sealed class RuleProofTests
     }
 
     private static ModuleProject Project(string module, ModulePart part, string[]? references = null) =>
-        new(module, part, $"src/Modules/{module}/{module}{(part == ModulePart.Contracts ? ".Contracts" : "")}/x.csproj",
+        new(module, part, $"src/Modules/{module}/{module}{suffix(part)}/{module}{suffix(part)}.csproj",
             references ?? [], [], []);
+
+    private static string suffix(ModulePart part) => part == ModulePart.Contracts ? ".Contracts" : "";
 }
 ```
 

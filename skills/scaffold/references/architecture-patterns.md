@@ -112,7 +112,7 @@ public sealed class PlaceOrderTests(ApiFixture fixture) : IAsyncLifetime
     [Fact]
     public async Task PlaceOrder_ProductExists_ReturnsCreated()
     {
-        using var client = fixture.Factory.ClientWith(Tenant, OrdersPermissions.Manage, CatalogPermissions.Manage);
+        using var client = fixture.Factory.ClientWith(Tenant, OrdersPermissions.Manage, CatalogApi.Manage);
         var product = await CatalogApi.AddProductAsync(client, "Desk lamp", 40m);
 
         using var response = await client.PostAsJsonAsync(OrdersApi.Orders, new PlaceOrderRequest(product.Id, 2), Ct);

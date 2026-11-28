@@ -91,26 +91,29 @@ app.UseStatusCodePages();   // 401/403/404 from the framework also become Proble
 ### One exception handler at the boundary
 
 ```csharp
-internal sealed class UnexpectedErrorHandler(IProblemDetailsService problems, ILogger<UnexpectedErrorHandler> logger)
+public sealed partial class UnexpectedErrorHandler(IProblemDetailsService problems, ILogger<UnexpectedErrorHandler> logger)
     : IExceptionHandler
 {
-    public async ValueTask<bool> TryHandleAsync(HttpContext http, Exception exception, CancellationToken ct)
+    public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
         var (status, code) = exception is DbUpdateConcurrencyException
             ? (StatusCodes.Status409Conflict, ErrorCodes.StaleVersion)
             : (StatusCodes.Status500InternalServerError, ErrorCodes.ServerError);
 
-        if (status >= 500)
-            logger.LogError(exception, "Unhandled exception");
+        if (status == StatusCodes.Status500InternalServerError)
+            LogUnhandled(logger, exception);
 
-        http.Response.StatusCode = status;
+        httpContext.Response.StatusCode = status;
         return await problems.TryWriteAsync(new ProblemDetailsContext
         {
-            HttpContext = http,
+            HttpContext = httpContext,
             Exception = exception,
             ProblemDetails = { Status = status, Extensions = { ["code"] = code } },
         });
     }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Unhandled exception")]
+    private static partial void LogUnhandled(ILogger logger, Exception exception);
 }
 ```
 

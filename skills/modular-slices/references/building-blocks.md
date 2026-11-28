@@ -1,12 +1,12 @@
 # Modular Slices: Building Blocks
 
-The shared `Modularity` project every module and host references. It is the only shared code with behaviour; module contracts stay plain. Copy these files and rename the `MyApp` prefix. Everything here targets `net10.0` with EF Core 10 and Npgsql.
+The shared `Modularity` project every module and host references. It is the only shared code with behaviour; module contracts stay plain. Copy these files and rename the `MyApp` prefix. Hosts, project files and `Directory.Build.props` are in `hosts-and-projects.md`. Everything here targets `net10.0` with EF Core 10 and Npgsql.
 
 ## Solution layout
 
 ```
 MyApp.slnx
-Directory.Build.props              # strict build rules, see the end of this file
+Directory.Build.props              # strict build rules, see hosts-and-projects.md
 Directory.Packages.props           # central package versions
 src/
   Modularity/                      # IModule, IEndpoint, IHandler, discovery, ModuleDbContext, Problems, outbox
@@ -292,27 +292,32 @@ builder.Services.AddExceptionHandler<UnexpectedErrorHandler>();
 ```
 
 ```csharp
+namespace MyApp.Modularity.Errors;
+
 /// <summary>The only place that catches everything. Maps a lost concurrency race to 409; the rest to 500.</summary>
-internal sealed class UnexpectedErrorHandler(IProblemDetailsService problems, ILogger<UnexpectedErrorHandler> logger)
+public sealed partial class UnexpectedErrorHandler(IProblemDetailsService problems, ILogger<UnexpectedErrorHandler> logger)
     : IExceptionHandler
 {
-    public async ValueTask<bool> TryHandleAsync(HttpContext http, Exception exception, CancellationToken ct)
+    public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
         var (status, code) = exception is DbUpdateConcurrencyException
             ? (StatusCodes.Status409Conflict, ErrorCodes.StaleVersion)
             : (StatusCodes.Status500InternalServerError, ErrorCodes.ServerError);
 
         if (status == StatusCodes.Status500InternalServerError)
-            logger.LogError(exception, "Unhandled exception");
+            LogUnhandled(logger, exception);
 
-        http.Response.StatusCode = status;
+        httpContext.Response.StatusCode = status;
         return await problems.TryWriteAsync(new ProblemDetailsContext
         {
-            HttpContext = http,
+            HttpContext = httpContext,
             Exception = exception,
             ProblemDetails = { Status = status, Extensions = { ["code"] = code } },
         });
     }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Unhandled exception")]
+    private static partial void LogUnhandled(ILogger logger, Exception exception);
 }
 ```
 
@@ -321,6 +326,8 @@ internal sealed class UnexpectedErrorHandler(IProblemDetailsService problems, IL
 Each endpoint declares the permission it needs. A permission is a string such as `orders.manage`; the module declares its permissions in one static class and the token (or a claims transformation) carries the user's permissions as claims.
 
 ```csharp
+namespace MyApp.Modularity;
+
 public static class PermissionExtensions
 {
     public const string ClaimType = "permission";
@@ -329,6 +336,10 @@ public static class PermissionExtensions
         where TBuilder : IEndpointConventionBuilder =>
         builder.RequireAuthorization(policy => policy.RequireClaim(ClaimType, permission));
 }
+```
+
+```csharp
+namespace MyApp.Modules.Orders;
 
 internal static class OrdersPermissions
 {
@@ -419,18 +430,21 @@ Registration, with each module's migration history in its own schema so modules 
 /// <summary>One registered module DbContext type.</summary>
 public sealed record ModuleContext(Type ContextType);
 
-public static IServiceCollection AddModuleDbContext<TContext>(this IServiceCollection services)
-    where TContext : ModuleDbContext
+public static class ModuleDbContextExtensions
 {
-    var schema = ModuleDbContext.SchemaFor(typeof(TContext));
-    services.AddSingleton(new ModuleContext(typeof(TContext)));   // read by the Migrator and the outbox dispatcher
-    services.AddDbContext<TContext>((provider, options) =>
+    public static IServiceCollection AddModuleDbContext<TContext>(this IServiceCollection services)
+        where TContext : ModuleDbContext
     {
-        var connectionString = provider.GetRequiredService<IConfiguration>().GetConnectionString("app");
-        options.UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable("__ef_migrations", schema))
-               .UseSnakeCaseNamingConvention();
-    });
-    return services;
+        var schema = ModuleDbContext.SchemaFor(typeof(TContext));
+        services.AddSingleton(new ModuleContext(typeof(TContext)));   // read by the Migrator and the outbox dispatcher
+        services.AddDbContext<TContext>((provider, options) =>
+        {
+            var connectionString = provider.GetRequiredService<IConfiguration>().GetConnectionString("app");
+            options.UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable("__ef_migrations", schema))
+                   .UseSnakeCaseNamingConvention();
+        });
+        return services;
+    }
 }
 ```
 
@@ -537,124 +551,4 @@ public sealed record OrderResponse(Guid Id, Guid ProductId, int Quantity, decima
 
 A read feature returns `Results<Ok<OrderResponse>, ProblemHttpResult>` and uses `AsNoTracking()` with a projection. Feature-specific responses live in the feature folder; a response several features return lives in `Features/Common/`.
 
-## Hosts
-
-```csharp
-// src/Api/Program.cs
-var builder = WebApplication.CreateBuilder(args);
-builder.AddServiceDefaults();
-builder.AddModule<CatalogModule>();
-builder.AddModule<OrdersModule>();
-builder.AddModule<BillingModule>();
-
-builder.Services.AddProblemDetails(/* as above */);
-builder.Services.AddExceptionHandler<UnexpectedErrorHandler>();
-builder.Services.AddAuthentication().AddJwtBearer();
-builder.Services.AddAuthorizationBuilder()
-    .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
-builder.Services.AddOpenApi();
-
-var app = builder.Build();
-app.UseExceptionHandler();
-app.UseStatusCodePages();
-app.UseAuthentication();
-app.UseAuthorization();
-app.MapOpenApi();
-app.MapModules();
-app.MapDefaultEndpoints();
-app.Run();
-
-public partial class Program;   // for WebApplicationFactory<Program>
-```
-
-```csharp
-// src/Worker/Program.cs: same modules, no HTTP; delivers events and runs scheduled jobs
-var builder = Host.CreateApplicationBuilder(args);
-builder.AddServiceDefaults();
-builder.AddModule<CatalogModule>();
-builder.AddModule<OrdersModule>();
-builder.AddModule<BillingModule>();
-builder.Services.AddOutboxWorker();
-builder.Build().Run();
-```
-
-```csharp
-// src/Migrator/Program.cs: applies every module's migrations, then exits
-var builder = Host.CreateApplicationBuilder(args);
-builder.AddModule<CatalogModule>();
-builder.AddModule<OrdersModule>();
-builder.AddModule<BillingModule>();
-using var host = builder.Build();
-foreach (var module in host.Services.GetServices<ModuleContext>())
-{
-    using var scope = host.Services.CreateScope();
-    var db = (DbContext)scope.ServiceProvider.GetRequiredService(module.ContextType);
-    await db.Database.MigrateAsync();
-}
-```
-
-```csharp
-// src/AppHost/AppHost.cs
-var builder = DistributedApplication.CreateBuilder(args);
-var db = builder.AddPostgres("postgres").WithDataVolume().AddDatabase("app");
-
-var migrator = builder.AddProject<Projects.Migrator>("migrator").WithReference(db).WaitFor(db);
-builder.AddProject<Projects.Api>("api").WithReference(db).WaitForCompletion(migrator);
-builder.AddProject<Projects.Worker>("worker").WithReference(db).WaitForCompletion(migrator);
-
-builder.Build().Run();
-```
-
-Why three hosts: the API scales with traffic, the worker must not run once per API replica, and migrations must finish before either starts. Running migrations at API start-up races when there are several replicas.
-
-## Project files
-
-```xml
-<!-- Orders.Contracts.csproj: no references at all -->
-<Project Sdk="Microsoft.NET.Sdk" />
-```
-
-```xml
-<!-- Orders.csproj -->
-<Project Sdk="Microsoft.NET.Sdk">
-  <ItemGroup>
-    <InternalsVisibleTo Include="MyApp.Orders.Tests" />
-  </ItemGroup>
-  <ItemGroup>
-    <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
-    <ProjectReference Include="..\..\..\Modularity\Modularity.csproj" />
-    <ProjectReference Include="..\Orders.Contracts\Orders.Contracts.csproj" />
-    <ProjectReference Include="..\..\Catalog\Catalog.Contracts\Catalog.Contracts.csproj" />
-  </ItemGroup>
-</Project>
-```
-
-```xml
-<!-- Directory.Build.props -->
-<Project>
-  <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <LangVersion>latest</LangVersion>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-
-    <!-- Strict from day one: relaxing rules later is easy, tightening them is not. -->
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <AnalysisLevel>latest</AnalysisLevel>
-    <AnalysisMode>Recommended</AnalysisMode>
-    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);CS1591</NoWarn>
-
-    <!-- Lock files pin every package; CI restores in locked mode. -->
-    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(CI)' == 'true'">
-    <RestoreLockedMode>true</RestoreLockedMode>
-    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
-  </PropertyGroup>
-</Project>
-```
-
-`GenerateDocumentationFile` is on so unused usings (IDE0005) fail the build, and so request/response XML comments reach the OpenAPI document.
+Hosts and project files: see `hosts-and-projects.md`.

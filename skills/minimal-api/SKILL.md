@@ -230,7 +230,7 @@ internal sealed class CancelOrderEndpoint : IEndpoint
 
 ```csharp
 // BAD: IResult hides the status codes from the compiler and from OpenAPI
-private static async Task<IResult> GetOrder(Guid id, AppDbContext db)
+private static async Task<IResult> GetOrder(Guid id, OrdersDbContext db)
 {
     var order = await db.Orders.FindAsync(id);
     return order is not null ? Results.Ok(order) : Results.NotFound();
@@ -238,11 +238,11 @@ private static async Task<IResult> GetOrder(Guid id, AppDbContext db)
 
 // GOOD: TypedResults union, ProblemDetails for the failure
 private static async Task<Results<Ok<OrderResponse>, ProblemHttpResult>> GetOrder(
-    Guid id, AppDbContext db, CancellationToken ct)
+    Guid id, OrdersDbContext db, CancellationToken ct)
 {
     var order = await db.Orders.AsNoTracking()
         .Where(o => o.Id == id)
-        .Select(o => new OrderResponse(o.Id, o.Total, o.CreatedAt))
+        .Select(o => new OrderResponse(o.Id, o.ProductId, o.Quantity, o.Total, o.PlacedAt))
         .FirstOrDefaultAsync(ct);
     return order is not null ? TypedResults.Ok(order) : Problems.NotFound();
 }
@@ -257,7 +257,7 @@ return TypedResults.Ok(await db.Orders.Include(o => o.Items).FirstOrDefaultAsync
 // GOOD: project to a response record
 var order = await db.Orders
     .Where(o => o.Id == id)
-    .Select(o => new OrderResponse(o.Id, o.Total, o.CreatedAt))
+    .Select(o => new OrderResponse(o.Id, o.ProductId, o.Quantity, o.Total, o.PlacedAt))
     .FirstOrDefaultAsync(ct);
 ```
 

@@ -25,7 +25,7 @@ internal sealed class GetOrderHandler(OrdersDbContext db) : IHandler
     {
         var order = await db.Orders.AsNoTracking()
             .Where(o => o.Id == id)
-            .Select(o => new OrderResponse(o.Id, o.Total, o.PlacedAt))
+            .Select(o => new OrderResponse(o.Id, o.ProductId, o.Quantity, o.Total, o.PlacedAt))
             .FirstOrDefaultAsync(ct);
 
         return order is null ? Problems.NotFound() : TypedResults.Ok(order);
