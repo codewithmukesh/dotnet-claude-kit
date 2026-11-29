@@ -41,6 +41,7 @@ uses_csharpier() {
                 return 0
             fi
         done
+        [[ -e "$dir/.git" ]] && return 1
         # Fixed-point guard: on Windows drive roots dirname "C:" returns "C:"
         parent=$(dirname "$dir")
         if [[ "$parent" == "$dir" || "$dir" == "." ]]; then
@@ -50,17 +51,23 @@ uses_csharpier() {
     done
 }
 
-# Nearest .csproj, else .sln, walking up from the file. Prints nothing if none.
+# Nearest .csproj, else .sln, walking up from the file and stopping at the
+# repository root (.git). Prints nothing if none. Globs, not find: find stats
+# every entry, which takes many seconds per directory in Git Bash on a large
+# folder such as a busy %TEMP%.
 find_project() {
-    local dir found parent
+    local dir parent f ext
     dir=$(dirname "$1")
     while [[ "$dir" != "/" && "$dir" != "." ]]; do
-        found=$(find "$dir" -maxdepth 1 -name "*.csproj" -print -quit 2>/dev/null || true)
-        [[ -z "$found" ]] && found=$(find "$dir" -maxdepth 1 -name "*.sln" -print -quit 2>/dev/null || true)
-        if [[ -n "$found" ]]; then
-            printf '%s' "$found"
-            return 0
-        fi
+        for ext in csproj sln; do
+            for f in "$dir"/*."$ext"; do
+                if [[ -f "$f" ]]; then
+                    printf '%s' "$f"
+                    return 0
+                fi
+            done
+        done
+        [[ -e "$dir/.git" ]] && break
         parent=$(dirname "$dir")
         [[ "$parent" == "$dir" ]] && break
         dir="$parent"
