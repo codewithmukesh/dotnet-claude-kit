@@ -88,7 +88,7 @@ Replace `[ProjectName]`, update the tech stack and choose your architecture.
 
 ## Skills in detail
 
-Ten of the 33 skills are workflow orchestrators (the slash commands). The 23 knowledge skills below are each under 400 lines, with concrete code, BAD/GOOD anti-patterns and a decision guide.
+Eleven of the 34 skills are workflow orchestrators (the slash commands). The 23 knowledge skills below are each under 400 lines, with concrete code, BAD/GOOD anti-patterns and a decision guide.
 
 | Category | Skills | What Claude learns |
 |----------|--------|--------------------|
@@ -104,7 +104,7 @@ Ten of the 33 skills are workflow orchestrators (the slash commands). The 23 kno
 | **Cross-cutting** | [dependency-injection](../skills/dependency-injection/SKILL.md), [configuration](../skills/configuration/SKILL.md) | Keyed services, Options pattern, secrets management |
 | **Learning** | [instinct-system](../skills/instinct-system/SKILL.md) | Confidence-scored instincts, convention detection, correction capture. Operations (status, export, import) are modes of this skill: say "show instincts", "export instincts" or "import instincts" |
 
-The workflow skills are [dotnet-init](../skills/dotnet-init/SKILL.md), [spec](../skills/spec/SKILL.md), [verify](../skills/verify/SKILL.md), [tdd](../skills/tdd/SKILL.md), [scaffold](../skills/scaffold/SKILL.md), [code-review](../skills/code-review/SKILL.md), [build-fix](../skills/build-fix/SKILL.md), [migrate](../skills/migrate/SKILL.md), [de-sloppify](../skills/de-sloppify/SKILL.md) and [wrap-up](../skills/wrap-up/SKILL.md). Each carries its methodology inline.
+The workflow skills are [dotnet-init](../skills/dotnet-init/SKILL.md), [spec](../skills/spec/SKILL.md), [verify](../skills/verify/SKILL.md), [tdd](../skills/tdd/SKILL.md), [scaffold](../skills/scaffold/SKILL.md), [code-review](../skills/code-review/SKILL.md), [build-fix](../skills/build-fix/SKILL.md), [migrate](../skills/migrate/SKILL.md), [de-sloppify](../skills/de-sloppify/SKILL.md), [wrap-up](../skills/wrap-up/SKILL.md) and [doctor](../skills/doctor/SKILL.md). `dotnet-init`, `wrap-up` and `doctor` are slash-only: you type them, and their descriptions cost nothing per session. Each carries its methodology inline.
 
 For parallel worktrees, plan mode, subagent patterns and context discipline, see [claude-code-workflow.md](claude-code-workflow.md). Measured token savings come from the Stats CLI; see [Measuring token savings](../mcp/CWM.RoslynNavigator/README.md#measuring-token-savings).
 
@@ -166,7 +166,7 @@ Five hooks run automatically (declared in `hooks/hooks.json`). The rest are git 
 |------|-------|-------------|
 | `session-start.sh` | Claude Code hook, SessionStart (startup, clear, compact) | In a .NET repo, adds the skill index and a digest of the 8 rules (about 1.3k tokens). Prints nothing elsewhere. `CWM_SESSION_CONTEXT=off` disables it |
 | `pre-bash-guard.sh` | Claude Code hook, PreToolUse (Bash) | Parses each command and blocks destructive ones (force push, `reset --hard`, `clean -f`, `rm -rf` outside build output) and machine-wide ones (`pkill`, `dotnet build-server shutdown`, deleting NuGet caches). A command that only mentions one, like a grep pattern or commit message, passes ([ADR-007](../knowledge/decisions/007-command-word-guard.md)) |
-| `post-edit-format.sh` | Claude Code hook, PostToolUse (`*.cs`) | Formats C# after edits with `dotnet format`, or CSharpier when the repo uses it (`CWM_POST_EDIT_FORMAT=off` disables it) |
+| `post-edit-format.sh` + `stop-format.sh` | Claude Code hooks, PostToolUse (`*.cs`) and Stop | Queue each edited C# file, then format the turn's files once when Claude stops, with `dotnet format` or CSharpier when the repo uses it (`CWM_POST_EDIT_FORMAT=edit` formats per edit, `=off` disables it) |
 | `post-scaffold-restore.sh` | Claude Code hook, PostToolUse (`*.csproj`) | Runs `dotnet restore` after project file changes |
 | `post-edit-slop-guard.sh` | Claude Code hook, PostToolUse (`*.cs`) | Blocks shortcuts in the lines an edit adds: `#pragma warning disable` with no reason, `[Fact(Skip...)]`, `Assert.True(true)`, empty `catch { }`, `NotImplementedException` stubs. Old violations never block (`CWM_SLOP_GUARD=warn` reports only, `=off` disables it) |
 | `pre-commit-format.sh` | Git pre-commit (manual install) | `dotnet format --verify-no-changes` |
@@ -215,6 +215,8 @@ Reference documents updated per .NET release. They are not skills; agents and te
 
 ## Other AI coding tools
 
+Claude Code is the only platform the evals, hook tests and SessionStart hook cover. The others are kept in step by CI (counts, versions, rule parity) but are not tested end to end; issues and fixes from their users are welcome.
+
 | Platform | Config file | What it provides |
 |----------|------------|-----------------|
 | **Claude Code** | `.claude-plugin/plugin.json` | Full integration: skills, agents, hooks, MCP |
@@ -231,7 +233,7 @@ dotnet-agent-kit/
 ├── CLAUDE.md                    # Instructions for developing THIS repo
 ├── AGENTS.md                    # Agent routing and orchestration
 ├── agents/                      # 3 agents
-├── skills/                      # 33 skills (10 are slash-command workflows)
+├── skills/                      # 34 skills (11 are slash-command workflows)
 ├── .claude/rules/               # 8 rules
 ├── templates/                   # 7 drop-in CLAUDE.md templates
 ├── knowledge/                   # Reference documents and ADRs

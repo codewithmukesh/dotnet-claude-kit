@@ -3,7 +3,7 @@
   <p align="center">
     <strong>A Claude Code plugin that makes Claude write .NET 10 the way your team would.</strong>
     <br />
-    33 skills &bull; 3 agents &bull; 8 rules &bull; 24 MCP tools &bull; guard hooks. Built for .NET 10 and C# 14.
+    34 skills &bull; 3 agents &bull; 8 rules &bull; 24 MCP tools &bull; guard hooks. Built for .NET 10 and C# 14.
   </p>
 </p>
 
@@ -31,10 +31,10 @@ Other install routes (APM, local checkout, the Windows cache error, macOS/Linux 
 ## What you get when you open a .NET repo
 
 - **Session context.** A SessionStart hook detects a .NET repo and adds a skill index plus a digest of the 8 rules (about 1.3k tokens). Plugins can't ship always-on rules, and without a nudge Claude rarely loads skills, so this is what makes the kit active. It prints nothing outside .NET repos. Turn it off with `CWM_SESSION_CONTEXT=off`.
-- **33 skills** that load on demand: architecture, modern C#, minimal APIs, EF Core, testing, resilience, observability, Docker, Aspire and more. Each has code, a BAD/GOOD anti-pattern pair and a decision table.
-- **10 slash commands** for the loops you repeat: `/verify`, `/spec`, `/tdd`, `/scaffold`, `/migrate`, `/build-fix` and others (see [below](#slash-commands-10)).
+- **34 skills** that load on demand: architecture, modern C#, minimal APIs, EF Core, testing, resilience, observability, Docker, Aspire and more. Each has code, a BAD/GOOD anti-pattern pair and a decision table.
+- **11 slash commands** for the loops you repeat: `/verify`, `/spec`, `/tdd`, `/scaffold`, `/migrate`, `/build-fix` and others (see [below](#slash-commands-11)).
 - **A Roslyn MCP server** with 24 read-only tools. Claude asks for one method body, one type hierarchy or one route map instead of reading files. It starts by itself; nothing to install.
-- **Guard hooks.** Block destructive shell commands, format `.cs` files after edits, run restore after `.csproj` changes, and stop shortcuts like `[Fact(Skip...)]`, `Assert.True(true)` or an empty `catch`.
+- **Guard hooks.** Block destructive shell commands, format edited `.cs` files once per turn, run restore after `.csproj` changes, and stop shortcuts like `[Fact(Skip...)]`, `Assert.True(true)` or an empty `catch`.
 - **Modular slices by default.** Business apps start as modules built from vertical slices ([ADR-008](knowledge/decisions/008-modular-slices-default.md)). The `architecture-advisor` skill asks questions first and can pick VSA, Clean Architecture or DDD when they fit better.
 
 ## Does it work?
@@ -79,7 +79,7 @@ We asked Claude Code (Sonnet 5.5) 11 everyday questions on each of five open-sou
 
 Speed is the smaller win. Without the navigator, Claude answers from Grep's matching lines, which is quick but often wrong. Honest notes: it was slower on 7 of the 55 questions, cost slightly more on the two largest solutions, and each question ran once per arm. Full method, per-question results and startup timings: [the navigator README](mcp/CWM.RoslynNavigator/README.md).
 
-## Slash Commands (10)
+## Slash Commands (11)
 
 Workflow skills that orchestrate other skills and agents. Type the command and Claude does the rest.
 
@@ -95,10 +95,11 @@ Workflow skills that orchestrate other skills and agents. Type the command and C
 | `/migrate` | EF Core schema, .NET version and NuGet migrations with rollback. `/migrate packages` reports outdated packages, CVEs and commercial-license traps |
 | `/de-sloppify` | Cleanup pass: format, unused usings, analyzers, dead code, sealed classes, cancellation tokens |
 | `/wrap-up` | End-of-session handoff and next-session loading. `/wrap-up checkpoint` saves mid-session |
+| `/doctor` | Checks the kit itself: .NET 10 SDK, `dotnet dnx`, bash for the hooks, the navigator, CLAUDE.md and rules, and leftover installs under the old name. Run it after installing or when something seems off |
 
 ## Skills (33)
 
-Ten are the workflows above. The other 23 are knowledge skills that Claude loads when the task matches. What each one teaches: [docs/reference.md](docs/reference.md#skills-in-detail).
+Eleven are the workflows above. The other 23 are knowledge skills that Claude loads when the task matches. What each one teaches: [docs/reference.md](docs/reference.md#skills-in-detail).
 
 | Topic | Skills |
 |---|---|
@@ -110,7 +111,7 @@ Ten are the workflows above. The other 23 are knowledge skills that Claude loads
 | Testing | `testing`, `tdd` |
 | Build, deploy, runtime | `docker`, `ci-cd`, `aspire`, `native-aot` |
 | Console and desktop | `console-cli`, `desktop-mvvm` |
-| Workflows | `dotnet-init`, `spec`, `scaffold`, `verify`, `build-fix`, `code-review`, `de-sloppify`, `migrate`, `wrap-up` |
+| Workflows | `dotnet-init`, `spec`, `scaffold`, `verify`, `build-fix`, `code-review`, `de-sloppify`, `migrate`, `wrap-up`, `doctor` |
 | Learning | `instinct-system` |
 
 ## Agents (3)
@@ -133,7 +134,7 @@ The plugin's `.mcp.json` starts `CWM.RoslynNavigator` through `dotnet dnx CWM.Ro
 
 ## Hooks
 
-Five hooks run on their own (declared in [hooks/hooks.json](hooks/hooks.json), documented in [hooks/README.md](hooks/README.md)): session start, the Bash guard, format after edit, restore after a `.csproj` change, and the slop guard. Session start, format and the slop guard each have an environment variable to turn them off, and CI runs the hook behaviour tests on every push. `hooks/` also holds optional git pre-commit hooks and `post-test-analyze.sh`, which you pipe `dotnet test` output into.
+Hooks run on their own (declared in [hooks/hooks.json](hooks/hooks.json), documented in [hooks/README.md](hooks/README.md)): session start, the Bash guard, formatting (edited files are formatted once at the end of each turn, not after every edit), restore after a `.csproj` change, and the slop guard. Session start, format and the slop guard each have an environment variable to turn them off, and CI runs the hook behaviour tests on every push. `hooks/` also holds optional git pre-commit hooks and `post-test-analyze.sh`, which you pipe `dotnet test` output into.
 
 ## Templates (7)
 
@@ -141,7 +142,7 @@ Drop-in `CLAUDE.md` files if you prefer to copy one by hand instead of running `
 
 ## Other agents
 
-The repo also ships config for other tools: Cursor (`.cursor/rules/dotnet-rules.md`, generated from the rules), Codex CLI (`.codex/AGENTS.md`), OpenCode (`opencode.json`) and Kimi Code (`.kimi-plugin/plugin.json`). Details and the APM route are in [docs/reference.md](docs/reference.md#other-ai-coding-tools).
+Claude Code is the primary target: it is the only one the evals, hook tests and session hook cover. The repo also ships config for Cursor (`.cursor/rules/dotnet-rules.md`, generated from the rules), Codex CLI (`.codex/AGENTS.md`), OpenCode (`opencode.json`) and Kimi Code (`.kimi-plugin/plugin.json`). These get the same skills and rules, and CI checks that their counts and versions match, but nobody tests them end to end; reports and fixes from their users are welcome. Details and the APM route are in [docs/reference.md](docs/reference.md#other-ai-coding-tools).
 
 ## Upgrading from dotnet-claude-kit?
 
