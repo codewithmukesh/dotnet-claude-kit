@@ -144,6 +144,10 @@ Drop-in `CLAUDE.md` files if you prefer to copy one by hand instead of running `
 
 Claude Code is the primary target: it is the only one the evals, hook tests and session hook cover. The repo also ships config for Cursor (`.cursor/rules/dotnet-rules.md`, generated from the rules), Codex CLI (`.codex/AGENTS.md`), OpenCode (`opencode.json`) and Kimi Code (`.kimi-plugin/plugin.json`). These get the same skills and rules, and CI checks that their counts and versions match, but nobody tests them end to end; reports and fixes from their users are welcome. Details and the APM route are in [docs/reference.md](docs/reference.md#other-ai-coding-tools).
 
+## Using it with superpowers
+
+The kit works alongside the [superpowers](https://github.com/obra/superpowers) plugin. When superpowers is enabled, the session hook adds a short rule that splits the work. Superpowers owns *how* you work (brainstorming, plans, the TDD loop, debugging). The kit owns *what good .NET looks like* (EF Core, testing, API patterns) and its own commands (`/verify`, `/migrate`, `/scaffold`, `/build-fix`, `/doctor`). In a side-by-side test, sessions without the rule sometimes ran superpowers' brainstorming and the kit's `/spec` for the same request; with the rule, none did. `CWM_SUPERPOWERS=off` turns the rule off.
+
 ## Upgrading from dotnet-claude-kit?
 
 The kit was renamed to dotnet-agent-kit, and the plugin ID changed with it, so an install made under the old name no longer receives updates. Reinstall it once:

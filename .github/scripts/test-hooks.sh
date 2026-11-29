@@ -534,6 +534,26 @@ if printf '%s' "$out" | python3 -c 'import json,sys; c=json.load(sys.stdin)["hoo
 else
   fail "session-start still suggested /dotnet-init with a CLAUDE.md present"
 fi
+mkdir -p "$WORKDIR/cfg-sp" "$WORKDIR/cfg-none"
+printf '{"enabledPlugins":{"superpowers@claude-plugins-official":true}}' >"$WORKDIR/cfg-sp/settings.json"
+# Installed but disabled must not count.
+printf '{"enabledPlugins":{"superpowers@claude-plugins-official":false}}' >"$WORKDIR/cfg-none/settings.json"
+has_sp='import json,sys; c=json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"]; sys.exit(0 if "superpowers plugin is also enabled" in c else 1)'
+if CLAUDE_CONFIG_DIR="$WORKDIR/cfg-sp" CLAUDE_PROJECT_DIR="$WORKDIR/ss-net" bash hooks/session-start.sh | python3 -c "$has_sp" 2>/dev/null; then
+  pass "session-start adds the superpowers split when superpowers is enabled"
+else
+  fail "session-start did not add the superpowers split with superpowers enabled"
+fi
+if CLAUDE_CONFIG_DIR="$WORKDIR/cfg-none" CLAUDE_PROJECT_DIR="$WORKDIR/ss-net" bash hooks/session-start.sh | python3 -c "$has_sp" 2>/dev/null; then
+  fail "session-start added the superpowers split with superpowers disabled"
+else
+  pass "session-start leaves out the superpowers split when superpowers is disabled"
+fi
+if CWM_SUPERPOWERS=off CLAUDE_CONFIG_DIR="$WORKDIR/cfg-sp" CLAUDE_PROJECT_DIR="$WORKDIR/ss-net" bash hooks/session-start.sh | python3 -c "$has_sp" 2>/dev/null; then
+  fail "CWM_SUPERPOWERS=off did not remove the superpowers split"
+else
+  pass "CWM_SUPERPOWERS=off removes the superpowers split"
+fi
 [ -z "$(CWM_SESSION_CONTEXT=off CLAUDE_PROJECT_DIR="$WORKDIR/ss-net" bash hooks/session-start.sh)" ] &&
   pass "CWM_SESSION_CONTEXT=off disables session-start" ||
   fail "CWM_SESSION_CONTEXT=off did not disable session-start"

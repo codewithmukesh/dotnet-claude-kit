@@ -104,7 +104,7 @@ env | grep -E '^CWM_' || echo "no CWM_ switches set"
   `/plugin uninstall dotnet-claude-kit@dotnet-claude-kit` and
   `/plugin marketplace remove dotnet-claude-kit`.
 - List any `CWM_*` switches that are set, so the user knows a hook is off
-  on purpose (`CWM_SESSION_CONTEXT`, `CWM_POST_EDIT_FORMAT`, `CWM_SLOP_GUARD`,
+  on purpose (`CWM_SESSION_CONTEXT`, `CWM_SUPERPOWERS`, `CWM_POST_EDIT_FORMAT`, `CWM_SLOP_GUARD`,
   `CWM_ANTIPATTERN_WARN_ONLY`).
 
 ### 7. Report
