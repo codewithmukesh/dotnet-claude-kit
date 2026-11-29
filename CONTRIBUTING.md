@@ -45,7 +45,7 @@ Knowledge files in `knowledge/` are reference material, not skills.
 
 ### Templates
 
-Templates in `templates/<type>/` provide drop-in `CLAUDE.md` files for user projects.
+Templates in `templates/<type>/` provide drop-in `CLAUDE.md` files for user projects, and `/dotnet-init` starts from them. Text all templates share sits between `<!-- kit:<name> -->` markers and comes from `.github/scripts/sync_templates.py`: edit it there and run the script (CI runs it with `--check`).
 
 Each template needs:
 - `CLAUDE.md` — The drop-in file with project context, skills references, commands

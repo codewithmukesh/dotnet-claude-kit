@@ -142,7 +142,9 @@ Load these dotnet-agent-kit skills for context:
 
 ## MCP Tools
 
-> **Setup:** With the dotnet-agent-kit plugin installed there is nothing to set up: the plugin starts the server through `dotnet dnx` (.NET 10 SDK). Without the plugin, register it once with `claude mcp add --scope user cwm-roslyn-navigator -- dotnet dnx CWM.RoslynNavigator --yes`.
+<!-- kit:mcp-setup -->
+> **Setup:** With the dotnet-agent-kit plugin installed there is nothing to set up: the plugin starts the server through `dotnet dnx` (.NET 10 SDK). Without the plugin, register it once with `claude mcp add --scope user cwm-roslyn-navigator -- dotnet dnx CWM.RoslynNavigator --yes`. Run `/doctor` if the tools are missing.
+<!-- /kit:mcp-setup -->
 
 Use `cwm-roslyn-navigator` tools to minimize token consumption:
 

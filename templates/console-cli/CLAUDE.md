@@ -104,7 +104,9 @@ Load these dotnet-agent-kit skills for context:
 
 ## MCP Tools
 
-> **Setup:** With the dotnet-agent-kit plugin installed there is nothing to set up: the plugin starts the server through `dotnet dnx` (.NET 10 SDK). Without the plugin, register it once with `claude mcp add --scope user cwm-roslyn-navigator -- dotnet dnx CWM.RoslynNavigator --yes`.
+<!-- kit:mcp-setup -->
+> **Setup:** With the dotnet-agent-kit plugin installed there is nothing to set up: the plugin starts the server through `dotnet dnx` (.NET 10 SDK). Without the plugin, register it once with `claude mcp add --scope user cwm-roslyn-navigator -- dotnet dnx CWM.RoslynNavigator --yes`. Run `/doctor` if the tools are missing.
+<!-- /kit:mcp-setup -->
 
 - **Before modifying a type** — `find_symbol`, then `get_public_api`
 - **To audit packages** — `get_nuget_packages` (confirm System.CommandLine is 2.x, not a beta)

@@ -39,6 +39,11 @@ jobs:
         # .cursor/rules/dotnet-rules.md is generated from .claude/rules/; regenerate
         # with: python3 .github/scripts/generate_cursor_rules.py
         run: python3 .github/scripts/generate_cursor_rules.py --check
+      - name: Check template shared blocks are up to date
+        # Shared text in templates/*/CLAUDE.md lives in sync_templates.py;
+        # regenerate with: python3 .github/scripts/sync_templates.py
+        run: python3 .github/scripts/sync_templates.py --check
+
       - name: Check session context is up to date
         # hooks/session-context.json is generated from docs/router-snippet.md and
         # .claude/rules/; regenerate with: python3 .github/scripts/generate_session_context.py
