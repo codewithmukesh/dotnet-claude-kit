@@ -1,0 +1,75 @@
+name: Routing evals
+
+# A cheap guard on every pull request that changes what Claude sees: the 8
+# routing cases, one run each, no baseline arm (about $0.50 on Sonnet). It
+# fails when a workflow skill stops loading for its usual request, the kind of
+# regression a description edit causes. The full suite stays manual
+# (evals.yml).
+#
+# Needs an ANTHROPIC_API_KEY repository secret. Pull requests from forks get no
+# secrets, so the job skips with a notice instead of failing; that also keeps
+# fork code from running with the key.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'skills/**'
+      - 'agents/**'
+      - 'hooks/**'
+      - '.claude/rules/**'
+      - 'evals/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: routing-evals-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  routing:
+    name: Routing evals
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check for the API key
+        id: key
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::notice::No ANTHROPIC_API_KEY secret (or a fork PR): routing evals skipped."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v5
+        if: steps.key.outputs.run == 'true'
+
+      - uses: actions/setup-node@v5
+        if: steps.key.outputs.run == 'true'
+        with:
+          node-version: '22'
+
+      - name: Install Claude Code
+        if: steps.key.outputs.run == 'true'
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Run routing evals
+        if: steps.key.outputs.run == 'true'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          claude plugin eval . --tag routing --runs 1 --ablation none \
+            --scaffold --no-publish --trust-plugin --model sonnet -j 4 \
+            --max-cost-usd 3 --threshold 1 --json routing-result.json
+
+      - name: Upload results
+        if: always() && steps.key.outputs.run == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: routing-eval-results
+          path: |
+            routing-result.json
+            evals/results/
