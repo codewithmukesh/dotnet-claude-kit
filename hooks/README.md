@@ -12,7 +12,8 @@ Claude works:
 |---|---|---|
 | `session-start.sh` | SessionStart (startup, clear, compact) | In a .NET repo (a `.csproj`, `.fsproj`, `.sln` or `.slnx` within three levels), adds the skill index and a digest of the 8 rules from `session-context.json` (about 1.3k tokens). Prints nothing elsewhere. `CWM_SESSION_CONTEXT=off` disables it. Regenerate the context with `python3 .github/scripts/generate_session_context.py` |
 | `pre-bash-guard.sh` | PreToolUse (Bash) | Blocks destructive commands (force push, `git reset --hard`, unsafe `rm -rf`, unscoped process kills, shared-cache deletes) — see [below](#why-does-the-bash-guard-parse-commands-instead-of-grepping-them) |
-| `post-edit-format.sh` | PostToolUse (Edit\|Write) | Formats edited `.cs` files with `dotnet format`, or with CSharpier when the repository uses it — see [below](#which-formatter-does-the-post-edit-hook-run) |
+| `post-edit-format.sh` | PostToolUse (Edit\|Write) | Queues each edited `.cs` file (a few milliseconds) for `stop-format.sh` |
+| `stop-format.sh` | Stop | When Claude finishes a turn, formats the queued files once, one `dotnet format` (or CSharpier) call per project — see [below](#which-formatter-does-the-post-edit-hook-run) |
 | `post-scaffold-restore.sh` | PostToolUse (Edit\|Write) | Runs `dotnet restore` after `.csproj` changes |
 | `post-edit-slop-guard.sh` | PostToolUse (Edit\|Write\|MultiEdit) | Blocks shortcuts in the lines an edit adds to a `.cs` file — see [below](#what-does-the-slop-guard-block) |
 
@@ -40,7 +41,9 @@ does not compile mid-edit must not interrupt the edit.
 
 | | |
 |---|---|
-| `CWM_POST_EDIT_FORMAT=off` | Disable the hook entirely. Claude Code cannot turn off a single plugin hook, so this is the way to keep the plugin and drop the formatting |
+| (unset) | Queue edits and format once per turn. Formatting after every edit cost about 4 s per edit; a 15-edit turn now waits about 6 s once instead of a minute |
+| `CWM_POST_EDIT_FORMAT=edit` | Format right after each edit, the old behaviour, if you want Claude to see the formatted file mid-turn |
+| `CWM_POST_EDIT_FORMAT=off` | Disable formatting entirely. Claude Code cannot turn off a single plugin hook, so this is the way to keep the plugin and drop the formatting |
 
 Set it in the environment Claude Code starts from, or in the `env` block of a
 project's `.claude/settings.json`.

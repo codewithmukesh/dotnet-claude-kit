@@ -450,13 +450,15 @@ jobs:
           if not hooks:
               print('ERROR: hooks.json has no hook events')
               sys.exit(1)
+          # Tool events must say which tools they apply to; Stop takes no matcher.
+          needs_matcher = {'PreToolUse', 'PostToolUse', 'SessionStart'}
           for event, entries in hooks.items():
               for entry in entries:
-                  if 'matcher' not in entry:
+                  if event in needs_matcher and 'matcher' not in entry:
                       print(f'ERROR: {event} entry missing matcher')
                       sys.exit(1)
                   if 'hooks' not in entry or not entry['hooks']:
-                      print(f'ERROR: {event} matcher \"{entry[\"matcher\"]}\" has no hooks')
+                      print(f'ERROR: {event} entry has no hooks')
                       sys.exit(1)
           print('hooks.json structure validated')
           "

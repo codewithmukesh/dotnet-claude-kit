@@ -24,5 +24,15 @@ found=$(find "$root" -maxdepth 3 \
   -print -quit 2>/dev/null)
 
 [[ -n "$found" ]] || exit 0
+
+# No CLAUDE.md yet: ask Claude to suggest /dotnet-init once. The note is added
+# to the end of the additionalContext string, which the generator writes on a
+# single line ending in a quote.
+if [[ ! -f "$root/CLAUDE.md" && ! -f "$root/.claude/CLAUDE.md" ]]; then
+  note='\n\nThis project has no CLAUDE.md. Once, at a natural pause (not mid-task), suggest the user run /dotnet-init: it generates a CLAUDE.md for their stack and copies the kit rules into .claude/rules/. It is slash-only, so they type it themselves.'
+  # ENVIRON, not -v: awk would turn the \n escapes into raw newlines.
+  CWM_NOTE="$note" awk '/"additionalContext":/ { sub(/"$/, ENVIRON["CWM_NOTE"] "\"") } { print }' "$ctx"
+  exit 0
+fi
 cat "$ctx"
 exit 0

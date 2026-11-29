@@ -69,6 +69,10 @@ run_hook() {
 
 echo "=== post-edit-format.sh ==="
 
+# Cases 1 and 2 exercise the directory walk, which runs inside the edit hook
+# only in per-edit mode (the default queues the file for stop-format.sh).
+export CWM_POST_EDIT_FORMAT=edit
+
 # 1. PostToolUse payload with a Windows backslash path to a nonexistent file.
 #    Must terminate (no drive-root infinite loop) and exit 0.
 cat >"$WORKDIR/p1.json" <<'EOF'
@@ -104,6 +108,8 @@ elif [ "$rc" -ne 0 ]; then
 else
   pass "post-edit-format completed the directory walk for a real .cs file"
 fi
+
+unset CWM_POST_EDIT_FORMAT
 
 echo ""
 echo "=== post-edit-format.sh: formatter choice ==="
@@ -141,13 +147,20 @@ format_case() {
   else
     path="$file"
   fi
-  printf '{"hook_event_name":"PostToolUse","tool_name":"Edit","tool_input":{"file_path":"%s"}}' \
+  printf '{"session_id":"fmt","hook_event_name":"PostToolUse","tool_name":"Edit","tool_input":{"file_path":"%s"}}' \
     "${path//\\/\\\\}" >"$WORKDIR/f.json"
+  printf '{"session_id":"fmt","hook_event_name":"Stop"}' >"$WORKDIR/s.json"
   : >"$DOTNET_LOG"
+  mkdir -p "$WORKDIR/tmp"
+  # The edit hook (queues by default), then the Stop hook (formats the queue).
   run_with_timeout "$HOOK_TIMEOUT" \
-    env -u CLAUDE_TOOL_INPUT -u CLAUDE_EDITED_FILE "PATH=$WORKDIR/stub:$PATH" "$@" \
+    env -u CLAUDE_TOOL_INPUT -u CLAUDE_EDITED_FILE "PATH=$WORKDIR/stub:$PATH" "TMPDIR=$WORKDIR/tmp" "$@" \
     bash hooks/post-edit-format.sh <"$WORKDIR/f.json" >"$WORKDIR/fo" 2>"$WORKDIR/fe"
   local rc=$?
+  run_with_timeout "$HOOK_TIMEOUT" \
+    env "PATH=$WORKDIR/stub:$PATH" "TMPDIR=$WORKDIR/tmp" "$@" \
+    bash hooks/stop-format.sh <"$WORKDIR/s.json" >>"$WORKDIR/fo" 2>>"$WORKDIR/fe"
+  rc=$((rc + $?))
   local actual=none
   if grep -q '^csharpier format ' "$DOTNET_LOG"; then
     actual=csharpier
@@ -181,6 +194,49 @@ format_case "runs dotnet format when the repository does not use CSharpier" plai
 # 2c. The opt-out runs nothing at all.
 format_case "CWM_POST_EDIT_FORMAT=off skips CSharpier" csharpier-tool none CWM_POST_EDIT_FORMAT=off
 format_case "CWM_POST_EDIT_FORMAT=off skips dotnet format" plain none CWM_POST_EDIT_FORMAT=off
+format_case "CWM_POST_EDIT_FORMAT=edit formats right after the edit" plain dotnet-format CWM_POST_EDIT_FORMAT=edit
+
+echo "=== post-edit-format.sh + stop-format.sh: one format per turn ==="
+
+# 2d. Default mode: the edit hook only queues; the Stop hook formats the queue
+#     once, deduplicated, with one dotnet format call per project.
+turn_repo="$WORKDIR/plain/src/App"
+printf 'class Bar { }\n' >"$turn_repo/Bar.cs"
+: >"$DOTNET_LOG"
+rm -f "$WORKDIR/tmp/cwm-format-turn.queue"
+for f in Foo.cs Bar.cs Foo.cs; do
+  printf '{"session_id":"turn","tool_input":{"file_path":"%s"}}' "$turn_repo/$f" >"$WORKDIR/q.json"
+  env -u CLAUDE_EDITED_FILE "PATH=$WORKDIR/stub:$PATH" "TMPDIR=$WORKDIR/tmp" \
+    bash hooks/post-edit-format.sh <"$WORKDIR/q.json" >/dev/null 2>&1
+done
+if [ -s "$DOTNET_LOG" ]; then
+  fail "post-edit-format ran dotnet during the turn (it should only queue)"
+else
+  pass "post-edit-format only queues the file during the turn"
+fi
+printf '{"session_id":"turn"}' >"$WORKDIR/s2.json"
+env "PATH=$WORKDIR/stub:$PATH" "TMPDIR=$WORKDIR/tmp" bash hooks/stop-format.sh <"$WORKDIR/s2.json" >/dev/null 2>&1
+calls=$(grep -c '^format ' "$DOTNET_LOG" || true)
+foos=$(grep -o 'Foo\.cs' "$DOTNET_LOG" | wc -l | tr -d ' ')
+if [ "$calls" = "1" ] && grep -q 'Bar\.cs' "$DOTNET_LOG" && [ "$foos" = "1" ]; then
+  pass "stop-format formats the turn's files in one deduplicated call"
+else
+  echo "  dotnet calls: [$(cat "$DOTNET_LOG")]"
+  fail "stop-format expected one call with Foo.cs and Bar.cs once each"
+fi
+if [ -e "$WORKDIR/tmp/cwm-format-turn.queue" ]; then
+  fail "stop-format left the queue behind"
+else
+  pass "stop-format empties the queue"
+fi
+: >"$DOTNET_LOG"
+env "PATH=$WORKDIR/stub:$PATH" "TMPDIR=$WORKDIR/tmp" bash hooks/stop-format.sh <"$WORKDIR/s2.json" >/dev/null 2>&1
+rc=$?
+if [ "$rc" -eq 0 ] && [ ! -s "$DOTNET_LOG" ]; then
+  pass "stop-format with an empty queue does nothing"
+else
+  fail "stop-format with an empty queue ran dotnet or failed (exit $rc)"
+fi
 
 echo "=== pre-bash-guard.sh ==="
 
@@ -466,6 +522,18 @@ fi
 [ -z "$(CLAUDE_PROJECT_DIR="$WORKDIR/ss-deep" bash hooks/session-start.sh)" ] &&
   pass "session-start ignores project files deeper than three levels" ||
   fail "session-start matched a project file deeper than three levels"
+if printf '%s' "$out" | python3 -c 'import json,sys; c=json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"]; sys.exit(0 if "has no CLAUDE.md" in c and "run /dotnet-init" in c else 1)' 2>/dev/null; then
+  pass "session-start suggests /dotnet-init when the project has no CLAUDE.md"
+else
+  fail "session-start did not add a valid /dotnet-init suggestion without CLAUDE.md"
+fi
+touch "$WORKDIR/ss-net/CLAUDE.md"
+out=$(CLAUDE_PROJECT_DIR="$WORKDIR/ss-net" bash hooks/session-start.sh)
+if printf '%s' "$out" | python3 -c 'import json,sys; c=json.load(sys.stdin)["hookSpecificOutput"]["additionalContext"]; sys.exit(1 if "has no CLAUDE.md" in c else 0)' 2>/dev/null; then
+  pass "session-start drops the suggestion once CLAUDE.md exists"
+else
+  fail "session-start still suggested /dotnet-init with a CLAUDE.md present"
+fi
 [ -z "$(CWM_SESSION_CONTEXT=off CLAUDE_PROJECT_DIR="$WORKDIR/ss-net" bash hooks/session-start.sh)" ] &&
   pass "CWM_SESSION_CONTEXT=off disables session-start" ||
   fail "CWM_SESSION_CONTEXT=off did not disable session-start"
