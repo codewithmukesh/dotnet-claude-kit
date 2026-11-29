@@ -56,11 +56,25 @@ def description(text: str) -> str | None:
     return None
 
 
+def slash_only(text: str) -> bool:
+    """disable-model-invocation skills are typed by the user; their description
+    is not loaded into the model's context, so it is not always-loaded cost."""
+    match = FRONTMATTER_RE.match(text)
+    if match is None:
+        return False
+    try:
+        data = yaml.safe_load(match.group(1))
+    except yaml.YAMLError:
+        return False
+    return isinstance(data, dict) and data.get("disable-model-invocation") is True
+
+
 def main() -> int:
     errors: list[str] = []
     warnings: list[str] = []
     sized: list[tuple[int, str, str]] = []  # (lines, kind, path)
     desc_chars: list[tuple[int, str]] = []
+    slash_paths: set[str] = set()
 
     for path in sorted(glob.glob("skills/*/SKILL.md")):
         text = read(path)
@@ -74,6 +88,8 @@ def main() -> int:
         desc = description(text)
         if desc is not None:
             desc_chars.append((len(desc), path))
+            if slash_only(text):
+                slash_paths.add(path)
 
     for path in sorted(glob.glob("agents/*.md")):
         desc = description(read(path))
@@ -110,11 +126,12 @@ def main() -> int:
     print("\nlongest descriptions (chars):")
     for chars, path in sorted(desc_chars, reverse=True)[:10]:
         print(f"  {chars:>5}  {path}")
-    total = sum(c for c, _ in desc_chars)
+    loaded = [(c, p) for c, p in desc_chars if p not in slash_paths]
+    total = sum(c for c, _ in loaded)
     print(
-        f"\nalways-loaded cost: {total} description chars across {len(desc_chars)} "
-        f"skills+agents (~{total // 4} tokens); rules total "
-        f"{rules_total}/{RULES_TOTAL_MAX} lines"
+        f"\nalways-loaded cost: {total} description chars across {len(loaded)} "
+        f"skills+agents (~{total // 4} tokens), plus {len(slash_paths)} slash-only "
+        f"skill(s) not loaded; rules total {rules_total}/{RULES_TOTAL_MAX} lines"
     )
 
     for w in warnings:

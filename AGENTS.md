@@ -2,7 +2,7 @@
 
 > This file defines how Claude Code routes work to the kit's agents and skills, and how they coordinate.
 
-The kit has three agents and 33 skills. Domain knowledge (architecture, APIs, EF Core, testing, DevOps, desktop) lives in skills that load on demand. An agent exists only where a separate context or a tool restriction pays for itself.
+The kit has three agents and 34 skills. Domain knowledge (architecture, APIs, EF Core, testing, DevOps, desktop) lives in skills that load on demand. An agent exists only where a separate context or a tool restriction pays for itself.
 
 ## Agent Roster
 

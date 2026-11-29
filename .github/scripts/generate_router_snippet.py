@@ -58,6 +58,9 @@ CATEGORIES: dict[str, list[str]] = {
 FRONTMATTER_RE = re.compile(r"\A---[ \t]*\n(.*?)\n---[ \t]*(?:\n|\Z)", re.DOTALL)
 
 
+SLASH_ONLY: set[str] = set()
+
+
 def load_skills() -> dict[str, str]:
     skills: dict[str, str] = {}
     for path in sorted(glob.glob("skills/*/SKILL.md")):
@@ -71,6 +74,8 @@ def load_skills() -> dict[str, str]:
         if not name or not desc:
             raise SystemExit(f"{path}: frontmatter needs name and description")
         skills[str(name)] = " ".join(str(desc).split())
+        if data.get("disable-model-invocation") is True:
+            SLASH_ONLY.add(str(name))
     return skills
 
 
@@ -80,13 +85,16 @@ def render(skills: dict[str, str]) -> str:
     lines.append("Skills (`dotnet-agent-kit:<name>`), by topic:")
     lines.append("")
     for topic, names in CATEGORIES.items():
-        present = [n for n in names if n in skills]
+        present = [n for n in names if n in skills and n not in SLASH_ONLY]
         seen.update(present)
         if present:
             lines.append(f"- {topic} → {', '.join(present)}")
-    other = sorted(n for n in skills if n not in seen)
+    other = sorted(n for n in skills if n not in seen and n not in SLASH_ONLY)
     if other:
         lines.append(f"- Other → {', '.join(other)}")
+    if SLASH_ONLY:
+        typed = ", ".join(f"/{n}" for n in sorted(SLASH_ONLY))
+        lines.append(f"- Typed by the user, not loadable (suggest them) → {typed}")
     return "\n".join(lines) + "\n"
 
 

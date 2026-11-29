@@ -10,4 +10,5 @@ Skills (`dotnet-agent-kit:<name>`), by topic:
 - Testing → testing, tdd
 - Build, deploy and runtime → docker, ci-cd, aspire, native-aot
 - Desktop and console → console-cli, desktop-mvvm
-- Workflows → dotnet-init, spec, scaffold, verify, build-fix, code-review, de-sloppify, migrate, wrap-up, instinct-system
+- Workflows → spec, scaffold, verify, build-fix, code-review, de-sloppify, migrate, instinct-system
+- Typed by the user, not loadable (suggest them) → /doctor, /dotnet-init, /wrap-up

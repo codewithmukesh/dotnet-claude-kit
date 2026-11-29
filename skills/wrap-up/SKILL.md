@@ -1,12 +1,8 @@
 ---
 name: wrap-up
 description: >
-  Session continuity (/wrap-up): end-of-session handoff (.claude/handoff.md,
-  MEMORY.md), session-start load, and `/wrap-up checkpoint` (commit plus handoff
-  note, keep working). Use for "wrap up", "done for today", "handoff",
-  "checkpoint", "save progress", "pick up where we left off". Do NOT use for
-  pushing or releasing (never pushes) or recording a single correction (use
-  instinct-system).
+  End-of-session handoff to .claude/handoff.md and MEMORY.md, and loading it
+  next session. `/wrap-up checkpoint` commits and saves a note mid-session.
 disable-model-invocation: true
 ---
 

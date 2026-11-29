@@ -1,12 +1,9 @@
 ---
 name: dotnet-init
 description: >
-  Interactive project initialization (/dotnet-init): detects project type, asks
-  architecture questions, generates a customized CLAUDE.md and copies the kit
-  rules into .claude/rules/. Use for "init project", "setup project", "generate
-  CLAUDE.md", "install rules", or starting Claude Code on a .NET codebase. Do
-  NOT use for choosing an architecture (use architecture-advisor), generating
-  features (use scaffold), or specs (use spec).
+  Set up a .NET project for the kit: detects the stack, asks architecture
+  questions, generates CLAUDE.md and copies the kit rules into .claude/rules/.
+disable-model-invocation: true
 ---
 
 # /dotnet-init
@@ -85,6 +82,7 @@ Load the matching template as a base (`templates/<name>/CLAUDE.md` in the plugin
 
 - Replace `[ProjectName]`, set the chosen architecture (or app type), configure the tech stack
 - Existing projects: add conventions detected in Step 2; greenfield: recommended conventions
+- Drop the `<!-- kit:... -->` marker lines; they only keep the kit's templates in sync
 - Templates: `web-api`, `blazor-app`, `worker-service`, `modular-monolith`, `class-library`, `console-cli`, `desktop-app`
 
 **Before writing, check for an existing `CLAUDE.md`. Never overwrite it silently.**
