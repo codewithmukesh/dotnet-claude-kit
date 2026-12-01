@@ -6,7 +6,7 @@ description: >
   hedging, IHttpClientFactory, typed/named/keyed clients, DelegatingHandlers.
   Use for "Polly", "retry", "circuit breaker", "HttpClient",
   "IHttpClientFactory", "AddStandardResilienceHandler", "Refit". Do NOT use for
-  caching (use caching) or inbound rate-limit design (use minimal-api).
+  caching (use caching) or inbound rate limiting (use rate-limiting).
 ---
 
 # Resilience
@@ -197,35 +197,9 @@ builder.Services.AddOpenTelemetry()
     .WithMetrics(metrics => metrics.AddMeter("Polly"));
 ```
 
-### Rate Limiting (.NET Built-in)
+### Inbound rate limiting
 
-.NET provides built-in rate limiting middleware via `AddRateLimiter()` — no external packages needed. Algorithms: `AddFixedWindowLimiter`, `AddSlidingWindowLimiter`, `AddTokenBucketLimiter`, `AddConcurrencyLimiter`.
-
-```csharp
-builder.Services.AddRateLimiter(options =>
-{
-    options.AddFixedWindowLimiter("fixed", opt =>
-    {
-        opt.PermitLimit = 100;
-        opt.Window = TimeSpan.FromSeconds(60);
-        opt.QueueLimit = 0;
-    });
-
-    // Always return ProblemDetails with Retry-After on 429
-    options.OnRejected = async (context, ct) =>
-    {
-        context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
-        if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
-            context.HttpContext.Response.Headers.RetryAfter =
-                ((int)retryAfter.TotalSeconds).ToString();
-        await context.HttpContext.Response.WriteAsJsonAsync(
-            new ProblemDetails { Title = "Too many requests", Status = 429 }, ct);
-    };
-});
-
-app.UseRateLimiter();
-app.MapGet("/api/orders", ListOrders).RequireRateLimiting("fixed");
-```
+Resilience here is about calls your app makes. Limiting calls your app receives (per-caller partitions, auth-endpoint policies, 429 with `Retry-After`, multi-instance behaviour) is in the `rate-limiting` skill.
 
 ## Anti-patterns
 
@@ -370,5 +344,5 @@ More client anti-patterns (typed clients in singletons, mutating `DefaultRequest
 | Non-idempotent writes | Retry with idempotency key | Or no retry — fail fast |
 | Read-heavy microservice | Standard handler + hedging | Low latency with redundancy |
 | Typed, keyed or named client, auth handlers, test stubs | `references/httpclient-factory.md` |
-| API rate limiting | `AddRateLimiter()` + `RequireRateLimiting()` | Fixed, sliding, or token bucket per endpoint |
+| Inbound API rate limiting | `rate-limiting` skill | Per-caller partitions, 429 + `Retry-After` |
 

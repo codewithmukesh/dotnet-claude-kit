@@ -119,20 +119,23 @@ public class MinimumAgeHandler(TimeProvider clock) : AuthorizationHandler<Minimu
 ### Protecting Endpoints
 
 ```csharp
-// Protect an entire group
-app.MapGroup("/api/admin")
-    .WithTags("Admin")
-    .RequireAuthorization("AdminOnly")
-    .MapAdminEndpoints();
+// Protect one endpoint, inside its IEndpoint (discovered, never mapped in Program.cs)
+internal sealed class CreateOrderEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpoints) =>
+        endpoints.MapPost("/", (PlaceOrderRequest request, PlaceOrderHandler handler, CancellationToken ct) =>
+            handler.HandleAsync(request, ct)).RequireAuthorization("CanManageOrders");
+}
 
-// Protect individual endpoints
-group.MapPost("/", CreateOrder)
-    .RequireAuthorization("CanManageOrders");
-
-// Allow anonymous on a protected group
-group.MapGet("/public-info", GetPublicInfo)
-    .AllowAnonymous();
+// A deliberately public endpoint states it
+internal sealed class PublicInfoEndpoint : IEndpoint
+{
+    public void Map(IEndpointRouteBuilder endpoints) =>
+        endpoints.MapGet("/public-info", () => TypedResults.Ok("open")).AllowAnonymous();
+}
 ```
+
+To put a policy on a whole module, set it on the module's group where `MapModules()` creates it (see `modular-slices`), not with a per-resource `MapGroup` in Program.cs.
 
 ### OpenID Connect (External Identity Provider)
 
