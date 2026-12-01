@@ -12,7 +12,7 @@
       "name": "dotnet-agent-kit",
       "source": "./",
       "description": "37 skills (incl. 11 slash-command workflows), 3 agents, 8 rules, 7 templates, 24-tool Roslyn MCP server for .NET 10 / C# 14",
-      "version": "0.14.0",
+      "version": "0.15.0",
       "license": "MIT",
       "keywords": [
         "dotnet",

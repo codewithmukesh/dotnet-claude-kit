@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.0] — 2026-12-01
+
 Checked against .NET 10.0.15 (SDK 10.0.404), .NET 11.0.0 (SDK 11.0.100), C# 15, Aspire 17.0.0, EF Core 10.0.15, xUnit v3 4.0.x, Testcontainers 4.17 and Scalar.AspNetCore 3.4.
 
 ### Added

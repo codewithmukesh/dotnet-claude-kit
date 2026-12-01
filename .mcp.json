@@ -5,7 +5,7 @@
       "command": "dotnet",
       "args": [
         "dnx",
-        "CWM.RoslynNavigator@0.13.0",
+        "CWM.RoslynNavigator@0.15.0",
         "--yes"
       ]
     }

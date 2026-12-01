@@ -2,7 +2,7 @@
   "mcpServers": {
     "cwm-roslyn-navigator": {
       "command": "dotnet",
-      "args": ["dnx", "CWM.RoslynNavigator@0.13.0", "--yes", "--", "--solution", "${workspaceFolder}"],
+      "args": ["dnx", "CWM.RoslynNavigator@0.15.0", "--yes", "--", "--solution", "${workspaceFolder}"],
       "env": {}
     },
     "github": {
