@@ -16,7 +16,7 @@ A .NET 10 modular monolith built from vertical slices, from the free [dotnet-age
 ## Create a project
 
 ```bash
-dotnet new install CodeWithMukesh.Templates      # or: dotnet new install <path-to>/starters/modular-slices
+dotnet new install ./starters/modular-slices      # from a clone of dotnet-agent-kit
 dotnet new cwm-modular-slices -n Acme.Shop
 cd Acme.Shop
 ```
