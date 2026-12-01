@@ -357,7 +357,8 @@ jobs:
 
       - name: Version consistency
         # One version for everything: plugin.json == marketplace.json ==
-        # .kimi-plugin/plugin.json == navigator csproj == newest CHANGELOG entry.
+        # .kimi-plugin/plugin.json == navigator csproj == starter template package
+        # == every dnx pin == newest CHANGELOG entry. bump_version.py writes them all.
         run: |
           python3 - << 'PYEOF'
           import json, re, sys
@@ -378,10 +379,11 @@ jobs:
           print(f"marketplace.json : {marketplace}")
           print(f"kimi plugin.json : {kimi}")
           print(f"navigator csproj : {navigator}")
+          starter_match = re.search(r"<PackageVersion>(\d+\.\d+\.\d+)</PackageVersion>",
+                                    open("starters/CodeWithMukesh.Templates.csproj", encoding="utf-8").read())
+          starter = starter_match.group(1) if starter_match else "missing"
           print(f"CHANGELOG.md     : {changelog}")
-          # The navigator joined the kit's version line at 0.15.0; before that
-          # release the two still differ (kit 0.14.0, navigator 0.13.0).
-          ver = tuple(int(x) for x in plugin.split("."))
+          print(f"starter package  : {starter}")
           # dnx launch configs pin the navigator package; they must match the csproj.
           pins = {}
           for f in [".mcp.json", ".kimi-plugin/plugin.json", "opencode.json", "mcp-configs/mcp-servers.json"]:
@@ -392,10 +394,8 @@ jobs:
           if any(pin != navigator for pin in pins.values()):
               print("ERROR: a dnx pin in the MCP launch configs does not match the navigator csproj")
               sys.exit(1)
-          if ver < (0, 15, 0):
-              navigator = plugin
-          if not (plugin == marketplace == kimi == navigator == changelog):
-              print("ERROR: version mismatch between plugin.json, marketplace.json, .kimi-plugin/plugin.json, the navigator csproj and CHANGELOG.md. Run .github/scripts/bump_version.py")
+          if not (plugin == marketplace == kimi == navigator == starter == changelog):
+              print("ERROR: version mismatch between plugin.json, marketplace.json, .kimi-plugin/plugin.json, the navigator csproj, the starter package and CHANGELOG.md. Run .github/scripts/bump_version.py")
               sys.exit(1)
           print("Versions are consistent")
           PYEOF

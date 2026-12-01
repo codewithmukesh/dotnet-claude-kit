@@ -8,6 +8,7 @@ Updates:
   .claude-plugin/marketplace.json   plugins[0].version
   .kimi-plugin/plugin.json          "version"
   mcp/CWM.RoslynNavigator/src/CWM.RoslynNavigator.csproj   <Version>
+  starters/CodeWithMukesh.Templates.csproj                 <PackageVersion>
   .mcp.json, .kimi-plugin/plugin.json, opencode.json,
   mcp-configs/mcp-servers.json      CWM.RoslynNavigator@x.y.z (dnx pin)
   CHANGELOG.md                      inserts "## [x.y.z] — <date>" under
@@ -66,6 +67,17 @@ def bump_csproj(new: str) -> str:
     return out
 
 
+STARTER_CSPROJ = "starters/CodeWithMukesh.Templates.csproj"
+
+
+def bump_starter(new: str) -> str:
+    text = read(STARTER_CSPROJ)
+    out, n = re.subn(r"<PackageVersion>\d+\.\d+\.\d+</PackageVersion>", f"<PackageVersion>{new}</PackageVersion>", text, count=1)
+    if n != 1:
+        raise SystemExit(f"{STARTER_CSPROJ}: no <PackageVersion>x.y.z</PackageVersion> found")
+    return out
+
+
 PIN_FILES = [".mcp.json", ".kimi-plugin/plugin.json", "opencode.json", "mcp-configs/mcp-servers.json"]
 PIN = re.compile(r"CWM\.RoslynNavigator@\d+\.\d+\.\d+")
 
@@ -119,6 +131,7 @@ def main() -> int:
             ".claude-plugin/marketplace.json", args.version, True
         ),
         CSPROJ: bump_csproj(args.version),
+        STARTER_CSPROJ: bump_starter(args.version),
         **{
             f: bump_pin(f, args.version, kimi if f == ".kimi-plugin/plugin.json" else None)
             for f in PIN_FILES
