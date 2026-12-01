@@ -2,7 +2,7 @@
 
 > This file defines how Claude Code routes work to the kit's agents and skills, and how they coordinate.
 
-The kit has three agents and 34 skills. Domain knowledge (architecture, APIs, EF Core, testing, DevOps, desktop) lives in skills that load on demand. An agent exists only where a separate context or a tool restriction pays for itself.
+The kit has three agents and 37 skills. Domain knowledge (architecture, APIs, EF Core, testing, DevOps, desktop) lives in skills that load on demand. An agent exists only where a separate context or a tool restriction pays for itself.
 
 ## Agent Roster
 
@@ -20,6 +20,9 @@ Match user intent to an agent or a skill. When more than one row matches, the fi
 |---|---|---|
 | "review this code", "PR review", "code quality", "review changes", "conventions" | code-reviewer agent (`/code-review`) | Loads skills from the files under review |
 | "security review", "auth review", "OWASP", "secrets", "CORS check" | code-reviewer agent, `/verify security` | Load `authentication` and `configuration` |
+| "IDOR", "users see each other's data", "owner check", "tenant isolation" | `resource-authorization` skill | Owner predicate in the query, 404 not 403 |
+| "behind nginx", "forwarded headers", "HSTS", "CORS", "harden for production", "upload limit" | `api-hardening` skill | |
+| "rate limiting", "throttling", "429", "brute force on login" | `rate-limiting` skill | |
 | "performance", "slow endpoint", "hot path", "allocations", "caching" | code-reviewer agent + `caching` skill | Add `ef-core` for query problems |
 | "build errors", "fix build", "won't compile" | build-error-resolver agent (`/build-fix`) | — |
 | "clean up", "dead code", "unused code", "de-sloppify" | refactor-cleaner agent (`/de-sloppify`) | — |

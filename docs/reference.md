@@ -88,15 +88,16 @@ Replace `[ProjectName]`, update the tech stack and choose your architecture.
 
 ## Skills in detail
 
-Eleven of the 34 skills are workflow orchestrators (the slash commands). The 23 knowledge skills below are each under 400 lines, with concrete code, BAD/GOOD anti-patterns and a decision guide.
+Eleven of the 37 skills are workflow orchestrators (the slash commands). The 26 knowledge skills below are each under 400 lines, with concrete code, BAD/GOOD anti-patterns and a decision guide.
 
 | Category | Skills | What Claude learns |
 |----------|--------|--------------------|
 | **Architecture** | [architecture-advisor](../skills/architecture-advisor/SKILL.md), [modular-slices](../skills/modular-slices/SKILL.md) | Modular slices by default: modules with contracts projects, feature folders, `IEndpoint` + `IHandler`, per-module outbox, architecture tests. The advisor's `references/` cover single-project VSA, Clean Architecture, DDD and solution structure for when the questionnaire points there |
 | **Core language** | [modern-csharp](../skills/modern-csharp/SKILL.md) | Primary constructors, collection expressions, `field` keyword, records, pattern matching, spans |
 | **Web / API** | [minimal-api](../skills/minimal-api/SKILL.md), [authentication](../skills/authentication/SKILL.md), [openapi](../skills/openapi/SKILL.md) | `MapGroup`, `TypedResults`, endpoint filters, API versioning, JWT/OIDC, built-in OpenAPI with Scalar |
+| **API security** | [resource-authorization](../skills/resource-authorization/SKILL.md), [api-hardening](../skills/api-hardening/SKILL.md), [rate-limiting](../skills/rate-limiting/SKILL.md) | Owner-scoped queries and 404 for other users' data, resource-based handlers, EF Core 10 named owner/tenant filters; HSTS, forwarded headers with `KnownIPNetworks`, strict CORS, body limits, security headers; per-caller rate limits, strict auth-endpoint policy, 429 + `Retry-After`, multi-instance behaviour |
 | **Data** | [ef-core](../skills/ef-core/SKILL.md) | No repository wrappers. Compiled queries, interceptors, `ExecuteUpdateAsync`, value converters |
-| **Resilience** | [error-handling](../skills/error-handling/SKILL.md), [resilience](../skills/resilience/SKILL.md), [caching](../skills/caching/SKILL.md), [messaging](../skills/messaging/SKILL.md) | TypedResults + ProblemDetails, Polly v8 pipelines and typed HTTP clients, `HybridCache`, built-in outbox/inbox, Hangfire, broker clients |
+| **Resilience** | [error-handling](../skills/error-handling/SKILL.md), [resilience](../skills/resilience/SKILL.md), [caching](../skills/caching/SKILL.md), [messaging](../skills/messaging/SKILL.md) | TypedResults + ProblemDetails, Polly v8 pipelines and typed HTTP clients, `HybridCache`, built-in outbox/inbox, Hangfire, broker clients, Rebus |
 | **Observability** | [logging](../skills/logging/SKILL.md), [opentelemetry](../skills/opentelemetry/SKILL.md) | Health checks, correlation IDs, Serilog structured logging, OpenTelemetry traces and metrics |
 | **Testing** | [testing](../skills/testing/SKILL.md) | xUnit v3, `WebApplicationFactory`, `Testcontainers`, Verify snapshots |
 | **DevOps** | [docker](../skills/docker/SKILL.md), [ci-cd](../skills/ci-cd/SKILL.md), [aspire](../skills/aspire/SKILL.md) | Multi-stage builds, Dockerfile-less SDK publishing, GitHub Actions, Aspire orchestration |
@@ -233,7 +234,7 @@ dotnet-agent-kit/
 ├── CLAUDE.md                    # Instructions for developing THIS repo
 ├── AGENTS.md                    # Agent routing and orchestration
 ├── agents/                      # 3 agents
-├── skills/                      # 34 skills (11 are slash-command workflows)
+├── skills/                      # 37 skills (11 are slash-command workflows)
 ├── .claude/rules/               # 8 rules
 ├── templates/                   # 7 drop-in CLAUDE.md templates
 ├── knowledge/                   # Reference documents and ADRs

@@ -3,7 +3,7 @@
   <p align="center">
     <strong>A Claude Code plugin that makes Claude write .NET 10 the way your team would.</strong>
     <br />
-    34 skills &bull; 3 agents &bull; 8 rules &bull; 24 MCP tools &bull; guard hooks. Built for .NET 10 and C# 14.
+    37 skills &bull; 3 agents &bull; 8 rules &bull; 24 MCP tools &bull; guard hooks. Built for .NET 10 and C# 14.
   </p>
 </p>
 
@@ -31,7 +31,7 @@ Other install routes (APM, local checkout, the Windows cache error, macOS/Linux 
 ## What you get when you open a .NET repo
 
 - **Session context.** A SessionStart hook detects a .NET repo and adds a skill index plus a digest of the 8 rules (about 1.3k tokens). Plugins can't ship always-on rules, and without a nudge Claude rarely loads skills, so this is what makes the kit active. It prints nothing outside .NET repos. Turn it off with `CWM_SESSION_CONTEXT=off`.
-- **34 skills** that load on demand: architecture, modern C#, minimal APIs, EF Core, testing, resilience, observability, Docker, Aspire and more. Each has code, a BAD/GOOD anti-pattern pair and a decision table.
+- **37 skills** that load on demand: architecture, modern C#, minimal APIs, API security, EF Core, testing, resilience, observability, Docker, Aspire and more. Each has code, a BAD/GOOD anti-pattern pair and a decision table.
 - **11 slash commands** for the loops you repeat: `/verify`, `/spec`, `/tdd`, `/scaffold`, `/migrate`, `/build-fix` and others (see [below](#slash-commands-11)).
 - **A Roslyn MCP server** with 24 read-only tools. Claude asks for one method body, one type hierarchy or one route map instead of reading files. It starts by itself; nothing to install.
 - **Guard hooks.** Block destructive shell commands, format edited `.cs` files once per turn, run restore after `.csproj` changes, and stop shortcuts like `[Fact(Skip...)]`, `Assert.True(true)` or an empty `catch`.
@@ -97,15 +97,16 @@ Workflow skills that orchestrate other skills and agents. Type the command and C
 | `/wrap-up` | End-of-session handoff and next-session loading. `/wrap-up checkpoint` saves mid-session |
 | `/doctor` | Checks the kit itself: .NET 10 SDK, `dotnet dnx`, bash for the hooks, the navigator, CLAUDE.md and rules, and leftover installs under the old name. Run it after installing or when something seems off |
 
-## Skills (34)
+## Skills (37)
 
-Eleven are the workflows above. The other 23 are knowledge skills that Claude loads when the task matches. What each one teaches: [docs/reference.md](docs/reference.md#skills-in-detail).
+Eleven are the workflows above. The other 26 are knowledge skills that Claude loads when the task matches. What each one teaches: [docs/reference.md](docs/reference.md#skills-in-detail).
 
 | Topic | Skills |
 |---|---|
 | Architecture and structure | `architecture-advisor`, `modular-slices` |
 | Language, DI, errors | `modern-csharp`, `dependency-injection`, `configuration`, `error-handling` |
 | Web APIs | `minimal-api`, `openapi`, `authentication` |
+| API security | `resource-authorization`, `api-hardening`, `rate-limiting` |
 | Data and messaging | `ef-core`, `caching`, `messaging` |
 | Resilience and observability | `resilience`, `logging`, `opentelemetry` |
 | Testing | `testing`, `tdd` |

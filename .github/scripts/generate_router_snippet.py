@@ -36,6 +36,7 @@ CATEGORIES: dict[str, list[str]] = {
         "error-handling",
     ],
     "Web APIs": ["minimal-api", "openapi", "authentication"],
+    "Security": ["resource-authorization", "api-hardening", "rate-limiting"],
     "Data and messaging": ["ef-core", "caching", "messaging"],
     "Resilience and observability": ["resilience", "logging", "opentelemetry"],
     "Testing": ["testing", "tdd"],

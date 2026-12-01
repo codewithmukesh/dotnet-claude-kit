@@ -7,6 +7,7 @@ namespace Samples;
 public sealed class Order
 {
     public Guid Id { get; set; }
+    public string OwnerId { get; set; } = "";
     public decimal Total { get; set; }
     public DateTime CreatedAt { get; set; }
     public Guid ProductId { get; set; }
@@ -104,4 +105,6 @@ public abstract class Ambient
     protected ApiFixture fixture = null!;
     protected Order order = null!;
     protected PlaceOrderRequest request = null!;
+    protected IEndpointRouteBuilder endpoints = null!;
+    protected Samples.resource_authorization.ICurrentUser user = null!;   // compiled from skills/resource-authorization
 }

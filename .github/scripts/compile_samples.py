@@ -55,12 +55,16 @@ CURATED = [
     "skills/modular-slices/references/building-blocks.md",
     "skills/modular-slices/references/outbox.md",
     "skills/testing/references/advanced-testing.md",
+    "skills/resource-authorization/SKILL.md",
+    "skills/api-hardening/SKILL.md",
+    "skills/rate-limiting/SKILL.md",
 ]
 
 # Always compiled: the harness stubs (Stubs/Ambient.cs) derive from the kit building blocks.
 REQUIRED = [
     "skills/modular-slices/references/building-blocks.md",
     "skills/modular-slices/references/outbox.md",
+    "skills/resource-authorization/SKILL.md",   # Ambient.user is its ICurrentUser
 ]
 
 # (file, 1-based block ordinal among ALL code blocks in the file) -> reason.
@@ -100,13 +104,20 @@ def classify(lines: list[str]) -> str:
     return "statements"
 
 
+def file_stem(block: cb.Block) -> str:
+    """Identifier for a content file. Every skill's file is SKILL.md, so a
+    SKILL.md is named after its directory (skills/rate-limiting -> rate_limiting)."""
+    path = Path(block.path)
+    name = path.parent.name if path.stem == "SKILL" else path.stem
+    return re.sub(r"\W+", "_", name).strip("_")
+
+
 def tag_for(block: cb.Block) -> str:
-    stem = re.sub(r"\W+", "_", Path(block.path).stem).strip("_")
-    return f"{stem}_B{block.ordinal:02d}"
+    return f"{file_stem(block)}_B{block.ordinal:02d}"
 
 
 def file_namespace(block: cb.Block) -> str:
-    return "Samples." + re.sub(r"\W+", "_", Path(block.path).stem).strip("_")
+    return "Samples." + file_stem(block)
 
 
 def render(block: cb.Block, mode: str) -> str:

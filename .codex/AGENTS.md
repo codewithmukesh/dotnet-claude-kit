@@ -17,7 +17,7 @@ Three agents. Domain knowledge (architecture, APIs, EF Core, testing, DevOps, de
 Skills live in `skills/<skill-name>/SKILL.md` and follow the Agent Skills open standard.
 
 ### .NET Domain Skills
-architecture-advisor, aspire, authentication, caching, ci-cd, configuration, console-cli, dependency-injection, desktop-mvvm, docker, ef-core, error-handling, logging, messaging, minimal-api, modern-csharp, modular-slices, native-aot, openapi, opentelemetry, resilience, testing
+api-hardening, architecture-advisor, aspire, authentication, caching, ci-cd, configuration, console-cli, dependency-injection, desktop-mvvm, docker, ef-core, error-handling, logging, messaging, minimal-api, modern-csharp, modular-slices, native-aot, openapi, opentelemetry, rate-limiting, resilience, resource-authorization, testing
 
 ### Workflow Skills (each registers a slash command and carries its methodology inline)
 build-fix, code-review, de-sloppify, dotnet-init, migrate, scaffold, spec, tdd, verify, wrap-up

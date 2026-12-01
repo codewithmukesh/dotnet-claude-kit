@@ -5,6 +5,7 @@ Skills (`dotnet-agent-kit:<name>`), by topic:
 - Architecture and structure → architecture-advisor, modular-slices
 - Language and DI → modern-csharp, dependency-injection, configuration, error-handling
 - Web APIs → minimal-api, openapi, authentication
+- Security → resource-authorization, api-hardening, rate-limiting
 - Data and messaging → ef-core, caching, messaging
 - Resilience and observability → resilience, logging, opentelemetry
 - Testing → testing, tdd

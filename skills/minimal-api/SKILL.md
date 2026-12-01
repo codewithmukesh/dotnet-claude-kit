@@ -3,10 +3,10 @@ name: minimal-api
 description: >
   Minimal APIs on .NET 10, the default for HTTP endpoints: one IEndpoint per
   feature with MapModules/MapEndpoints discovery, TypedResults, endpoint
-  filters, parameter binding, rate limiting, API versioning (Asp.Versioning).
-  Use for "endpoint", "MapGet", "MapGroup", "IEndpoint", "rate limiting", "API
-  versioning". Do NOT use for OpenAPI documents or Scalar (use openapi) or
-  module and project layout (use modular-slices).
+  filters, parameter binding, API versioning (Asp.Versioning). Use for
+  "endpoint", "MapGet", "MapGroup", "IEndpoint", "API versioning". Do NOT use
+  for OpenAPI documents or Scalar (use openapi), module and project layout
+  (use modular-slices) or throttling (use rate-limiting).
 ---
 
 # Minimal APIs (.NET 10)
@@ -158,19 +158,7 @@ endpoints.MapPost("/", HandleAsync)
 
 ### Rate Limiting
 
-```csharp
-builder.Services.AddRateLimiter(options =>
-{
-    options.AddFixedWindowLimiter("api", opt =>
-    {
-        opt.PermitLimit = 100;
-        opt.Window = TimeSpan.FromMinutes(1);
-    });
-});
-
-// Inside an IEndpoint.Map method
-endpoints.MapPost("/", HandleAsync).RequireRateLimiting("api");
-```
+Per-caller partitions, a strict policy on auth endpoints, 429 with `Retry-After` and multi-instance behaviour are in the `rate-limiting` skill. On an endpoint it is one call: `.RequireRateLimiting("auth")`.
 
 ### Output Caching
 
@@ -275,7 +263,7 @@ var order = await db.Orders
 | OpenAPI documentation | TypedResults unions + `.WithName()` + `.WithSummary()` |
 | Request validation | One FluentValidation filter factory on the top-level group |
 | Authentication/authorization | `.RequirePermission(...)` or `.RequireAuthorization(...)` on every endpoint, plus a fallback policy |
-| Rate limiting | `AddRateLimiter` + `.RequireRateLimiting()` |
+| Rate limiting | `rate-limiting` skill: per-caller policy + `.RequireRateLimiting()` |
 | Response caching | `AddOutputCache` + `.CacheOutput()` |
 | Evolving the API with breaking changes | New API version; see `references/api-versioning.md` |
 | Complex model binding | `[AsParameters]` with a record type |

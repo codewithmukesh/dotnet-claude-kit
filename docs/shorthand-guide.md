@@ -26,16 +26,17 @@ Instinct operations (status, export, import) are modes of the `instinct-system` 
 
 ---
 
-## Skills (34 total)
+## Skills (37 total)
 
-11 are the workflow skills listed under Slash Commands above; the remaining 23 are knowledge skills:
+11 are the workflow skills listed under Slash Commands above; the remaining 26 are knowledge skills:
 
-### Knowledge skills (23)
+### Knowledge skills (26)
 
 | Category | Skills |
 |----------|--------|
 | Architecture | architecture-advisor (references: single-project VSA, Clean Architecture, DDD, solution structure), modular-slices |
 | API | minimal-api (includes API versioning), openapi (includes Scalar), authentication, error-handling |
+| API security | resource-authorization (IDOR, owner filters), api-hardening (HSTS, forwarded headers, CORS, limits), rate-limiting |
 | Data | ef-core, configuration |
 | Infrastructure | docker (includes SDK container publishing), ci-cd, aspire, dependency-injection |
 | Observability | logging (includes Serilog), opentelemetry |
@@ -135,7 +136,7 @@ Only the first four are Claude Code hooks (auto-run via `hooks/hooks.json`); the
 | `/spec` | architecture-advisor | -- | -- |
 | `/scaffold` | modular-slices | -- | -- |
 | `/build-fix` | -- | build-error-resolver | -- |
-| `/verify` (`health`, `security`, `architecture` modes) | authentication, architecture-advisor | code-reviewer | -- |
+| `/verify` (`health`, `security`, `architecture` modes) | authentication, resource-authorization, api-hardening, rate-limiting, architecture-advisor | code-reviewer | -- |
 | `/tdd` | testing | -- | -- |
 | `/code-review` | -- | code-reviewer | -- |
 | `/migrate` (`packages` mode) | ef-core | -- | -- |
