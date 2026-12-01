@@ -6,7 +6,7 @@ These cases check that the kit changes what Claude writes, not only that the fil
 
 | Tag | Cases | What a case checks |
 |---|---|---|
-| `quality` | 15 | A realistic .NET 10 request where the kit's guidance should change the answer: TypedResults unions instead of exceptions, xUnit v3 + Testcontainers fixtures, EF Core packages pinned to 10.x on net10.0, `UseOtlpExporter`, HybridCache, `IHttpClientFactory`, `TimeProvider`, built-in OpenAPI + Scalar, `IExceptionHandler`, EF Core 10 named query filters, pushing back on a repository over EF Core, the MediatR licence, modular slices for a multi-area product, Native AOT, CommunityToolkit.Mvvm. Graders are regexes on the answer (deterministic) plus a few LLM rubrics. |
+| `quality` | 18 | A realistic .NET 10 request where the kit's guidance should change the answer: TypedResults unions instead of exceptions, xUnit v3 + Testcontainers fixtures, EF Core packages pinned to 10.x on net10.0, `UseOtlpExporter`, HybridCache, `IHttpClientFactory`, `TimeProvider`, built-in OpenAPI + Scalar, `IExceptionHandler`, EF Core 10 named query filters, pushing back on a repository over EF Core, the MediatR licence, modular slices for a multi-area product, Native AOT, CommunityToolkit.Mvvm, and three security cases: another user's order is a 404 enforced in the query, production hardening behind a proxy (`KnownIPNetworks`, HSTS, strict CORS), and per-caller rate limits with 429, `Retry-After` and multi-instance limits. Graders are regexes on the answer (deterministic) plus a few LLM rubrics. |
 | `routing` | 8 | The right workflow skill fires (`/verify`, `/migrate`, `/code-review`, `/spec`, `/build-fix`), and no kit skill fires for a non-.NET request. |
 
 Each case starts from a small .NET 10 web API (`scaffold.sh`), so the session looks like real .NET work and the kit's SessionStart hook applies. The agent answers in text; no files are edited, so the suite runs the same on Windows, macOS and Linux.
@@ -14,7 +14,7 @@ Each case starts from a small .NET 10 web API (`scaffold.sh`), so the session lo
 ## Running
 
 ```bash
-# whole suite, with the no-plugin baseline arm (about $8 on Sonnet)
+# whole suite, with the no-plugin baseline arm (about $9 on Sonnet)
 claude plugin eval . --scaffold --no-publish --trust-plugin --model sonnet -j 3 --threshold 0.7 --max-cost-usd 15
 
 # one case, one run, no baseline: quick check while editing a skill
