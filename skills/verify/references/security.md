@@ -5,7 +5,7 @@ patterns, OWASP Top 10:2025 mappings, and remediation examples per layer.
 
 ## Part 1: Procedure
 
-A defense-in-depth static scan across 6 layers. A project with zero CVEs can
+A defense-in-depth static scan across 7 layers. A project with zero CVEs can
 still have hardcoded secrets, SQL injection, and missing auth; each layer catches
 a different class. Findings map to OWASP Top 10:2025 and are rated
 Critical/High/Medium/Low by exploitability, impact, and exposure.
@@ -18,10 +18,11 @@ vulnerabilities. Every report says so.
 
 | Scenario | Layers |
 |----------|--------|
-| Pre-release gate / pentest prep / incident / quarterly | All 6 |
+| Pre-release gate / pentest prep / incident / quarterly | All 7 |
 | After dependency update | 1 |
-| New endpoint added or public API exposure | 3, 4, 5 |
-| Auth system changes | 4 |
+| New endpoint added or public API exposure | 3, 4, 5, 7 |
+| Deploying behind a proxy, load balancer or new ingress | 5, 7 |
+| Auth system changes | 4, 7 |
 | Config file changes | 2 |
 | Logging changes | 6 |
 | Internal-only service | 1, 2, 3 |
@@ -29,7 +30,9 @@ vulnerabilities. Every report says so.
 ### Step 2: Execute the layers
 
 For deep auth and secrets review, also load the
-`authentication` and `configuration` skills.
+`authentication` and `configuration` skills. Layer 4's object-level checks use
+`resource-authorization`, layer 5 uses `api-hardening`, layer 7 uses
+`rate-limiting`.
 
 | # | Layer | OWASP 2025 | Method |
 |---|-------|-----------|--------|
@@ -37,8 +40,9 @@ For deep auth and secrets review, also load the
 | 2 | Secrets detection | n/a | Pattern scan over .cs/.json/.yml/.xml/.config |
 | 3 | OWASP code patterns | A05 Injection, A08 Integrity, A04 Crypto, A01 Access Control | Source scan: raw SQL, `Html.Raw`, `BinaryFormatter`, MD5/SHA1, IDOR |
 | 4 | Auth configuration | A07 Authentication, A01 Access Control | `get_endpoint_map`: flag `unmarked` endpoints; then JWT validation settings |
-| 5 | CORS policy | A02 Misconfiguration | Wildcard origins, credentials combos, method/header breadth |
+| 5 | Transport and hardening | A02 Misconfiguration | CORS, HSTS, forwarded headers trust, security headers, body limits, detailed errors |
 | 6 | Data protection | A04 Crypto, A09 Logging & Alerting | PII in logs, over-broad responses, plaintext sensitive storage |
+| 7 | Rate limiting | A06 Insecure Design, A07 Authentication | No limiter, auth endpoints unthrottled, shared bucket, 503 without `Retry-After` |
 
 ### Step 3: Rate with context
 
@@ -160,6 +164,16 @@ CHECKLIST:
    - UseAuthentication() before UseAuthorization()
    - No global AllowAnonymous accidentally opening everything
    - API key validation in middleware, not per-controller
+
+5. Object-level authorization (IDOR, OWASP API1)
+   - Every by-id query/update/delete on user-owned data includes the owner
+     (or tenant) predicate, or the entity has a named owner/tenant filter
+   - FindAsync(id) / FirstOrDefaultAsync(x => x.Id == id) on owned data with no
+     owner check: HIGH
+   - Owner taken from the route, query or body instead of the token: HIGH
+   - Another user's row answered with 403 instead of 404: MEDIUM (enumeration)
+   - Bare IgnoreQueryFilters() outside an admin path: HIGH
+   - An integration test where user B requests user A's resource exists
 ```
 
 ```csharp
@@ -187,7 +201,7 @@ options.TokenValidationParameters = new()
 };
 ```
 
-## Layer 5: CORS Configuration — A02:2025 Security Misconfiguration
+## Layer 5: Transport and Hardening — A02:2025 Security Misconfiguration
 
 ```csharp
 // CRITICAL — wildcard origin with credentials (browsers block the combo,
@@ -207,6 +221,22 @@ policy.WithOrigins(builder.Configuration.GetSection("Cors:AllowedOrigins").Get<s
 
 Also check: exposed headers leaking internals, overly broad methods, and
 dev-vs-prod policy separation.
+
+```
+CHECKS (details and fixes: api-hardening skill):
+1. Forwarded headers behind a proxy
+   - UseForwardedHeaders() runs before HSTS, auth and the rate limiter
+   - KnownProxies / KnownIPNetworks list the real proxy; trust cleared with
+     nothing added back = HIGH (any client spoofs its IP)
+   - KnownNetworks / HttpOverrides.IPNetwork = obsolete (ASPDEPR005): LOW
+2. HSTS: UseHsts() outside Development only; HTTPS enforced at app or ingress
+3. Detailed errors: UseDeveloperExceptionPage() outside Development, or
+   exception messages / stack traces in ProblemDetails = HIGH
+4. Body limits: Kestrel MaxRequestBodySize raised globally for one upload =
+   MEDIUM; upload endpoints carry their own RequestSizeLimit
+5. Security headers on responses: X-Content-Type-Options nosniff,
+   X-Frame-Options or CSP frame-ancestors, Referrer-Policy
+```
 
 ## Layer 6: Data Protection — A04:2025 Cryptographic Failures / A09:2025 Logging & Alerting Failures
 
@@ -230,6 +260,22 @@ logger.LogInformation("Order placed by {Email} for {CreditCard}",
 // GOOD — identifiers only
 logger.LogInformation("Order {OrderId} placed by customer {CustomerId}",
     order.Id, order.CustomerId);
+```
+
+## Layer 7: Rate Limiting — A06:2025 Insecure Design / A07:2025 Authentication Failures
+
+```
+CHECKS (details and fixes: rate-limiting skill):
+1. AddRateLimiter + UseRateLimiter present on any internet-facing API
+2. Login, token, password reset and sign-up endpoints carry a strict,
+   IP-partitioned policy: missing = HIGH (brute force, credential stuffing)
+3. Partitions are per user / per IP; one shared AddFixedWindowLimiter bucket
+   for the whole API = MEDIUM (one client locks everyone out)
+4. RejectionStatusCode = 429 and Retry-After written in OnRejected; default
+   503 = LOW
+5. UseRateLimiter after UseForwardedHeaders and UseAuthentication
+6. Multi-instance deployments: limits divided per instance or enforced at
+   the gateway; note in the report that in-memory limits multiply by instance count
 ```
 
 ## Finding Format and Report Template

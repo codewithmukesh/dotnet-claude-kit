@@ -147,7 +147,7 @@ description: >
 - **Maximum 100 lines** — Rules are always in context, so every line costs tokens
 - **Prescriptive with rationale** — Each rule has a brief "why"
 - **DO/DON'T format** — Clear, scannable rules
-- **Total rules budget: ~600 lines** — All rules combined must stay lean (currently 8 rules, 233 lines)
+- **Total rules budget: ~600 lines** — All rules combined must stay lean (currently 8 rules, 238 lines)
 
 `.cursor/rules/dotnet-rules.md` is generated from these rules. After changing a rule, run `python3 .github/scripts/generate_cursor_rules.py`; CI runs it with `--check`.
 

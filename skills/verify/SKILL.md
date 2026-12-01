@@ -2,7 +2,7 @@
 name: verify
 description: >
   Verification workflow (/verify): 7-phase pipeline (build to diff review).
-  Modes: `/verify security` (OWASP, secrets, CVEs, CORS), `/verify health` (A-F
+  Modes: `/verify security` (OWASP, secrets, CVEs, IDOR, CORS, rate limits), `/verify health` (A-F
   report card), `/verify architecture` (layer and module violations). Use for
   "verify", "pre-PR check", "quality gate", "security scan", "health check". Do
   NOT use for line-by-line review (use code-review), a broken build (use
@@ -40,7 +40,7 @@ other mode, read its reference file first and follow it end to end.
 | Command | Question it answers | Methodology |
 |---------|--------------------|-------------|
 | `/verify` | Is this change ready for review? | This file (7 phases) |
-| `/verify security` | What can an attacker exploit? 6 layers, OWASP 2025, severity-rated | `references/security.md` |
+| `/verify security` | What can an attacker exploit? 7 layers (incl. IDOR, proxy and transport hardening, rate limiting), OWASP 2025, severity-rated | `references/security.md` |
 | `/verify health` | How healthy is the whole project? 8 dimensions graded A-F, GPA | `references/health.md` |
 | `/verify architecture` | Does the code still match its declared architecture (modular slices, VSA, Clean, DDD)? | `references/architecture.md` |
 
@@ -125,8 +125,9 @@ dotnet list package --vulnerable --include-transitive
 
 Then review changed files for: hardcoded secrets/connection strings/API keys,
 SQL injection (raw SQL without parameterization), missing `[Authorize]` on
-endpoints that need it, permissive CORS, missing input validation, disabled
-HTTPS or certificate validation.
+endpoints that need it, by-id queries without an owner or tenant predicate
+(IDOR), permissive CORS, untrusted forwarded headers, auth endpoints without a
+rate limit, missing input validation, disabled HTTPS or certificate validation.
 
 Output: PASS / WARN (medium/low findings) / FAIL (critical/high vulnerabilities)
 

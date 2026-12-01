@@ -29,7 +29,8 @@ Load more skills based on the files under review:
 - Endpoints / routing → `minimal-api`, `openapi`, `error-handling`
 - Database / entities → `ef-core`
 - Tests → `testing`
-- Authentication / authorization → `authentication`
+- Authentication / authorization → `authentication`; by-id data access → `resource-authorization`
+- Program.cs, proxies, CORS, limits → `api-hardening`, `rate-limiting`
 - Docker / CI files → `docker`, `ci-cd`
 - Configuration / DI → `configuration`, `dependency-injection`
 - Caching, resilience → `caching`, `resilience`
@@ -66,6 +67,9 @@ get_test_coverage_map → untested changes
 
 1. **Correctness** — Does it do what it should? Edge cases, null handling, races?
 2. **Security** — Secrets in code, missing `[Authorize]`/`[AllowAnonymous]` or permission on an endpoint, unvalidated input, string-built SQL, wildcard CORS, PII in logs, missing HTTPS/HSTS.
+   - By-id reads, updates and deletes on user-owned data carry the owner/tenant predicate; another user's row returns 404, not 403; the owner comes from the token, never the request
+   - Behind a proxy: `UseForwardedHeaders` with `KnownProxies`/`KnownIPNetworks` (not the obsolete `KnownNetworks`), before HSTS, auth and rate limiting; no detailed errors outside Development
+   - Login/token endpoints have a strict, IP-partitioned rate-limit policy; rejections are 429 with `Retry-After`
 3. **Performance** — N+1 queries, missing `CancellationToken`, sync-over-async (`.Result`, `.Wait()`), `new HttpClient()`, `DateTime.Now` instead of `TimeProvider`, `IMemoryCache` where `HybridCache` fits, unbounded queries, no `AsNoTracking` on reads.
 4. **Architecture (modular slices, ADR-008)** — Confirm the project's own conventions first. If it follows the kit default, check:
    - One `IEndpoint` per feature, in the feature folder; no inline endpoints or per-resource `MapGroup` in Program.cs
