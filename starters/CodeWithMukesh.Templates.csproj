@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Packs the starters as a dotnet new template package. Build it with:
+       dotnet pack starters/CodeWithMukesh.Templates.csproj -c Release -o artifacts
+       Free and open source; publishing to NuGet is a manual, approved step. -->
+  <PropertyGroup>
+    <PackageType>Template</PackageType>
+    <PackageId>CodeWithMukesh.Templates</PackageId>
+    <PackageVersion>0.15.0</PackageVersion>
+    <Title>dotnet-agent-kit starters</Title>
+    <Authors>Mukesh Murugan</Authors>
+    <Description>Runnable .NET 10 starters from dotnet-agent-kit. cwm-modular-slices: a modular monolith with Catalog and Orders modules, EF Core 10 + PostgreSQL, JWT, rate limiting, Aspire 17, xUnit v3 + Testcontainers and architecture tests.</Description>
+    <PackageTags>dotnet-new;templates;modular-monolith;vertical-slice;aspire;claude-code</PackageTags>
+    <PackageProjectUrl>https://github.com/codewithmukesh/dotnet-claude-kit</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/codewithmukesh/dotnet-claude-kit</RepositoryUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+
+    <TargetFramework>net10.0</TargetFramework>
+    <IncludeContentInPack>true</IncludeContentInPack>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <ContentTargetFolders>content</ContentTargetFolders>
+    <NoDefaultExcludes>true</NoDefaultExcludes>
+    <NoWarn>$(NoWarn);NU5128;NU5110;NU5111</NoWarn>
+    <EnableDefaultItems>false</EnableDefaultItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Content Include="modular-slices/**/*"
+             Exclude="modular-slices/**/bin/**;modular-slices/**/obj/**;modular-slices/**/.vs/**;modular-slices/**/TestResults/**;modular-slices/**/aspire.config.json;modular-slices/**/.aspire/**;modular-slices/.claude/settings.local.json" />
+    <Compile Remove="**/*" />
+    <None Include="modular-slices/README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+</Project>

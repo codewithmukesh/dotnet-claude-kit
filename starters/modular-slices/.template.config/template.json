@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Mukesh Murugan (codewithmukesh)",
+  "classifications": ["Web", "API", "Modular Monolith", "Aspire", "Solution"],
+  "identity": "CodeWithMukesh.ModularSlices",
+  "name": "Modular Slices (.NET 10 modular monolith)",
+  "description": "A .NET 10 modular monolith built from vertical slices: Catalog and Orders modules with contracts and an outbox, EF Core 10 + PostgreSQL, JWT with owner-scoped data, rate limiting, API hardening, OpenAPI + Scalar, Aspire 17, xUnit v3 + Testcontainers and architecture tests. Ships a CLAUDE.md and rules from dotnet-agent-kit.",
+  "shortName": "cwm-modular-slices",
+  "sourceName": "ModularSlices",
+  "defaultName": "ModularSlices",
+  "preferNameDirectory": true,
+  "tags": {
+    "language": "C#",
+    "type": "solution"
+  },
+  "guids": [
+    "6b1f3c0e-4b7a-4c55-9a51-2f8f0d6c1a90",
+    "0f4a8f8e-6a3c-4d8e-9c1b-7e2d5a9b3c41"
+  ],
+  "sources": [
+    {
+      "modifiers": [],
+      "exclude": [
+        ".template.config/**",
+        "**/[Bb]in/**",
+        "**/[Oo]bj/**",
+        "**/.vs/**",
+        "**/.idea/**",
+        "**/*.user",
+        "**/TestResults/**",
+        "**/*.filelist",
+        "**/aspire.config.json",
+        "**/.aspire/**",
+        ".claude/settings.local.json"
+      ]
+    }
+  ]
+}

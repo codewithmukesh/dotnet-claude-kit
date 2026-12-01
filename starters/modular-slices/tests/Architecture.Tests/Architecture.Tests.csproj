@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Module boundary rules: plain xUnit v3 over .csproj files and built assemblies, no architecture-testing package. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The Api references every module, so all module assemblies are reachable. Never also reference the
+         Worker: both define Program, and typeof(Program) becomes ambiguous. -->
+    <ProjectReference Include="..\..\src\Api\Api.csproj" />
+  </ItemGroup>
+</Project>

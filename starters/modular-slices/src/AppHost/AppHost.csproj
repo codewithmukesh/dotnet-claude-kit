@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Aspire 17 AppHost: a plain Microsoft.NET.Sdk project with package references. Aspire.AppHost.Sdk
+    and AddProject<T> are deprecated in 17.0; projects are added by path with AddDotnetProject, so
+    there are no ProjectReference items here. Running it needs the Aspire CLI (aspire run).
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UserSecretsId>0f4a8f8e-6a3c-4d8e-9c1b-7e2d5a9b3c41</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.AppHost" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" />
+    <PackageReference Include="Aspire.Hosting.PostgreSQL" />
+  </ItemGroup>
+</Project>

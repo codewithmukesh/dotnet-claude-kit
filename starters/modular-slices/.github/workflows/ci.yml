@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest   # Docker is preinstalled, which the Testcontainers integration tests need
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      # CI=true turns on locked restore (Directory.Build.props): packages.lock.json must match.
+      - name: Restore
+        run: dotnet restore ModularSlices.slnx
+
+      - name: Build
+        run: dotnet build ModularSlices.slnx --no-restore -c Release
+
+      - name: Test
+        run: dotnet test --solution ModularSlices.slnx --no-build -c Release
+
+      - name: Build the Api image
+        run: docker build -t modularslices-api:ci .

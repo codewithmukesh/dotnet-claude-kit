@@ -1,0 +1,9 @@
+<!-- Names module assemblies ModularSlices.Modules.Orders and ModularSlices.Modules.Orders.Contracts.
+     The architecture tests find modules by that prefix, so keep the naming. -->
+<Project>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+  <PropertyGroup>
+    <AssemblyName>ModularSlices.Modules.$(MSBuildProjectName)</AssemblyName>
+    <RootNamespace>$(AssemblyName)</RootNamespace>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,2 @@
+<!-- What other modules may use from Catalog. No references at all, except other contracts. -->
+<Project Sdk="Microsoft.NET.Sdk" />

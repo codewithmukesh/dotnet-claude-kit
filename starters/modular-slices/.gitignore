@@ -1,0 +1,15 @@
+bin/
+obj/
+.vs/
+.idea/
+*.user
+*.suo
+TestResults/
+*.trx
+**/aspire.config.json
+**/.aspire/
+.claude/settings.local.json
+
+# Keep the local tool manifest (dotnet-ef) and launch profiles; some parent repos ignore them.
+!.config/
+!launchSettings.json
