@@ -3,8 +3,9 @@ name: messaging
 description: >
   Async messaging for .NET: per-module outbox/inbox for integration events,
   Hangfire or BackgroundService jobs, forwarding to Azure Service Bus, RabbitMQ
-  or MassTransit. Use for "outbox", "inbox", "integration event", "idempotent
-  consumer", "Hangfire", "scheduled job", "MassTransit", "RabbitMQ". Do NOT use
+  Rebus or MassTransit. Use for "outbox", "inbox", "integration event",
+  "idempotent consumer", "Hangfire", "scheduled job", "Rebus", "MassTransit",
+  "RabbitMQ". Do NOT use
   for in-process handlers (use modular-slices) or HTTP client retries (use
   resilience).
 ---
@@ -19,7 +20,7 @@ The per-module outbox code itself lives in `skills/modular-slices/references/out
 2. **Delivery is at-least-once, effects are exactly-once.** The dispatcher retries until a consumer succeeds, so a consumer can see an event twice. Each consumer runs in a transaction with an inbox row keyed by event ID and consumer name, so its effect happens once. Write consumers that are also safe to re-run anyway.
 3. **Events are contracts.** They are records in the publisher's `Contracts` project, with IDs and the facts that changed. The full type name is stored in the outbox, so a published event is never renamed or moved; add a new one instead.
 4. **Jobs and events are different things.** "Something happened, react to it" is an event through the outbox. "Do this every night" is a scheduled job in Hangfire or a `BackgroundService`. Do not fake schedules with self-publishing events.
-5. **Pick the broker client for what you need, not for what is popular.** One or two queues: the Azure Service Bus or RabbitMQ client. Many services with sagas and a transport abstraction: MassTransit, which requires a commercial licence from v9.
+5. **Pick the broker client for what you need, not for what is popular.** One or two queues: the Azure Service Bus or RabbitMQ client. Many services with sagas and a transport abstraction: Rebus (MIT), or MassTransit, which requires a commercial licence from v9.
 
 ## Patterns
 
@@ -204,6 +205,28 @@ internal sealed class OrderPlacedConsumer(ShippingDbContext db) : IConsumer<Orde
 
 If you adopt MassTransit, use its outbox instead of the built-in one for the services that use it; do not run two outboxes on one context.
 
+### Rebus: the MIT-licensed service bus
+
+Rebus covers the same ground (transports, handlers, sagas, retries) under the MIT licence, so it is the pick when you want a service bus without a licence fee. Packages: `Rebus`, `Rebus.ServiceProvider` and one transport (`Rebus.RabbitMq`, `Rebus.AzureServiceBus`).
+
+```csharp
+builder.Services.AddRebus(configure => configure
+    .Transport(t => t.UseRabbitMq(builder.Configuration.GetConnectionString("rabbit"), "shipping"))
+    .Routing(r => r.TypeBased().Map<OrderPlaced>("shipping")));
+builder.Services.AddRebusHandler<OrderPlacedHandler>();
+
+internal sealed class OrderPlacedHandler(ShippingDbContext db) : IHandleMessages<OrderPlaced>
+{
+    public async Task Handle(OrderPlaced message)
+    {
+        db.Shipments.Add(Shipment.For(message.OrderId));
+        await db.SaveChangesAsync();
+    }
+}
+```
+
+Rebus handlers take no `CancellationToken`; Rebus stops them on shutdown. Keep the module outbox as the source of events and let one forwarder publish to Rebus, so the change and the event still commit together.
+
 ### Choreography vs saga
 
 For a two- or three-step flow (order placed, invoice raised, order marked paid), let each module react to the previous module's event. When a flow needs timeouts, compensation and state across many steps, model the state explicitly: a table owned by one module, updated by its consumers, with a scheduled job for timeouts. Reach for MassTransit sagas only when you already run MassTransit.
@@ -287,8 +310,9 @@ builder.Services.AddOutboxWorker();
 | Recurring or cron-scheduled work | Hangfire with PostgreSQL storage in the Worker host |
 | One or two fixed-interval loops | `BackgroundService` + `PeriodicTimer` with `TimeProvider` |
 | Events must reach another service | Keep the outbox; forward with the Azure Service Bus or RabbitMQ client |
-| Many services, many message types, sagas | MassTransit (commercial licence from v9; v8 is open source until end of 2026) |
-| Existing MassTransit v8 codebase | Stay on v8 short term; plan a licence or move to direct clients before end of 2026 |
+| Many services, many message types, sagas, no licence budget | Rebus (MIT) |
+| Many services, many message types, sagas, team already knows it | MassTransit (commercial licence from v9; v8 is open source until end of 2026) |
+| Existing MassTransit v8 codebase | Stay on v8 short term; plan a licence or move to Rebus or direct clients before end of 2026 |
 | Simple 2-3 step workflow | Choreography: each module reacts to the previous event |
 | Long-running workflow with timeouts and compensation | State table in the owning module + scheduled timeout job; MassTransit saga only if already on MassTransit |
 | Local broker for development | RabbitMQ or the Service Bus emulator via Aspire |

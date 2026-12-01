@@ -151,7 +151,14 @@ The version ranges below (e.g., "13.x") indicate the **minimum recommended major
 - **Package:** `Azure.Messaging.ServiceBus`, `RabbitMQ.Client` (Aspire client integrations: `Aspire.Azure.Messaging.ServiceBus`, `Aspire.RabbitMQ.Client`)
 - **License:** MIT (Azure SDK); Apache 2.0 / MPL 2.0 (RabbitMQ client)
 - **Rationale:** When the outbox dispatcher has to hand events to another service, the official clients are small, well supported, and add no abstraction you do not need. Pair them with the outbox so publishing stays transactional.
-- **When NOT to use:** When you need sagas, a transport abstraction, or consumer pipelines across many services; that is where MassTransit earns its place.
+- **When NOT to use:** When you need sagas, a transport abstraction, or consumer pipelines across many services; that is where Rebus or MassTransit earns its place.
+
+### Rebus (MIT Service Bus)
+
+- **Package:** `Rebus` (8.x), `Rebus.ServiceProvider`, one transport (`Rebus.RabbitMq`, `Rebus.AzureServiceBus`)
+- **License:** MIT
+- **Rationale:** A mature service bus with transports, handlers, sagas and retries, and no licence fee. The default pick when several services exchange messages and you do not want to pay for MassTransit v9.
+- **When NOT to use:** Module-to-module events inside one deployable (use the built-in outbox), or one broker with a few consumers (use the broker client directly).
 
 ### MassTransit (Commercial License from v9)
 
