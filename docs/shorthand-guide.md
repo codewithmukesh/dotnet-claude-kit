@@ -20,14 +20,15 @@ Workflow skills at `skills/<name>/SKILL.md` — each registers its `/name` autom
 | `/migrate` | EF Core schema, .NET version, and NuGet migrations. `/migrate packages` reports outdated packages, CVEs, license traps | ef-core / -- |
 | `/de-sloppify` | Systematic code cleanup pass | -- / refactor-cleaner |
 | `/wrap-up` | Session handoff lifecycle (end-of-session + session start). `/wrap-up checkpoint` saves mid-session: commit + brief handoff note | instinct-system / -- |
+| `/doctor` | Checks the kit itself: .NET 10 SDK, `dotnet dnx`, bash for the hooks, the navigator, CLAUDE.md and rules, leftover old-name installs | -- / -- |
 
 Instinct operations (status, export, import) are modes of the `instinct-system` skill — say "show instincts", "export instincts", or "import instincts".
 
 ---
 
-## Skills (33 total)
+## Skills (34 total)
 
-10 are the workflow skills listed under Slash Commands above; the remaining 23 are knowledge skills:
+11 are the workflow skills listed under Slash Commands above; the remaining 23 are knowledge skills:
 
 ### Knowledge skills (23)
 
@@ -140,3 +141,4 @@ Only the first four are Claude Code hooks (auto-run via `hooks/hooks.json`); the
 | `/migrate` (`packages` mode) | ef-core | -- | -- |
 | `/de-sloppify` | -- | refactor-cleaner | code-reviewer |
 | `/wrap-up` (`checkpoint` mode) | instinct-system | -- | -- |
+| `/doctor` | -- | -- | -- |

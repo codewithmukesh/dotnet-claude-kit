@@ -304,6 +304,21 @@ jobs:
         # docs/shorthand-guide.md matches. Fails on any mismatch.
         run: python3 .github/scripts/check_docs_consistency.py
 
+      - name: No Wolverine recommendations
+        # The kit never recommends Wolverine: messaging uses the per-module
+        # outbox, MassTransit or Rebus. Only the explicit "Not recommended"
+        # row in dotnet-whats-new.md may name it. History (CHANGELOG,
+        # docs/audits, docs/archive) is not scanned.
+        run: |
+          hits=$(grep -rniw wolverine skills agents .claude/rules templates knowledge starters hooks AGENTS.md README.md docs/reference.md docs/shorthand-guide.md 2>/dev/null \
+            | grep -v '^knowledge/dotnet-whats-new.md:.*Not recommended by the kit' || true)
+          if [ -n "$hits" ]; then
+            echo "ERROR: Wolverine is mentioned outside the allowed line:"
+            echo "$hits"
+            exit 1
+          fi
+          echo "no Wolverine recommendations found"
+
       - name: Cross-tool rule parity
         # Every rule file must be mentioned in the .codex and .opencode
         # AGENTS.md rule listings so all three tools stay in sync.

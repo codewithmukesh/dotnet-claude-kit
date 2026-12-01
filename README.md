@@ -97,7 +97,7 @@ Workflow skills that orchestrate other skills and agents. Type the command and C
 | `/wrap-up` | End-of-session handoff and next-session loading. `/wrap-up checkpoint` saves mid-session |
 | `/doctor` | Checks the kit itself: .NET 10 SDK, `dotnet dnx`, bash for the hooks, the navigator, CLAUDE.md and rules, and leftover installs under the old name. Run it after installing or when something seems off |
 
-## Skills (33)
+## Skills (34)
 
 Eleven are the workflows above. The other 23 are knowledge skills that Claude loads when the task matches. What each one teaches: [docs/reference.md](docs/reference.md#skills-in-detail).
 

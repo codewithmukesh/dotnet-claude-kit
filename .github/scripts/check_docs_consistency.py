@@ -10,9 +10,11 @@ Ground truth (computed dynamically from the working tree):
   workflows  : rows of the "## Slash Commands" table in README.md
                (each listed /name must also exist as a skill directory)
 
-Claim sources scanned: README.md, docs/shorthand-guide.md,
-.claude-plugin/plugin.json, .claude-plugin/marketplace.json,
-.kimi-plugin/plugin.json.
+  knowledge  : skills without a "## What" section (workflow skills have one)
+
+Claim sources scanned: README.md, AGENTS.md, docs/reference.md,
+docs/shorthand-guide.md, .claude-plugin/plugin.json,
+.claude-plugin/marketplace.json, .kimi-plugin/plugin.json.
 Every numeric claim found (e.g. "45 skills", "15 MCP tools",
 "## Slash Commands (14)") must equal the computed actual. Sources without
 counts pass trivially.
@@ -27,6 +29,8 @@ import sys
 
 CLAIM_SOURCES = [
     "README.md",
+    "AGENTS.md",
+    "docs/reference.md",
     "docs/shorthand-guide.md",
     ".claude-plugin/plugin.json",
     ".claude-plugin/marketplace.json",
@@ -35,7 +39,15 @@ CLAIM_SOURCES = [
 
 # category -> list of regexes whose single capture group is the claimed count
 CLAIM_PATTERNS: dict[str, list[re.Pattern[str]]] = {
-    "skills": [re.compile(r"\b(\d+)\s+skills\b", re.I)],
+    # (?<![\d-]) skips ranges such as "Load 1-2 skills" in AGENTS.md.
+    "skills": [
+        re.compile(r"(?<![\d-])\b(\d+)\s+(?:of\s+the\s+)?skills\b", re.I),
+        re.compile(r"^#+\s+Skills\s+\((\d+)(?:\s+total)?\)", re.I),
+    ],
+    "knowledge": [
+        re.compile(r"\b(\d+)\s+(?:are\s+)?knowledge\s+skills\b", re.I),
+        re.compile(r"^#+\s+Knowledge\s+skills\s+\((\d+)\)", re.I),
+    ],
     "agents": [re.compile(r"\b(\d+)\s+(?:specialist\s+)?agents\b", re.I)],
     "rules": [re.compile(r"\b(\d+)\s+rules\b", re.I)],
     "templates": [re.compile(r"\b(\d+)\s+(?:project\s+)?templates\b", re.I)],
@@ -45,6 +57,7 @@ CLAIM_PATTERNS: dict[str, list[re.Pattern[str]]] = {
     ],
     "workflows": [
         re.compile(r"\b(\d+)\s+slash[- ]command", re.I),
+        re.compile(r"\b(\d+)\s+are\s+the\s+workflow\s+skills\b", re.I),
         re.compile(r"^##\s+Slash\s+Commands\s+\((\d+)\)", re.I),
     ],
 }
@@ -59,6 +72,18 @@ def count_mcp_tools() -> int:
     for path in glob.glob("mcp/**/Tools/*.cs", recursive=True):
         with open(path, encoding="utf-8") as f:
             total += len(MCP_TOOL_ATTR.findall(f.read()))
+    return total
+
+
+WHAT_HEADING = re.compile(r"^## What[ 	]*$", re.M)
+
+
+def count_knowledge_skills() -> int:
+    total = 0
+    for path in glob.glob("skills/*/SKILL.md"):
+        with open(path, encoding="utf-8") as f:
+            if not WHAT_HEADING.search(f.read()):
+                total += 1
     return total
 
 
@@ -99,6 +124,7 @@ def compute_actuals(errors: list[str]) -> dict[str, int | None]:
     )
     return {
         "skills": len(glob.glob("skills/*/SKILL.md")),
+        "knowledge": count_knowledge_skills(),
         "agents": len(glob.glob("agents/*.md")),
         "rules": len(rules),
         "templates": len([d for d in glob.glob("templates/*") if os.path.isdir(d)]),
