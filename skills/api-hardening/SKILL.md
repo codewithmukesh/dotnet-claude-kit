@@ -1,14 +1,12 @@
 ---
 name: api-hardening
 description: >
-  Production hardening for ASP.NET Core 10 APIs: HSTS and HTTPS, forwarded
-  headers behind a reverse proxy or load balancer (KnownProxies,
-  KnownIPNetworks), a strict CORS policy, request body and upload limits,
-  security headers, and no detailed errors in production. Use for "HSTS",
-  "forwarded headers", "X-Forwarded-For", "behind nginx", "reverse proxy",
-  "CORS", "request size limit", "security headers", "harden for production".
-  Do NOT use for login and tokens (use authentication), per-user data access
-  (use resource-authorization) or throttling (use rate-limiting).
+  Production hardening for ASP.NET Core 10 APIs: HSTS, forwarded headers
+  behind a proxy (KnownIPNetworks), strict CORS, body and upload limits,
+  security headers, no detailed errors. Use for "HSTS", "forwarded headers",
+  "behind nginx", "CORS", "request size limit", "security headers", "harden
+  for production". Do NOT use for auth (use authentication) or throttling
+  (use rate-limiting).
 ---
 
 # API Hardening

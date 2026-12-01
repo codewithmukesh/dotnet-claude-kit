@@ -1,14 +1,12 @@
 ---
 name: resource-authorization
 description: >
-  Resource-based authorization for ASP.NET Core 10 APIs, so each user only
-  reaches their own data (IDOR / broken object level authorization). Owner
-  filters on by-id queries, ICurrentUser, AuthorizationHandler<TRequirement,
-  TResource> for shared access, EF Core 10 named query filters for owner and
-  tenant scoping, 404 instead of 403, and the user-A-reads-user-B test. Use for
-  "IDOR", "owner check", "users see other users' data", "resource-based
-  authorization", "tenant isolation". Do NOT use for login, JWT or role
-  policies (use authentication).
+  Resource-based authorization in ASP.NET Core 10 so users only reach their
+  own data (IDOR): owner-scoped by-id queries, 404 not 403, resource
+  authorization handlers, EF Core 10 named owner/tenant filters and the
+  cross-user test. Use for "IDOR", "owner check", "users see other users'
+  data", "tenant isolation". Do NOT use for login, JWT or roles (use
+  authentication).
 ---
 
 # Resource Authorization

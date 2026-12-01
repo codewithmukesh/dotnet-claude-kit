@@ -1,14 +1,11 @@
 ---
 name: rate-limiting
 description: >
-  Rate limiting for ASP.NET Core 10 with the built-in
-  Microsoft.AspNetCore.RateLimiting middleware: fixed window, sliding window,
-  token bucket and concurrency limiters, per-user and per-IP partitions, a
-  stricter policy on login and token endpoints, 429 with Retry-After, and how
-  limits behave behind a load balancer with several instances. Use for "rate
-  limiting", "throttling", "429", "Retry-After", "AddRateLimiter",
-  "RequireRateLimiting", "brute force on login". Do NOT use for outbound
-  HTTP retries (use resilience) or proxy setup (use api-hardening).
+  Built-in ASP.NET Core 10 rate limiting: fixed/sliding window, token bucket,
+  concurrency, per-user and per-IP partitions, strict login limits, 429 with
+  Retry-After, multi-instance behaviour. Use for "rate limiting",
+  "throttling", "429", "Retry-After", "AddRateLimiter", "brute force on
+  login". Do NOT use for outbound retries (use resilience).
 ---
 
 # Rate Limiting
