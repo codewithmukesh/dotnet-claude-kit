@@ -30,7 +30,7 @@ Other install routes (APM, local checkout, the Windows cache error, macOS/Linux 
 
 ## What you get when you open a .NET repo
 
-- **Session context.** A SessionStart hook detects a .NET repo and adds a skill index plus a digest of the 8 rules (about 1.3k tokens). Plugins can't ship always-on rules, and without a nudge Claude rarely loads skills, so this is what makes the kit active. It prints nothing outside .NET repos. Turn it off with `CWM_SESSION_CONTEXT=off`.
+- **Session context.** A SessionStart hook detects a .NET repo and adds a skill index plus a digest of the 8 rules (about 1.5k tokens). Plugins can't ship always-on rules, and without a nudge Claude rarely loads skills, so this is what makes the kit active. It prints nothing outside .NET repos. Turn it off with `CWM_SESSION_CONTEXT=off`.
 - **37 skills** that load on demand: architecture, modern C#, minimal APIs, API security, EF Core, testing, resilience, observability, Docker, Aspire and more. Each has code, a BAD/GOOD anti-pattern pair and a decision table.
 - **11 slash commands** for the loops you repeat: `/verify`, `/spec`, `/tdd`, `/scaffold`, `/migrate`, `/build-fix` and others (see [below](#slash-commands-11)).
 - **A Roslyn MCP server** with 24 read-only tools. Claude asks for one method body, one type hierarchy or one route map instead of reading files. It starts by itself; nothing to install.

@@ -165,7 +165,7 @@ Five hooks run automatically (declared in `hooks/hooks.json`). The rest are git 
 
 | Script | Kind | What it does |
 |------|-------|-------------|
-| `session-start.sh` | Claude Code hook, SessionStart (startup, clear, compact) | In a .NET repo, adds the skill index and a digest of the 8 rules (about 1.3k tokens). Prints nothing elsewhere. `CWM_SESSION_CONTEXT=off` disables it |
+| `session-start.sh` | Claude Code hook, SessionStart (startup, clear, compact) | In a .NET repo, adds the skill index and a digest of the 8 rules (about 1.5k tokens). Prints nothing elsewhere. `CWM_SESSION_CONTEXT=off` disables it |
 | `pre-bash-guard.sh` | Claude Code hook, PreToolUse (Bash) | Parses each command and blocks destructive ones (force push, `reset --hard`, `clean -f`, `rm -rf` outside build output) and machine-wide ones (`pkill`, `dotnet build-server shutdown`, deleting NuGet caches). A command that only mentions one, like a grep pattern or commit message, passes ([ADR-007](../knowledge/decisions/007-command-word-guard.md)) |
 | `post-edit-format.sh` + `stop-format.sh` | Claude Code hooks, PostToolUse (`*.cs`) and Stop | Queue each edited C# file, then format the turn's files once when Claude stops, with `dotnet format` or CSharpier when the repo uses it (`CWM_POST_EDIT_FORMAT=edit` formats per edit, `=off` disables it) |
 | `post-scaffold-restore.sh` | Claude Code hook, PostToolUse (`*.csproj`) | Runs `dotnet restore` after project file changes |
