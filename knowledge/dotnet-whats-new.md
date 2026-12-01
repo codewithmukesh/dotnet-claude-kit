@@ -60,7 +60,7 @@ public static class StringExtensions
 - **File-based apps** — `dotnet run app.cs`
 
 ### Aspire
-- **Aspire 17.0.0** (2026-11-17), requires .NET 10. Now just "Aspire". `AddCSharpApp` and `Aspire.AppHost.Sdk` are obsolete in 17.0. See `skills/aspire`.
+- **Aspire 17.0.0** (2026-11-17), requires .NET 10. Now just "Aspire". `Aspire.AppHost.Sdk`, `AddProject<T>` and `AddCSharpApp` are deprecated in 17.0 (ASPIRE012); use a `Microsoft.NET.Sdk` AppHost with `AddDotnetProject` and start it with `aspire run`. See `skills/aspire`.
 
 ## .NET 11 (GA 2026-11-10, STS)
 

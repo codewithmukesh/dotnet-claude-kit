@@ -29,7 +29,8 @@ public sealed record ModuleAssembly(
     string Module, ModulePart Part, string Name,
     IReadOnlyList<string> References, IReadOnlyList<ExportedType> ExportedTypes, IReadOnlyList<string> InternalsVisibleTo);
 
-public sealed record ExportedType(string FullName, bool IsModule, bool IsFeatureDto);
+/// <summary>A public type. EF Core migrations are generated public, so they are marked and allowed.</summary>
+public sealed record ExportedType(string FullName, bool IsModule, bool IsFeatureDto, bool IsMigration = false);
 
 internal static class Solution
 {
@@ -85,7 +86,8 @@ internal static class Solution
                 t.FullName!,
                 IsModule: typeof(IModule).IsAssignableFrom(t),
                 IsFeatureDto: t.Namespace?.Contains(".Features.", StringComparison.Ordinal) == true
-                    && (t.Name.EndsWith("Request", StringComparison.Ordinal) || t.Name.EndsWith("Response", StringComparison.Ordinal))))],
+                    && (t.Name.EndsWith("Request", StringComparison.Ordinal) || t.Name.EndsWith("Response", StringComparison.Ordinal)),
+                IsMigration: typeof(Migration).IsAssignableFrom(t)))],
             [.. assembly.GetCustomAttributes<InternalsVisibleToAttribute>().Select(a => a.AssemblyName)]);
     }
 
@@ -163,7 +165,7 @@ public static class Rules
     {
         foreach (var assembly in assemblies.Where(a => a.Part == ModulePart.Implementation))
         {
-            foreach (var type in assembly.ExportedTypes.Where(t => !t.IsModule && !t.IsFeatureDto))
+            foreach (var type in assembly.ExportedTypes.Where(t => !t.IsModule && !t.IsFeatureDto && !t.IsMigration))
                 yield return $"Module {assembly.Module} makes {type.FullName} public. Make it internal, or move it to {assembly.Module}.Contracts.";
 
             if (assembly.ExportedTypes.Count(t => t.IsModule) != 1)
@@ -289,6 +291,19 @@ public sealed class RuleProofTests
         var violation = Assert.Single(Rules.ModuleInternalsStayInternal([orders]));
 
         Assert.Contains("PlaceOrderHandler", violation, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_public_migration_is_allowed()
+    {
+        var orders = new ModuleAssembly("Orders", ModulePart.Implementation, "MyApp.Modules.Orders", [],
+            [
+                new("MyApp.Modules.Orders.OrdersModule", IsModule: true, IsFeatureDto: false),
+                new("MyApp.Modules.Orders.Persistence.Migrations.Initial", IsModule: false, IsFeatureDto: false, IsMigration: true),
+            ],
+            []);
+
+        Assert.Empty(Rules.ModuleInternalsStayInternal([orders]));
     }
 
     private static ModuleProject Project(string module, ModulePart part, string[]? references = null) =>

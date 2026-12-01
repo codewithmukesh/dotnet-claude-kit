@@ -200,7 +200,7 @@ Load these dotnet-agent-kit skills for context:
 dotnet build
 dotnet test
 dotnet test tests/[Module].Tests
-dotnet run --project src/AppHost                      # everything, via Aspire
+aspire run                                            # everything, via Aspire (needs the Aspire CLI)
 
 # Add a migration for one module
 dotnet ef migrations add [Name] \

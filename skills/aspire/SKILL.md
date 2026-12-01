@@ -3,14 +3,14 @@ name: aspire
 description: >
   Aspire (17.x, requires .NET 10) orchestration: AppHost, service defaults,
   resource configuration, service discovery, dashboard. Use for "Aspire",
-  "AppHost", "service defaults", "service discovery", "AddProject",
-  "WithReference". Do NOT use for Dockerfiles or container images (use docker),
+  "AppHost", "service defaults", "service discovery", "AddDotnetProject",
+  "AddProject", "WithReference", "aspire run". Do NOT use for Dockerfiles or container images (use docker),
   CI/CD pipelines (use ci-cd), or OpenTelemetry SDK setup (use opentelemetry).
 ---
 
 # Aspire
 
-Verified against Aspire 17.0.0 (2026-11-17), which requires .NET 10. The product is called just "Aspire" (not ".NET Aspire"); the `aspire` CLI is the primary entry point.
+Verified against Aspire 17.0.0 (2026-11-17), which requires .NET 10. The product is called just "Aspire" (not ".NET Aspire"). The `aspire` CLI is the entry point: a C# AppHost now needs the CLI bundle (ASPIRE013), so start it with `aspire run`, not `dotnet run`.
 
 ## Core Principles
 
@@ -23,8 +23,24 @@ Verified against Aspire 17.0.0 (2026-11-17), which requires .NET 10. The product
 
 ### AppHost Configuration
 
+The AppHost is a plain `Microsoft.NET.Sdk` console project. `Aspire.AppHost.Sdk` and `AddProject<T>` are deprecated in 17.0 (warning ASPIRE012); projects are added by path, so the AppHost has no `ProjectReference` items.
+
+```xml
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.AppHost" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" />
+    <PackageReference Include="Aspire.Hosting.PostgreSQL" />
+  </ItemGroup>
+</Project>
+```
+
 ```csharp
-// AppHost/Program.cs
+// AppHost/AppHost.cs
 var builder = DistributedApplication.CreateBuilder(args);
 
 // Infrastructure resources
@@ -39,17 +55,17 @@ var rabbitmq = builder.AddRabbitMQ("messaging")
     .WithManagementPlugin();
 
 // Application projects
-var api = builder.AddProject<Projects.MyApp_Api>("api")
+var api = builder.AddDotnetProject("api", "../MyApp.Api/MyApp.Api.csproj")
     .WithReference(postgres)
     .WithReference(redis)
     .WithReference(rabbitmq)
     .WithExternalHttpEndpoints();
 
-var worker = builder.AddProject<Projects.MyApp_Worker>("worker")
+var worker = builder.AddDotnetProject("worker", "../MyApp.Worker/MyApp.Worker.csproj")
     .WithReference(postgres)
     .WithReference(rabbitmq);
 
-builder.Build().Run();
+await builder.Build().RunAsync();
 ```
 
 ### Service Defaults
@@ -100,8 +116,8 @@ app.Run();
 
 ```csharp
 // AppHost — configure service references
-var orderApi = builder.AddProject<Projects.OrderApi>("order-api");
-var paymentApi = builder.AddProject<Projects.PaymentApi>("payment-api")
+var orderApi = builder.AddDotnetProject("order-api", "../OrderApi/OrderApi.csproj");
+var paymentApi = builder.AddDotnetProject("payment-api", "../PaymentApi/PaymentApi.csproj")
     .WithReference(orderApi); // paymentApi can discover orderApi
 
 // In PaymentApi — use service discovery
@@ -164,20 +180,20 @@ builder.AddServiceDefaults();
 ### Don't Use APIs Obsoleted in Aspire 17
 
 ```csharp
-// BAD — AddCSharpApp and the Aspire.AppHost.Sdk package are obsolete in 17.0
+// BAD — Aspire.AppHost.Sdk, AddProject<T> and AddCSharpApp are deprecated in 17.0 (ASPIRE012)
 // <Project Sdk="Aspire.AppHost.Sdk/...">
-var app = builder.AddCSharpApp("api", "../MyApp.Api");
+var old = builder.AddProject<Projects.MyApp_Api>("api");
 
-// GOOD — AddProject<T> for project resources; check the Aspire 17 release
-// notes for the current AppHost project setup before scaffolding a new one
-var api = builder.AddProject<Projects.MyApp_Api>("api");
+// GOOD — Microsoft.NET.Sdk AppHost + Aspire.Hosting.Dotnet, projects added by path
+var api = builder.AddDotnetProject("api", "../MyApp.Api/MyApp.Api.csproj");
 ```
 
 ## Decision Guide
 
 | Scenario | Recommendation |
 |----------|---------------|
-| Local dev with multiple services | Aspire AppHost |
+| Local dev with multiple services | Aspire AppHost, started with `aspire run` |
+| Existing AppHost on `Aspire.AppHost.Sdk` | Move to `Microsoft.NET.Sdk` + `AddDotnetProject` when upgrading to 17 |
 | Single-project local dev | `dotnet run` is fine, Aspire optional |
 | Shared service configuration | ServiceDefaults project |
 | Database for local dev | Aspire `AddPostgres()` / `AddSqlServer()` |

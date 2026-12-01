@@ -59,16 +59,18 @@ foreach (var module in host.Services.GetServices<ModuleContext>())
 ```
 
 ```csharp
-// src/AppHost/AppHost.cs
+// src/AppHost/AppHost.cs — Aspire 17: Microsoft.NET.Sdk project, Aspire.Hosting.AppHost + .Dotnet + .PostgreSQL
 var builder = DistributedApplication.CreateBuilder(args);
 var db = builder.AddPostgres("postgres").WithDataVolume().AddDatabase("app");
 
-var migrator = builder.AddProject<Projects.Migrator>("migrator").WithReference(db).WaitFor(db);
-builder.AddProject<Projects.Api>("api").WithReference(db).WaitForCompletion(migrator);
-builder.AddProject<Projects.Worker>("worker").WithReference(db).WaitForCompletion(migrator);
+var migrator = builder.AddDotnetProject("migrator", "../Migrator/Migrator.csproj").WithReference(db).WaitFor(db);
+builder.AddDotnetProject("api", "../Api/Api.csproj").WithReference(db).WaitForCompletion(migrator);
+builder.AddDotnetProject("worker", "../Worker/Worker.csproj").WithReference(db).WaitForCompletion(migrator);
 
-builder.Build().Run();
+await builder.Build().RunAsync();
 ```
+
+`Aspire.AppHost.Sdk` and `AddProject<T>` are deprecated in Aspire 17 (ASPIRE012), so the AppHost has no project references. Start it with `aspire run`; a C# AppHost needs the Aspire CLI (ASPIRE013). The runnable version is `starters/modular-slices/src/AppHost`.
 
 Why three hosts: the API scales with traffic, the worker must not run once per API replica, and migrations must finish before either starts. Running migrations at API start-up races when there are several replicas.
 

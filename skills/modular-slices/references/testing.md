@@ -65,9 +65,13 @@ public sealed class ApiFixture : IAsyncLifetime
 ```csharp
 // tests/Orders.Tests/AssemblyInfo.cs: one fixture for the whole assembly
 [assembly: AssemblyFixture(typeof(ApiFixture))]
+
+// The test classes share that database, so they run one at a time: a reset in one class
+// would otherwise wipe another class's data mid-test.
+[assembly: Xunit.v3.Parallelization(Mode = Xunit.Sdk.ParallelMode.None)]
 ```
 
-One container per assembly keeps the suite fast; each test resets data, not the container. Test projects run in parallel with each other, each with its own container.
+One container per assembly keeps the suite fast; each test resets data, not the container. Classes inside an assembly run one at a time because they share the database. Test projects still run in parallel with each other, each with its own container. Without the attribute, resets race across classes: in the runnable starter, 18 of 28 Orders tests failed that way.
 
 ## The factory and test authentication
 
