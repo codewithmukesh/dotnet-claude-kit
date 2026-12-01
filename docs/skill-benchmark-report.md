@@ -51,13 +51,13 @@ In the tables below, Type is K (knowledge) or W (workflow). References are estim
 | resilience | K | 375 | 3587 | 404 | 2289 (1) | judgement | Polly v8 / Microsoft.Extensions.Http.Resilience. Claude defaults to v7 syntax |
 | modular-slices | K | 289 | 3488 | 439 | 17640 (5) | judgement | Kit-specific module, contracts and outbox rules |
 | architecture-advisor | K | 251 | 3403 | 420 | 13300 (4) | case | Stops Claude defaulting to Clean Architecture |
-| resource-authorization | K | 300 | 3292 | 544 | - | pending | IDOR / object-level checks. Base Claude stops at `RequireAuthorization` |
+| resource-authorization | K | 300 | 3292 | 544 | - | eval 0.33→1.0 | IDOR / object-level checks. Base Claude stops at `RequireAuthorization` |
 | minimal-api | K | 270 | 2856 | 419 | 1538 (1) | eval | TypedResults case. `IEndpoint` discovery is a kit convention |
 | error-handling | K | 260 | 2808 | 380 | - | eval | TypedResults unions 0.63→1.0. ProblemDetails with stable codes |
-| api-hardening | K | 234 | 2764 | 566 | - | pending | `KnownNetworks` is obsolete in .NET 10 (ASPDEPR005), but the docs page still shows it. Covers forwarded-header trust and body limits |
+| api-hardening | K | 234 | 2764 | 566 | - | eval: no lift (1.0/1.0) | `KnownNetworks` is obsolete in .NET 10 (ASPDEPR005), but the docs page still shows it. Covers forwarded-header trust and body limits |
 | testing | K | 334 | 2678 | 419 | 3394 (1) | eval | xUnit v3 + Testcontainers 0.63→1.0. No in-memory database |
 | native-aot | K | 221 | 2607 | 402 | - | case | AOT trimming and source-generation constraints |
-| rate-limiting | K | 224 | 2569 | 553 | - | pending | Per-caller partitions, the default-503 trap, multi-instance limits. Base Claude gives one global window |
+| rate-limiting | K | 224 | 2569 | 553 | - | eval 0.40→1.0 | Per-caller partitions, the default-503 trap, multi-instance limits. Base Claude gives one global window |
 | openapi | K | 301 | 2371 | 398 | 1354 (1) | eval | 0.67–0.83→1.0. Built-in OpenAPI + Scalar, not Swashbuckle |
 | opentelemetry | K | 268 | 2275 | 388 | - | case | `UseOtlpExporter` conflicts, `IMeterFactory` |
 | verify | W | 192 | 2047 | 460 | 8257 (3) | case | route-verify and route-security load it. Its security checks cover .NET 10 specifics |
@@ -112,7 +112,10 @@ These are the README "Does it work?" scores from the 2026-11-28 runs (23 cases, 
 
 Overall the score was 0.57 without the plugin and 0.92–0.95 with it, across two full runs. The session hook is what makes skills load: without it, a skill loaded in about 2 of 36 runs.
 
-**Pending scores.** The three security skills (api-hardening, rate-limiting, resource-authorization) are new in 0.15.0. They have eval cases, but no full-suite score has been published yet. Their HIGH rating is provisional until the scores land.
+**Security skills, scored on 2026-12-01** (full run, 26 cases, overall 0.62 without the plugin and 0.99 with it):
+
+- resource-authorization went from 0.33 to 1.0, and rate-limiting from 0.40 to 1.0. Their HIGH rating holds.
+- api-hardening scored 1.0 with and without the plugin. Current Sonnet already knows `KnownIPNetworks`, HSTS, strict CORS and body limits. Its HIGH rating is not supported by this case, so treat it as MEDIUM until a harder case shows a lift.
 
 **No eval at all:**
 
@@ -166,7 +169,7 @@ The realistic total is about 1,200 tokens when the affected skills load, and abo
 
 ## Recommendations (prioritised)
 
-1. **Score the three security skills.** Run the full suite and add rows to the README EVAL-TABLE. If the without-plugin scores are already close to 1.0, revisit their HIGH rating.
+1. **Find a harder case for api-hardening.** Its first case showed no lift, for example forwarded headers behind a CDN plus a load balancer, or upload limits with antiforgery on a bearer API.
 2. **Add eval cases for the unmeasured HIGH skills:** messaging (Rebus vs the MassTransit licence), aspire, and resilience (Polly v8 syntax).
 3. **Free some room in ef-core** before the next edit. It is at 399 of 400 lines.
 4. **Trim the longest descriptions:** the three security skills, ef-core and code-review (481 characters). Keep the trigger keywords.

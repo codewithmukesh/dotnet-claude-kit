@@ -7,9 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Checked against .NET 10.0.15 (SDK 10.0.404), .NET 11.0.0 (SDK 11.0.100), C# 15, Aspire 17.0.0, EF Core 10.0.15, xUnit v3 4.0.x, Testcontainers 4.17 and Scalar.AspNetCore 3.3.
+Checked against .NET 10.0.15 (SDK 10.0.404), .NET 11.0.0 (SDK 11.0.100), C# 15, Aspire 17.0.0, EF Core 10.0.15, xUnit v3 4.0.x, Testcontainers 4.17 and Scalar.AspNetCore 3.4.
 
 ### Added
+- **Three security skills.**
+  - `resource-authorization` stops users reaching each other's data (IDOR). It covers owner-scoped by-id queries, 404 instead of 403 for another user's row, `AuthorizationHandler<TRequirement, TResource>` for shared access, EF Core 10 named owner/tenant filters, and a test where user A reads user B's order.
+  - `api-hardening` covers HSTS and forwarded headers behind a proxy with `KnownIPNetworks`. The old `KnownNetworks` is obsolete in .NET 10 (ASPDEPR005), but the Microsoft proxy docs page still shows it. The skill also covers strict CORS, request body and upload limits, security headers, and no detailed errors in production.
+  - `rate-limiting` uses the built-in middleware with per-user and per-IP partitions and a strict login policy. Rejections return 429 with `Retry-After`, and it explains that limits multiply with the number of instances behind a load balancer.
+  - Every API was checked against the .NET 10 docs on Microsoft Learn. Per-endpoint `RequestSizeLimit` on minimal APIs and the `IFormFile` antiforgery requirement were also confirmed against Kestrel on .NET 10. The skills' C# blocks are compiled by the sample harness.
+- **A runnable starter** at `starters/modular-slices`, installed with `dotnet new install ./starters/modular-slices` and `dotnet new cwm-modular-slices`. It is the solution the `modular-slices` references describe, built and tested:
+  - .NET 10 with a `.slnx` solution, central package management and warnings as errors.
+  - Two modules, Catalog and Orders, which talk through public contracts and a per-module outbox.
+  - Minimal APIs with `TypedResults` + ProblemDetails, EF Core 10 on PostgreSQL, and built-in OpenAPI + Scalar.
+  - Owner-scoped orders, rate limiting and forwarded headers.
+  - xUnit v3 + Testcontainers integration tests and architecture tests, 35 tests in all.
+  - An Aspire 17 AppHost, a Dockerfile, GitHub Actions CI, a `CLAUDE.md`, and the 8 rules in `.claude/rules/`. `.github/scripts/sync_starter.py` keeps those rules in step with the kit's.
+  - `.github/workflows/starter.yml` installs the template, generates `Acme.Shop`, builds it with warnings as errors and runs every test. It also packs a template package, but never publishes it. The starter is free.
+- **Rebus** in the messaging skill and package recommendations, as the MIT-licensed service bus next to MassTransit, which needs a commercial licence from v9.
+- **Three eval cases** for the security skills, with deterministic regex graders and two strict rubrics. The suite now has 26 cases.
+  - In the 2026-12-01 full run on Sonnet (2 runs per arm, $6.81), resource-authorization went from 0.33 to 1.0 and rate-limiting from 0.40 to 1.0.
+  - api-hardening scored 1.0 with and without the plugin, because current Sonnet already knows `KnownIPNetworks` and HSTS. It stays as a regression check.
+  - Overall the suite scores 0.99 with the plugin against 0.62 without (quality cases alone: 0.99 against 0.79).
+- **CI guards.** The docs count check now also reads "Skills (N)" headings, knowledge-skill and workflow counts, `AGENTS.md` and `docs/reference.md`. A new step fails if Wolverine is named anywhere outside the one "not recommended" line.
 - **Works alongside superpowers.** When the superpowers plugin is enabled in user or project settings, the session hook adds a short rule: superpowers owns process (brainstorming, plans, the TDD loop, debugging, review requests), and the kit owns .NET knowledge and its own commands. In headless side-by-side sessions without the rule, a planning request loaded both superpowers' brainstorming and the kit's `spec` in 1 of 3 runs; with the rule, no session loaded both. `CWM_SUPERPOWERS=off` disables it.
 - **`/doctor`** checks the kit itself and prints one table with fixes: the .NET 10 SDK, `dotnet dnx`, bash for the hooks (Git for Windows), whether the navigator loaded the solution, CLAUDE.md and rules, leftover `dotnet-claude-kit` installs (which stop updating and double every hook), and which `CWM_*` switches are set. Read-only. Run it after installing or before filing a bug.
 - **Routing evals on pull requests** (`.github/workflows/evals-pr.yml`). Any PR touching skills, agents, hooks, rules or evals runs the 8 routing cases once each without a baseline (about $0.70), and fails when a workflow skill stops loading for its usual request. Skips with a notice when there is no `ANTHROPIC_API_KEY` secret, which includes fork PRs.
@@ -50,6 +69,16 @@ Checked against .NET 10.0.15 (SDK 10.0.404), .NET 11.0.0 (SDK 11.0.100), C# 15, 
   - Recursive deletes of `~/.nuget`, `~/.dotnet`, `~/.templateengine` and `~/.local/share/NuGet`, with or without `-f`. `rm -rf ~/.dotnet/bin` was previously allowed outright, since the target ends in `bin`
 
 ### Changed
+- **`/verify security` has 7 layers instead of 6.**
+  - Object-level authorization (IDOR) joins the auth layer.
+  - The CORS layer becomes "transport and hardening": forwarded-headers trust, HSTS, detailed errors, body limits and security headers.
+  - A new rate-limiting layer is added.
+  - The code reviewer checks the same things, and `security.md` gains three rules.
+- **Aspire 17 AppHosts** in the `aspire` skill, the modular-slices hosts reference, the knowledge docs and the modular-monolith template.
+  - They now use a `Microsoft.NET.Sdk` project with `Aspire.Hosting.Dotnet`, add projects by path with `AddDotnetProject`, and start with `aspire run`.
+  - `Aspire.AppHost.Sdk`, `AddProject<T>` and `AddCSharpApp` are deprecated in 17.0 (ASPIRE012).
+- **Rate limiting moved into its own skill.** `minimal-api` and `resilience` point to `rate-limiting` instead of carrying their own snippets, so routing doesn't split between three skills.
+- **`docs/skill-benchmark-report.md` is regenerated** for the current 37 skills. It replaces the March snapshot of 47 skills, which praised Wolverine. Ratings are backed by eval scores where they exist.
 - **The format hook stops at the repository root** when looking for a project, and lists directories with a glob instead of `find`. Walking up through a large folder such as a busy `%TEMP%` took tens of seconds in Git Bash.
 - **Formatting runs once per turn, not after every edit.** `post-edit-format.sh` now only queues the edited `.cs` file (milliseconds) and a new Stop hook, `stop-format.sh`, formats the turn's files with one `dotnet format` (or CSharpier) call per project. Each per-edit format took about 4 s, so a 15-edit turn waited about a minute; now it waits about 6 s once. `CWM_POST_EDIT_FORMAT=edit` restores per-edit formatting, `=off` still disables it. The shared logic is in `hooks/format-lib.sh` and works on the bash 3.2 macOS ships.
 - **`/dotnet-init` and `/doctor` are slash-only** (`disable-model-invocation`), like `/wrap-up`: you type them, and their descriptions are no longer loaded into every session. `check_budgets.py` reports always-loaded cost without slash-only skills (13.7k characters for the 31 model-loadable skills and 3 agents), and the router snippet lists them as typed commands.
@@ -193,6 +222,14 @@ Measured on a 39-project, 3,750-document solution (warm workspace, second call):
 - **Dependent projects saw stale compilations after an edit.** The custom compilation LRU evicted only the edited project, so projects referencing it kept the previous snapshot's compilation and reported stale diagnostics and symbols. The cache bounded no memory anyway (Roslyn keeps compilations alive through the `Solution`), so it is removed and compilations come straight from the current snapshot
 
 ### Fixed
+- **Skill counts.**
+  - The README said "Skills (33)" and the shorthand guide "Skills (33 total)", while the other docs said 34.
+  - The shorthand guide was also missing `/doctor`.
+  - The kit now has 37 skills: 26 knowledge and 11 workflows.
+- **`authentication` taught Program.cs group wiring** (`app.MapGroup(...).MapAdminEndpoints()`), which the architecture rule forbids. Endpoints are now protected inside their `IEndpoint`.
+- **modular-slices references.**
+  - The internals-stay-internal architecture rule flagged EF Core migrations, which are generated `public`.
+  - Test classes sharing one database raced on resets unless in-assembly parallelization was turned off. Both were found by building the starter.
 - **The Roslyn navigator on NuGet fell behind the source** (#41) — publishing was a manual `workflow_dispatch` with a typed-in version, so 0.9 to 0.12 were never released and `dotnet tool install -g CWM.RoslynNavigator` still installed 0.8.0. The workflow now runs when the csproj `<Version>` changes on `main` and publishes any version NuGet.org does not have yet; the csproj is the only place the version lives. Navigator releases are tagged `roslyn-navigator-v*` so they no longer share the `v*` tags of kit releases
 - **`hooks/pre-bash-guard.sh` now matches command words, not command text** — the guard grepped the raw command string, so it blocked commands that merely *mentioned* a destructive one: a `grep` searching for `rm -rf`, a `#` comment describing an old cleanup, `git log --grep='git reset --hard'`, `echo`ing docs about force push, and any heredoc script body containing the phrase. It now splits the command on `;`, `&&`, `||`, `|`, newlines and grouping, and matches only each segment's command word — taken after stripping `VAR=value` assignments, `sudo`/`env`/`command`/`nohup`, and any leading path, so `/bin/rm` still reads as `rm`
   - Quoted strings, comments, and heredoc bodies are data and never trigger a rule

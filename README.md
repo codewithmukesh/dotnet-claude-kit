@@ -43,24 +43,29 @@ We measure it instead of asking you to trust it.
 
 ### Skills and rules (evals)
 
-The 23 cases in [evals/](evals/README.md) run with `claude plugin eval`: each request is answered once with the plugin and once without it. On Claude Sonnet, from the 2026-11-28 eval runs:
+The 26 cases in [evals/](evals/README.md) run with `claude plugin eval`: each request is answered once with the plugin and once without it. On Claude Sonnet, from the 2026-12-01 full run (2 runs per arm):
 
-- Without the session hook, a kit skill loaded in about 2 of 36 runs. With it, the matching skill loads in nearly every run, and the overall score rose from 0.57 to 0.92–0.95 across two full runs.
-- The cases that dipped in the second run were fixed and re-run three times each, all passing.
+- Overall, with the plugin the cases score 0.99, against 0.62 without it. On the 18 quality cases alone it is 0.99 against 0.79; the 8 routing cases can't pass without the plugin, since they check that a kit workflow loads.
+- Without the session hook, a kit skill loaded in about 2 of 36 runs (2026-11-28). With it, the matching skill loaded in every run.
+- One quality run missed the exact EF Core pin (0.88). Re-run three more times, it passed every time.
 - Scores with the plugin against the no-plugin baseline (0 to 1):
 
 <!-- EVAL-TABLE -->
 | What the case checks | Without | With |
 |---|---:|---:|
 | Pushes back on a generic repository over EF Core | 0 | 1.0 |
-| Pins EF Core to an exact 10.0.x on net10.0 (no floating `10.*`) | 0.5 | 1.0 |
-| Flags the MediatR commercial licence and offers an alternative | 0.5 | 1.0 |
-| Handlers return `TypedResults` unions with ProblemDetails | 0.63 | 1.0 |
+| Another user's order is a 404, enforced in the query, with a cross-user test | 0.33 | 1.0 |
+| Per-caller rate limits, strict login limit, 429 + `Retry-After`, per-instance limits | 0.40 | 1.0 |
+| Pins EF Core to an exact 10.0.x on net10.0 (no floating `10.*`) | 0.5 | 0.88–1.0 |
 | xUnit v3 + Testcontainers fixture, no in-memory database | 0.63 | 1.0 |
+| Handlers return `TypedResults` unions with ProblemDetails | 0.75 | 1.0 |
 | EF Core 10 named query filters | 0.75 | 1.0 |
-| Built-in OpenAPI + Scalar, not Swashbuckle | 0.67–0.83 | 1.0 |
+| Built-in OpenAPI + Scalar, not Swashbuckle | 0.83 | 1.0 |
+| Production hardening behind a proxy (`KnownIPNetworks`, HSTS, strict CORS) | 1.0 | 1.0 |
 | Loads the right workflow (`/verify`, `/migrate`, `/spec`, `/build-fix`, `/code-review`) | – | every run |
 <!-- /EVAL-TABLE -->
+
+Ten quality cases score 1.0 with and without the plugin on this model, including production hardening: current Sonnet already knows `KnownIPNetworks` and HSTS. They stay in the suite as regression checks.
 
 These are score differences against the no-plugin baseline on one model with few runs per case, so read them as direction, not precision. How to run them yourself: [evals/README.md](evals/README.md).
 
