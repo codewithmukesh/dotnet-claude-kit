@@ -141,6 +141,26 @@ Hooks run on their own (declared in [hooks/hooks.json](hooks/hooks.json), docume
 
 Drop-in `CLAUDE.md` files if you prefer to copy one by hand instead of running `/dotnet-init`: [web-api](templates/web-api/), [modular-monolith](templates/modular-monolith/) (the default for business apps), [blazor-app](templates/blazor-app/), [worker-service](templates/worker-service/), [class-library](templates/class-library/), [console-cli](templates/console-cli/) and [desktop-app](templates/desktop-app/).
 
+## Runnable starter
+
+[`starters/modular-slices`](starters/modular-slices/) is a complete solution in the kit's default architecture, installable with `dotnet new`. It contains:
+
+- **Two modules:** Catalog and Orders, which talk through public contracts and a per-module outbox.
+- **Web API:** minimal APIs with `TypedResults` + ProblemDetails, EF Core 10 on PostgreSQL, and built-in OpenAPI + Scalar.
+- **Security:** owner-scoped orders (another user's order is a 404), rate limiting, and forwarded headers.
+- **Tests:** xUnit v3 + Testcontainers integration tests, plus architecture tests for module boundaries.
+- **Hosting and CI:** an Aspire 17 AppHost, a Dockerfile and GitHub Actions CI.
+- **Claude setup:** a `CLAUDE.md` and the 8 rules in `.claude/rules/`.
+
+```bash
+dotnet new install ./starters/modular-slices      # from a clone of this repo
+dotnet new cwm-modular-slices -n Acme.Shop
+cd Acme.Shop && dotnet test --solution Acme.Shop.slnx   # Docker running for Testcontainers
+aspire run                                        # Postgres, Migrator, Api and Worker
+```
+
+CI installs the template, generates a project under a new name, builds it with warnings as errors and runs every test on each change.
+
 ## Other agents
 
 Claude Code is the primary target: it is the only one the evals, hook tests and session hook cover. The repo also ships config for Cursor (`.cursor/rules/dotnet-rules.md`, generated from the rules), Codex CLI (`.codex/AGENTS.md`), OpenCode (`opencode.json`) and Kimi Code (`.kimi-plugin/plugin.json`). These get the same skills and rules, and CI checks that their counts and versions match, but nobody tests them end to end; reports and fixes from their users are welcome. Details and the APM route are in [docs/reference.md](docs/reference.md#other-ai-coding-tools).
