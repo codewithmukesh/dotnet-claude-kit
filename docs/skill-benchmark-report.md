@@ -1,243 +1,174 @@
 # Skill Benchmark Report
 
-> **Point-in-time snapshot** — generated 2026-03-06, before the v0.8.0 commands→skills consolidation. Several skills analyzed here were since merged or renamed (e.g. autonomous-loops → build-fix, verification-loop → verify, scaffolding → scaffold); see the README for the current set. Kept for methodology and historical reference. Later consolidations also merged or removed skills it names (scalar, serilog, api-versioning, project-structure and others); see the CHANGELOG migration table for the current mapping.
+> Replaces the 2026-03-06 snapshot (47 skills). Generated 2026-12-01 for dotnet-agent-kit 0.15.0: 37 skills (26 knowledge, 11 workflow).
 
-> Generated: 2026-03-06 | Skills analyzed: 47 | Total estimated tokens: ~91,700
+## Executive summary
 
-## Executive Summary
+- **Structure.** All 37 skills pass the structural budget check (`python3 .github/scripts/check_budgets.py`). Every knowledge skill has Core Principles, Patterns, Anti-patterns and a Decision Guide. Every workflow skill has What, When, How, Example and Related.
+- **Value-add.** Measured against Claude's base knowledge, 18 skills rate HIGH, 12 MEDIUM and 7 LOW. Only 7 README eval cases have published scores, and they back ef-core, openapi, error-handling, minimal-api, testing, migrate and architecture-advisor. Every other rating is marked `case` (an eval case exists but has no published score) or `judgement`.
+- **Size.**
+  - SKILL.md files total 8,679 lines, about 87,100 tokens (chars/4).
+  - On-demand `references/` add about 66,900 tokens across 37 files. They load only when a skill asks for them.
+  - Always-loaded descriptions are 14,848 characters. Including agents it is 15,438, about 3,860 tokens.
+- **Contradictions.** Two samples contradicted the current rules, one in authentication and one in resilience. Both were fixed in 0.15.0. No skill recommends Wolverine or the repository pattern. Swashbuckle and `DateTime.Now` appear only in BAD examples or as detection targets.
+- **March problems.** The issues the March report raised no longer exist, because those skills were merged or rewritten. That covers clean-architecture endpoint wiring, logging/OpenTelemetry duplication and the duplicated project-setup migration text.
 
-All 47 skills are **structurally compliant** — every one has YAML frontmatter, Core Principles, Patterns, Anti-patterns (BAD/GOOD), and Decision Guide tables. The format is consistent and well-executed across the board.
+## Method and limits
 
-However, the skills vary dramatically in **value-add over Claude's base knowledge**:
-- **16 skills** are HIGH value-add (Claude would produce significantly worse output without them)
-- **18 skills** are MEDIUM value-add (useful guardrails and opinionated defaults)
-- **13 skills** are LOW value-add (high overlap with Claude's training data)
+| Item | How measured |
+|---|---|
+| Lines / tokens | Line count and chars/4 of SKILL.md. References counted separately. |
+| Description cost | Characters of the frontmatter `description`, the always-loaded part. |
+| Compliance | Heading checks by script plus `check_budgets.py`. Knowledge ≤400 lines, workflow ≤200. |
+| Value-add | Judgement unless Evidence says `eval` (score in the README EVAL-TABLE) or `case` (case in `evals/cases/`, no published score). Case-to-skill mapping is inferred from case names. |
+| Overlap | `grep` across `skills/` for the conflicts listed under Cross-skill findings. |
 
-**Key findings:**
-1. ~12,000 tokens could be saved through deduplication and trimming without losing value
-2. 3 cross-skill inconsistencies found (endpoint wiring pattern conflicts)
-3. Meta/workflow skills average 25% more tokens but carry less unique information than technical skills
-4. The most impactful skills are the ones covering post-training-data APIs (.NET 10, Polly v8, Wolverine, HybridCache)
+Token counts are estimates, not tokenizer output. Eval scores come from one model with few runs per case, so read them as direction, not precision. Sizes were measured before the two 0.15.0 fixes; resilience and authentication are slightly smaller now.
 
----
+## Size summary
 
-## Master Ranking Table
+| Group | Skills | Lines | ~Tokens | Largest SKILL.md (~tokens) |
+|---|---:|---:|---:|---|
+| Knowledge | 26 | 6,881 | ~68,100 | ef-core 3,916 |
+| Workflow | 11 | 1,798 | ~19,000 | spec 2,257 |
+| Tier HIGH | 18 | 4,803 | ~49,300 | |
+| Tier MEDIUM | 12 | 2,504 | ~26,500 | |
+| Tier LOW | 7 | 1,372 | ~11,400 | |
 
-Skills ranked by **value-per-token** (combining value-add and information density against token cost).
+Skills near a limit:
 
-### Tier 1: Essential — HIGH Value, LOW Overlap
+- **Knowledge skills:** ef-core 399/400 lines, console-cli 334, testing 334.
+- **Workflow skills:** spec 195/200, migrate 193, verify 192, dotnet-init 191.
 
-These skills fundamentally change Claude's output quality. Worth every token.
+In the tables below, Type is K (knowledge) or W (workflow). References are estimated tokens and file count.
 
-| # | Skill | Lines | Est. Tokens | Density | Claude Overlap | Key Value |
-|---|-------|-------|-------------|---------|----------------|-----------|
-| 1 | **openapi** | 287 | ~2,060 | HIGH | LOW | Prevents Swashbuckle; .NET 10 built-in OpenAPI transformers |
-| 2 | **opentelemetry** | 271 | ~1,217 | HIGH | LOW | UseOtlpExporter() conflicts, IMeterFactory, TagList perf |
-| 3 | **container-publish** | 235 | ~1,150 | HIGH | LOW | SDK container publishing, deprecated property names, chiseled variants |
-| 4 | **messaging** | 297 | ~1,573 | HIGH | LOW | Wolverine patterns, outbox, sagas — minimal training data |
-| 5 | **caching** | 210 | ~1,530 | HIGH | LOW-MED | HybridCache (.NET 9+), stampede protection, tag-based eviction |
-| 6 | **architecture-advisor** | 249 | ~1,929 | HIGH | LOW | 16-question questionnaire prevents "default to Clean Arch" |
-| 7 | **instinct-system** | 323 | ~2,742 | HIGH | LOW | Novel confidence-scoring learning framework |
-| 8 | **health-check** | 320 | ~2,571 | HIGH | LOW | 8-dimension grading rubric with MCP tool mapping |
-| 9 | **autonomous-loops** | 393 | ~3,525 | HIGH | LOW | Bounded iteration protocol, regression guards |
-| 10 | **resilience** | 389 | ~1,909 | HIGH | LOW-MED | Polly v8 API (Claude defaults to v7), hedging, keyed services |
-| 11 | **scalar** | 259 | ~1,810 | MED | LOW | Scalar replaces Swagger UI; proxy security, auth prefill |
-| 12 | **de-sloppify** | 277 | ~2,210 | HIGH | LOW | Ordered cleanup pipeline with dead code safety checks |
-| 13 | **ddd** | 346 | ~2,727 | HIGH | MED | ComplexProperty, Guid.CreateVersion7(), domain event dispatch |
-| 14 | **scaffolding** | 398 | ~3,325 | HIGH | LOW-MED | Mandatory 9-item checklist, 4-architecture scaffold templates |
-| 15 | **code-review-workflow** | 233 | ~1,637 | MED | LOW | MCP tool orchestration for automated code review |
-| 16 | **error-handling** | 254 | ~1,189 | HIGH | MED | ValidationFilter<T>, typed Error hierarchy, Result impl |
+## Tier 1: HIGH value-add (18)
 
-### Tier 2: Valuable — MEDIUM Value, Moderate Overlap
+| Skill | Type | Lines | ~Tokens | Desc chars | References | Evidence | Why |
+|---|---|---:|---:|---:|---:|---|---|
+| ef-core | K | 400 | 3916 | 509 | 2949 (1) | eval | Three cases: named filters 0.75→1.0, exact 10.0.x pin 0.5→1.0, repository pushback 0→1.0 |
+| messaging | K | 321 | 3718 | 406 | - | judgement | Built-in outbox, Rebus (MIT), the MassTransit v9 licence trap. Training data is thin here |
+| resilience | K | 375 | 3587 | 404 | 2289 (1) | judgement | Polly v8 / Microsoft.Extensions.Http.Resilience. Claude defaults to v7 syntax |
+| modular-slices | K | 289 | 3488 | 439 | 17640 (5) | judgement | Kit-specific module, contracts and outbox rules |
+| architecture-advisor | K | 251 | 3403 | 420 | 13300 (4) | case | Stops Claude defaulting to Clean Architecture |
+| resource-authorization | K | 300 | 3292 | 544 | - | pending | IDOR / object-level checks. Base Claude stops at `RequireAuthorization` |
+| minimal-api | K | 270 | 2856 | 419 | 1538 (1) | eval | TypedResults case. `IEndpoint` discovery is a kit convention |
+| error-handling | K | 260 | 2808 | 380 | - | eval | TypedResults unions 0.63→1.0. ProblemDetails with stable codes |
+| api-hardening | K | 234 | 2764 | 566 | - | pending | `KnownNetworks` is obsolete in .NET 10 (ASPDEPR005), but the docs page still shows it. Covers forwarded-header trust and body limits |
+| testing | K | 334 | 2678 | 419 | 3394 (1) | eval | xUnit v3 + Testcontainers 0.63→1.0. No in-memory database |
+| native-aot | K | 221 | 2607 | 402 | - | case | AOT trimming and source-generation constraints |
+| rate-limiting | K | 224 | 2569 | 553 | - | pending | Per-caller partitions, the default-503 trap, multi-instance limits. Base Claude gives one global window |
+| openapi | K | 301 | 2371 | 398 | 1354 (1) | eval | 0.67–0.83→1.0. Built-in OpenAPI + Scalar, not Swashbuckle |
+| opentelemetry | K | 268 | 2275 | 388 | - | case | `UseOtlpExporter` conflicts, `IMeterFactory` |
+| verify | W | 192 | 2047 | 460 | 8257 (3) | case | route-verify and route-security load it. Its security checks cover .NET 10 specifics |
+| migrate | W | 193 | 1877 | 394 | 1244 (1) | case | Licence traps (MediatR, AutoMapper, MassTransit) and exact-version pinning |
+| aspire | K | 187 | 1616 | 366 | - | judgement | AppHost and service-discovery APIs post-date training |
+| caching | K | 183 | 1425 | 367 | - | case | HybridCache, which post-dates training |
 
-Useful guardrails and opinionated defaults. Worth loading for relevant tasks.
+## Tier 2: MEDIUM value-add (12)
 
-| # | Skill | Lines | Est. Tokens | Density | Claude Overlap | Key Value |
-|---|-------|-------|-------------|---------|----------------|-----------|
-| 17 | **ef-core** | 309 | ~1,298 | HIGH | MED | No-repository stance, ExecuteUpdate/Delete, interceptors |
-| 18 | **testing** | 334 | ~1,359 | HIGH | MED | Testcontainers fixture, FakeTimeProvider, Verify snapshots |
-| 19 | **vertical-slice** | 297 | ~2,595 | HIGH | MED | 3-handler comparison (Mediator/Wolverine/Raw) |
-| 20 | **serilog** | 278 | ~2,100 | HIGH | MED | AddSerilog() vs UseSerilog(), OTLP sink, two-stage bootstrap |
-| 21 | **httpclient-factory** | 258 | ~1,970 | HIGH | MED | Keyed clients (.NET 10), resilience handler defaults table |
-| 22 | **minimal-api** | 318 | ~2,725 | HIGH | MED-HIGH | IEndpointGroup auto-discovery pattern (custom convention) |
-| 23 | **migration-workflow** | 284 | ~1,853 | HIGH | MED | Data loss migration pattern, NuGet update strategy |
-| 24 | **verification-loop** | 265 | ~2,054 | HIGH | MED | 7-phase pipeline with short-circuit logic |
-| 25 | **80-20-review** | 276 | ~2,177 | HIGH | MED | Top 10 .NET batch review checklist, blast radius scoring |
-| 26 | **security-scan** | 400 | ~2,711 | HIGH | MED | 6-layer security pipeline, OWASP-mapped patterns |
-| 27 | **convention-learner** | 272 | ~2,330 | MED | MED | MCP-integrated detection workflow |
-| 28 | **self-correction-loop** | 218 | ~1,940 | MED | MED | Generalization methodology, audit protocol |
-| 29 | **aspire** | 212 | ~1,596 | MED | LOW | Service discovery URIs, AppHost wiring (newer API) |
-| 30 | **session-management** | 369 | ~2,752 | MED | MED | .NET solution detection, multi-developer handoff |
-| 31 | **clean-architecture** | 359 | ~3,060 | HIGH | MED-HIGH | IAppDbContext-over-repository stance |
-| 32 | **learning-log** | 254 | ~2,035 | MED | MED-HIGH | 6-category taxonomy, log vs memory vs handoff distinction |
-| 33 | **project-setup** | 282 | ~1,846 | MED | MED | Health check grading, MCP orchestration |
+| Skill | Type | Lines | ~Tokens | Desc chars | References | Evidence | Why |
+|---|---|---:|---:|---:|---:|---|---|
+| instinct-system | K | 278 | 3464 | 398 | 2366 (1) | judgement | Kit-specific learning framework. No eval, and large for its value |
+| console-cli | K | 334 | 3386 | 384 | - | judgement | The System.CommandLine 2.x API changed recently. The rest is well known |
+| desktop-mvvm | K | 322 | 3263 | 347 | 3529 (1) | case | Avalonia and WPF MVVM |
+| spec | W | 195 | 2257 | 398 | - | case | route-spec confirms it loads. Spec-first process |
+| logging | K | 211 | 2168 | 404 | 2332 (1) | judgement | Defaults are well known. The value is the Warning default and `AddSerilog` guidance |
+| dotnet-init | W | 191 | 2015 | 179 | - | judgement | Setup flow, used once per project |
+| scaffold | W | 132 | 1906 | 439 | 3860 (1) | judgement | Checklist across four architectures. Its value is process, not API knowledge |
+| authentication | K | 230 | 1905 | 456 | - | judgement | Policy setup is partly known, JWT basics well known |
+| build-fix | W | 159 | 1750 | 411 | - | case | route-build-fix confirms it loads. Bounded fix loop |
+| code-review | W | 170 | 1664 | 481 | - | case | Two routing cases. Orchestrates the MCP tools |
+| tdd | W | 166 | 1398 | 395 | - | judgement | The method is well known. The MCP and Testcontainers hooks add some value |
+| de-sloppify | W | 116 | 1274 | 414 | 1191 (1) | judgement | Ordered cleanup with dead-code safety checks |
 
-### Tier 3: Low Priority — HIGH Overlap with Claude's Training Data
+## Tier 3: LOW value-add (7)
 
-Claude already knows most of this. Load only when you need the opinionated defaults.
+| Skill | Type | Lines | ~Tokens | Desc chars | References | Evidence | Why |
+|---|---|---:|---:|---:|---:|---|---|
+| modern-csharp | K | 255 | 2242 | 418 | - | judgement | Only the C# 14 `field` keyword and extension members are new |
+| docker | K | 239 | 2008 | 394 | 1695 (1) | judgement | Mostly well known. Adds chiseled images and `.slnx` restore notes |
+| dependency-injection | K | 181 | 1526 | 392 | - | judgement | Only keyed services is new |
+| wrap-up | W | 144 | 1521 | 179 | - | judgement | Handoff template. Claude Code has built-in compaction |
+| configuration | K | 197 | 1417 | 391 | - | judgement | The options pattern is well known. `ValidateOnStart` is the main extra |
+| ci-cd | K | 216 | 1374 | 348 | - | judgement | Mostly well known. Adds .NET 10 pins and the format check |
+| doctor | W | 140 | 1274 | 186 | - | judgement | Environment check. Low token cost, narrow use |
 
-| # | Skill | Lines | Est. Tokens | Density | Claude Overlap | Key Value |
-|---|-------|-------|-------------|---------|----------------|-----------|
-| 34 | **modern-csharp** | 316 | ~1,625 | HIGH | HIGH | Only `field` keyword + extension members are novel (C# 14) |
-| 35 | **configuration** | 232 | ~1,729 | MED-HIGH | MED-HIGH | ValidateOnStart() is the main differentiator |
-| 36 | **authentication** | 235 | ~1,796 | MED | HIGH | AddAuthorizationBuilder() fluent API is the main new bit |
-| 37 | **logging** | 206 | ~861 | MED | MED | 45 lines duplicate the opentelemetry skill |
-| 38 | **dependency-injection** | 211 | ~930 | MED | HIGH | Keyed services is the only novel pattern |
-| 39 | **docker** | 218 | ~899 | MED | HIGH | .slnx-based restore is the only novel pattern |
-| 40 | **ci-cd** | 239 | ~1,729 | MED | HIGH | .NET 10 version pin + format check step only |
-| 41 | **project-structure** | 224 | ~1,795 | MED | HIGH | .slnx format and .NET 10 version pins only |
-| 42 | **api-versioning** | 158 | ~1,397 | HIGH | MED | NewApiVersionSet builder API specifics |
-| 43 | **model-selection** | 246 | ~2,073 | MED | HIGH | Only CLI commands (/model, /fast) are novel |
-| 44 | **workflow-mastery** | 277 | ~2,008 | MED | HIGH | .claude/settings.json hook config is the main value |
-| 45 | **wrap-up-ritual** | 246 | ~1,995 | MED | MED-HIGH | Handoff template structure is the main value |
-| 46 | **split-memory** | 285 | ~2,195 | MED | HIGH | Precedence rules and 300-line threshold heuristic |
-| 47 | **context-discipline** | 260 | ~2,220 | MED | HIGH | MCP tool cost estimates (30-150 vs 500-2000+ tokens) |
+LOW does not mean remove. These skills are small (about 1,600 tokens each on average) and load only on a match. They carry kit conventions such as `TimeProvider` and no repository. Their only always-loaded cost is the description line.
 
----
+## Evidence from the eval suite
 
-## Token Budget Analysis
+These are the README "Does it work?" scores from the 2026-11-28 runs (23 cases, Claude Sonnet):
 
-| Category | Skills | Total Lines | Est. Tokens | Avg Tokens/Skill |
-|----------|--------|-------------|-------------|------------------|
-| Tier 1 (Essential) | 16 | 4,731 | ~34,174 | ~2,136 |
-| Tier 2 (Valuable) | 17 | 4,864 | ~36,291 | ~2,135 |
-| Tier 3 (Low Priority) | 14 | 3,373 | ~23,252 | ~1,661 |
-| **TOTAL** | **47** | **12,968** | **~93,717** | **~1,994** |
+| Case | Skill(s) | Without | With |
+|---|---|---:|---:|
+| Repository pushback | ef-core | 0 | 1.0 |
+| Exact EF Core 10.0.x pin | ef-core, migrate | 0.5 | 1.0 |
+| MediatR licence | migrate, architecture-advisor | 0.5 | 1.0 |
+| TypedResults unions | error-handling, minimal-api | 0.63 | 1.0 |
+| xUnit v3 + Testcontainers | testing | 0.63 | 1.0 |
+| EF Core 10 named filters | ef-core | 0.75 | 1.0 |
+| Built-in OpenAPI + Scalar | openapi | 0.67–0.83 | 1.0 |
 
-### By Skill Type
+Overall the score was 0.57 without the plugin and 0.92–0.95 with it, across two full runs. The session hook is what makes skills load: without it, a skill loaded in about 2 of 36 runs.
 
-| Type | Count | Avg Tokens | Avg Density | Avg Overlap |
-|------|-------|-----------|-------------|-------------|
-| .NET Technical (code-heavy) | 27 | ~1,820 | HIGH | MED |
-| Meta/Workflow (process-heavy) | 14 | ~2,270 | MED | MED-HIGH |
-| Hybrid (MCP + process) | 6 | ~2,180 | HIGH | LOW-MED |
+**Pending scores.** The three security skills (api-hardening, rate-limiting, resource-authorization) are new in 0.15.0. They have eval cases, but no full-suite score has been published yet. Their HIGH rating is provisional until the scores land.
 
-**Observation:** Meta/workflow skills average **25% more tokens** than technical skills but carry **less unique information per token**. The hybrid skills (code-review-workflow, de-sloppify, health-check, security-scan, verification-loop, 80-20-review) that combine MCP tool orchestration with .NET knowledge are the best-optimized category.
+**No eval at all:**
 
----
+- **Knowledge skills:** aspire, messaging, modular-slices (it has a routing case only), instinct-system, authentication, logging, configuration, docker, ci-cd, dependency-injection, modern-csharp, console-cli.
+- **Workflow skills:** scaffold, de-sloppify, tdd, dotnet-init, doctor, wrap-up.
 
-## Critical Issues Found
+## Cross-skill findings
 
-### 1. Cross-Skill Inconsistency: Endpoint Wiring
+| # | Finding | Location (before the fix) | Status |
+|---|---|---|---|
+| 1 | A sample wired endpoints per resource with `app.MapGroup("/api/admin")...MapAdminEndpoints()`. The architecture rule and `minimal-api` both name this as the pattern to avoid. | skills/authentication/SKILL.md:123-126 | Fixed in 0.15.0. Endpoints are now protected inside their `IEndpoint`, and module-wide policies go on the module group. |
+| 2 | Rate limiting was taught twice. The `resilience` sample used one global fixed window with no per-caller partitions. It never set `RejectionStatusCode` to 429, so the 503 default stayed, and it mapped an endpoint inline. | skills/resilience/SKILL.md:198-227, 373 | Fixed in 0.15.0. The section now points to `rate-limiting`. |
 
-The `clean-architecture` skill (lines 227-254) uses a manual `MapOrders()` extension method pattern, which **directly contradicts** the `IEndpointGroup` auto-discovery pattern mandated by:
-- `minimal-api` skill
-- `architecture.md` rule
-- `scaffolding` skill
+Checked, no conflict found:
 
-**Fix:** Update `clean-architecture` to use `IEndpointGroup`.
+| Topic | Result |
+|---|---|
+| Wolverine | None in skills, agents, templates, rules or README. One mention in `knowledge/dotnet-whats-new.md:97` says it is not recommended. CI now guards this. |
+| Swashbuckle | Only in the openapi anti-pattern block and its description. |
+| Repository pattern | No `IRepository` or `IUnitOfWork` anywhere. `ProductRepository.cs` appears once, in a BAD file listing. |
+| `DateTime.Now` | Only in BAD examples and as a detection target. |
+| Mediator / `ISender` | Only in BAD blocks, and as the opt-in MIT Mediator library with a stated reason. |
+| `IEndpointGroup` | Only as BAD, or as "keep it in an existing codebase". |
+| MassTransit | The v9 commercial licence is stated consistently in messaging, migrate and the packages rule. Rebus is the MIT alternative. |
+| authentication vs resource-authorization | Both descriptions state the boundary. Authentication covers who the caller is; resource-authorization covers per-row checks. |
+| Rate limiting ownership | `minimal-api` and `resilience` both point to `rate-limiting`. |
+| Rules budget | 238/600 lines, matching CLAUDE.md. |
 
-### 2. Cross-Skill Duplication: Migration Workflow
+## Token optimisation opportunities
 
-The migration workflow appears in **both**:
-- `project-setup/SKILL.md` (lines 146-204, ~60 lines)
-- `migration-workflow/SKILL.md` (canonical)
+| Action | Where | Saves |
+|---|---|---|
+| Shorten the three security descriptions from about 550 to about 420 characters, keeping the trigger phrases | api-hardening, rate-limiting, resource-authorization | About 100 always-loaded tokens |
+| Shorten the ef-core (509) and verify (460) descriptions | ef-core, verify | About 35 always-loaded tokens |
+| Move one ef-core pattern into its existing `references/` file | ef-core (399 lines) | About 400 tokens when loaded, and room so the next edit doesn't break CI |
+| Move the instinct-system storage format into its references | instinct-system | About 800 tokens when loaded |
+| Leave modular-slices (about 17.6k reference tokens) and architecture-advisor (about 13.3k) alone | | Already loaded only on demand |
 
-**Fix:** Remove from `project-setup`, add a cross-reference.
+The realistic total is about 1,200 tokens when the affected skills load, and about 135 always-loaded tokens. That's small, so don't trade clarity for it.
 
-### 3. Cross-Skill Duplication: OpenTelemetry
+## Structural scorecard
 
-The `logging` skill (lines 92-136, ~45 lines) duplicates OpenTelemetry setup from the dedicated `opentelemetry` skill.
+| Dimension | Score |
+|---|---|
+| Frontmatter (name, description) | 37/37 |
+| Knowledge skills with Core Principles, Patterns, Anti-patterns, Decision Guide | 26/26 |
+| Workflow skills with What, When, How, Example, Related | 11/11 |
+| Within line budget (400 knowledge / 200 workflow) | 37/37 (ef-core at 399) |
+| Contradicting advice between skills | 0 after the two 0.15.0 fixes (2 found) |
+| Wolverine / Swashbuckle / repository / `DateTime.Now` recommended anywhere | 0 |
 
-**Fix:** Remove from `logging`, add cross-reference.
+## Recommendations (prioritised)
 
-### 4. Cross-Skill Duplication: Verification Loop
-
-The `workflow-mastery` skill contains a verification loop section that duplicates `verification-loop` skill.
-
-**Fix:** Remove from `workflow-mastery`, add cross-reference.
-
----
-
-## Token Optimization Opportunities
-
-### Quick Wins (high confidence, low risk)
-
-| Skill | Action | Lines Saved | Tokens Saved |
-|-------|--------|-------------|--------------|
-| logging | Remove OTel duplication | ~45 | ~300 |
-| project-setup | Remove migration duplication | ~60 | ~400 |
-| workflow-mastery | Remove verification loop dup | ~30 | ~200 |
-| session-management | Remove duplicate handoff template | ~30 | ~200 |
-| modern-csharp | Condense well-known features to table | ~120 | ~800 |
-| context-discipline | Merge overlapping sections | ~80 | ~530 |
-| ci-cd | Collapse Azure DevOps to diff from GHA | ~30 | ~200 |
-| scalar | Collapse theme list to one line | ~10 | ~65 |
-| security-scan | Deduplicate finding report format | ~20 | ~130 |
-| **Total quick wins** | | **~425 lines** | **~2,825 tokens** |
-
-### Medium-Effort Optimizations
-
-| Skill | Action | Lines Saved | Tokens Saved |
-|-------|--------|-------------|--------------|
-| aspire | Trim Service Defaults to key highlights | ~40 | ~260 |
-| authentication | Deduplicate token validation params | ~15 | ~100 |
-| caching | Trim manual cache-aside (recommend HybridCache) | ~25 | ~165 |
-| ddd | Drop second value object example | ~15 | ~100 |
-| docker | Trim generic Docker Compose boilerplate | ~40 | ~260 |
-| resilience | Extract rate limiting to separate skill | ~65 | ~430 |
-| split-memory | Fold thin patterns into shorter notes | ~40 | ~260 |
-| instinct-system | Trim storage format to 3-4 categories | ~20 | ~130 |
-| self-correction-loop | Condense rule generalization to one example | ~20 | ~130 |
-| convention-learner | Shorten detected conventions template | ~25 | ~165 |
-| **Total medium-effort** | | **~305 lines** | **~2,000 tokens** |
-
-### Aggressive Optimization (consider carefully)
-
-| Skill | Action | Lines Saved | Tokens Saved |
-|-------|--------|-------------|--------------|
-| dependency-injection | Strip basic lifetime definitions | ~30 | ~200 |
-| docker | Strip obvious anti-patterns | ~20 | ~130 |
-| project-structure | Strip well-known Directory.Build.props | ~40 | ~260 |
-| configuration | Strip environment layering docs | ~20 | ~130 |
-| model-selection | Strip to CLI commands + routing table only | ~80 | ~530 |
-| wrap-up-ritual | Remove Next-Session duplicate template | ~40 | ~260 |
-| learning-log | Trim example entries and monthly review | ~50 | ~330 |
-| **Total aggressive** | | **~280 lines** | **~1,840 tokens** |
-
-### Grand Total Savings Potential
-
-| Level | Lines | Tokens | % of Total Budget |
-|-------|-------|--------|-------------------|
-| Quick wins | ~425 | ~2,825 | 3.0% |
-| + Medium-effort | ~730 | ~4,825 | 5.1% |
-| + Aggressive | ~1,010 | ~6,665 | 7.1% |
-
----
-
-## Structural Quality Scorecard
-
-| Dimension | Score | Notes |
-|-----------|-------|-------|
-| Frontmatter compliance | 47/47 (100%) | All skills have valid YAML frontmatter |
-| Core Principles present | 47/47 (100%) | All have 3-5 principles |
-| Patterns with code | 47/47 (100%) | All have patterns; 40 use C#, 7 use pseudocode/markdown |
-| Anti-patterns BAD/GOOD | 47/47 (100%) | All have comparisons |
-| Decision Guide table | 47/47 (100%) | All have tables |
-| Under 400-line limit | 46/47 (98%) | security-scan is at exactly 400 |
-| No cross-skill conflicts | 44/47 (94%) | 3 inconsistencies found |
-| No content duplication | 43/47 (91%) | 4 duplication issues found |
-
----
-
-## Recommendations
-
-### Priority 1: Fix Inconsistencies
-1. Update `clean-architecture` endpoint wiring to use `IEndpointGroup`
-2. Resolve the 4 cross-skill duplications (logging, project-setup, workflow-mastery, session-management)
-
-### Priority 2: Quick Win Trimming
-Apply the ~425 lines of quick-win optimizations to save ~2,825 tokens with zero information loss.
-
-### Priority 3: Consider Tier 3 Consolidation
-The 14 Tier 3 skills consume ~23,252 tokens with high Claude overlap. Consider:
-- **Merge** `dependency-injection` + `configuration` into a single "DI & Config" skill focused on novel patterns only
-- **Merge** `docker` + `container-publish` into a single "Containerization" skill
-- **Merge** `ci-cd` + `project-structure` into a single "Project Infrastructure" skill
-- **Refocus** `modern-csharp` to C# 14 features only (~100 lines)
-- **Refocus** `model-selection` + `workflow-mastery` + `context-discipline` into a single "Claude Code Workflow" skill
-
-This would reduce Tier 3 from 14 skills (~23,252 tokens) to ~7 skills (~12,000 tokens), saving ~11,000 tokens.
-
-### Priority 4: Evaluate Meta/Workflow Skill ROI
-The 14 meta/workflow skills (context-discipline, split-memory, wrap-up-ritual, learning-log, model-selection, 80-20-review, workflow-mastery, verification-loop, instinct-system, session-management, autonomous-loops, self-correction-loop, convention-learner, health-check) consume ~31,000 tokens total. While some are essential (instinct-system, autonomous-loops, health-check), others overlap significantly with Claude's built-in behavior. Consider gating these behind explicit loading rather than including in templates.
+1. **Score the three security skills.** Run the full suite and add rows to the README EVAL-TABLE. If the without-plugin scores are already close to 1.0, revisit their HIGH rating.
+2. **Add eval cases for the unmeasured HIGH skills:** messaging (Rebus vs the MassTransit licence), aspire, and resilience (Polly v8 syntax).
+3. **Free some room in ef-core** before the next edit. It is at 399 of 400 lines.
+4. **Trim the longest descriptions:** the three security skills, ef-core and code-review (481 characters). Keep the trigger keywords.
+5. **Review the LOW skills at the next release.** Fold one into a neighbour only if an eval shows no lift; don't merge on judgement alone.
+6. **Add a CI grep guard** that fails when a skill calls `Map*Endpoints()` on a per-resource group outside a BAD block. That is how finding 1 slipped in.
