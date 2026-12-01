@@ -1,0 +1,62 @@
+name: Starter
+
+# Proves the runnable starter works the way a user gets it: install the dotnet new
+# template, generate a project under a different name, build with zero warnings and
+# run every test (Testcontainers needs the Docker that ubuntu-latest ships with).
+# Never publishes anything; packing is checked, not pushed.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'starters/**'
+      - '.claude/rules/**'
+      - '.github/scripts/sync_starter.py'
+      - '.github/workflows/starter.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'starters/**'
+      - '.claude/rules/**'
+      - '.github/scripts/sync_starter.py'
+      - '.github/workflows/starter.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  starter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: starters/modular-slices/global.json
+
+      - name: Starter rules match .claude/rules
+        run: python3 .github/scripts/sync_starter.py --check
+
+      - name: Install the template
+        run: dotnet new install ./starters/modular-slices
+
+      - name: Generate Acme.Shop
+        run: dotnet new cwm-modular-slices -n Acme.Shop -o "$RUNNER_TEMP/acme"
+
+      # CI=true (set by Actions) turns on locked restore, so the generated lock files must match.
+      - name: Build with zero warnings
+        working-directory: ${{ runner.temp }}/acme
+        run: dotnet build Acme.Shop.slnx -warnaserror
+
+      - name: Test
+        working-directory: ${{ runner.temp }}/acme
+        run: dotnet test --solution Acme.Shop.slnx --no-build
+
+      - name: Pack the template package (not published)
+        run: dotnet pack starters/CodeWithMukesh.Templates.csproj -c Release -o "$RUNNER_TEMP/nupkg"
